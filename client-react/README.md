@@ -71,3 +71,43 @@ export default defineConfig([
   },
 ])
 ```
+
+## How to run (developer)
+
+This project is a Vite + React (TypeScript) frontend that talks to the Express API running in `../server`.
+
+1. Start the backend API (make sure it's running on port 3000):
+
+```powershell
+cd ..\server
+npm install   # only if you haven't installed server deps yet
+npm start
+```
+
+2. Start the frontend dev server (Vite):
+
+```powershell
+cd ..\client-react
+npm install   # only if you haven't installed frontend deps yet
+npm run dev
+```
+
+3. Open the app in your browser:
+
+ - Frontend (Vite): http://localhost:5173/
+ - Backend API (Express): http://localhost:3000/api/
+
+Notes
+ - The frontend expects the API at `http://localhost:3000/api`. If your backend is on another host/port, update `src/services/api.ts` (the `baseURL`).
+ - If you run into CORS errors during dev, update the server CORS settings in `server/index.js` (or allow origin `http://localhost:5173`). I can update the server to whitelist the Vite origin if you want.
+
+Optional: run both servers concurrently
+
+You can add `concurrently` and a root-level `dev` script to run both frontend and backend with one command. Example (execute in repo root):
+
+```powershell
+npm install -g concurrently   # or install as devDependency
+concurrently "npm:start --prefix server" "npm:dev --prefix client-react"
+```
+
+That's it — the frontend is configured to call the Express API and includes pages for Clients, Clinics, and Job Orders.
