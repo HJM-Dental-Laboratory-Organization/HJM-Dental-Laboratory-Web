@@ -1,0 +1,19 @@
+{
+  "name": "hjm-backend",
+  "version": "0.1.0",
+  "description": "Minimal Express JSON-backed API for HJM Dental Laboratory starter",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "seed": "node init_db.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "mysql2": "^3.15.3"
+  }
+}
