@@ -27,7 +27,8 @@ export function ClientList() {
     try {
       setLoading(true);
       const data = await getClients();
-      setClients(data);
+      // API returns { value: Client[] }
+      setClients(data.value || []);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load clients');
@@ -40,6 +41,12 @@ export function ClientList() {
     loadClients();
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter(c => (c.clientName || '').toLowerCase().includes(q) || (c.contactInfo || '').toLowerCase().includes(q));
+  }, [clients, query]);
+
   if (loading) {
     return <CircularProgress />;
   }
@@ -47,12 +54,6 @@ export function ClientList() {
   if (error) {
     return <Typography color="error">{error}</Typography>;
   }
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter(c => (c.name || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q));
-  }, [clients, query]);
 
   return (
     <div>
@@ -78,17 +79,16 @@ export function ClientList() {
             <TableRow>
               <TableCell>ID</TableCell>
               <TableCell>Name</TableCell>
-              <TableCell>Email</TableCell>
-              <TableCell>Created</TableCell>
+              <TableCell>Contact Info</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {filtered.map((client) => (
-              <TableRow key={client.id}>
-                <TableCell>{client.id}</TableCell>
-                <TableCell>{client.name}</TableCell>
-                <TableCell>{client.email}</TableCell>
-                <TableCell>{new Date(client.created_at).toLocaleDateString()}</TableCell>
+              <TableRow key={client.clientID}>
+                <TableCell>{client.clientID}</TableCell>
+                <TableCell>{client.clientName}</TableCell>
+                <TableCell>{client.contactInfo}</TableCell>
+                <TableCell>-</TableCell>
               </TableRow>
             ))}
           </TableBody>
