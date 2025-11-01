@@ -14,21 +14,21 @@ interface Props {
 }
 
 export function ClientForm({ open, onClose, onSubmit }: Props) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [contactInfo, setContactInfo] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!clientName.trim()) return;
 
     try {
       setSubmitting(true);
       setError(null);
-      await createClient({ name: name.trim(), email: email.trim() || null });
-      setName('');
-      setEmail('');
+  await createClient({ clientName: clientName.trim(), contactInfo: contactInfo.trim() || undefined });
+      setClientName('');
+      setContactInfo('');
       onSubmit();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create client');
@@ -45,19 +45,18 @@ export function ClientForm({ open, onClose, onSubmit }: Props) {
           <TextField
             autoFocus
             margin="dense"
-            label="Name"
+            label="Client Name"
             fullWidth
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
             required
           />
           <TextField
             margin="dense"
-            label="Email"
-            type="email"
+            label="Contact Info"
             fullWidth
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={contactInfo}
+            onChange={(e) => setContactInfo(e.target.value)}
           />
           {error && (
             <div style={{ color: 'red', marginTop: 8 }}>{error}</div>
@@ -65,7 +64,7 @@ export function ClientForm({ open, onClose, onSubmit }: Props) {
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={submitting || !name.trim()}>
+          <Button type="submit" disabled={submitting || !(clientName && clientName.trim())}>
             Add Client
           </Button>
         </DialogActions>
