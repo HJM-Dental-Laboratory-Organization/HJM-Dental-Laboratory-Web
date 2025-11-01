@@ -1,57 +1,37 @@
 # HJM-Dental-Laboratory
 
-This repository contains a minimal starter full-stack workspace for the HJM Dental Laboratory study attachments you provided. It's intentionally small and extendable.
+Workspace reorganized: top-level `backend/` and `frontend/` folders for easier navigation.
 
-What I added
-- `server/` — Express API + SQLite (better-sqlite3). Scripts to seed DB and start server.
-- `client/` — Tiny static frontend (HTML + JS) served by Express. Shows clients and lets you add one.
-- `.gitignore` — ignore node_modules and DB files.
+Layout
+- `backend/` — Express API and JSON-backed data store. Contains scripts to seed and start the API.
+- `frontend/` — React + Vite frontend (TypeScript + MUI). Run the dev server from here.
 
 Quick start (Windows PowerShell)
 
-1. Install server dependencies
+1) Backend: install, seed, start
 
 ```powershell
-cd .\server
+cd .\backend
 npm install
+npm run seed    # creates backend/data/db.json
+npm start       # starts API on http://localhost:3000
 ```
 
-2. Seed the database (creates `server/data/hjm.db`)
+2) Frontend: run the Vite dev server (new shell)
 
 ```powershell
-npm run seed
+cd .\frontend
+npm install
+npm run dev     # opens Vite on http://localhost:5173
 ```
 
-3. Start the server
+Notes
+- The backend currently uses a JSON file store (no native SQLite build required). If you want the SQLite variant, I added a Dockerfile/docker-compose previously — we can re-enable that flow.
+- The frontend dev server proxies API calls to `http://localhost:3000/api` from the app code. Make sure the backend is running before using the UI.
 
-```powershell
-npm start
-```
+Next improvements I can make for you
+- Add PUT/DELETE endpoints for clients and hook them into the UI (full CRUD).
+- Remove the old `server/` / `client-react/` copies (I left them as backups) or delete them if you prefer a clean rename.
+- Add a root script to run backend + frontend concurrently.
 
-4. Open the UI
-
-Open your browser to http://localhost:3000/
-
-Next steps and notes
-- Expand the schema using the SQL attachments in your study folder. I created a compact schema (clients, clinics, joborders, payments) so you can iterate.
-- Add authentication, input validation, and tests.
-- Swap the frontend for React/Vite or similar if you need a richer UI.
-
-If you want, I can:
-- Wire the provided SQL files into a migration that imports the full schema.
-- Scaffold a React frontend and build scripts.
-- Add unit tests and a CI workflow.
-
-Docker (recommended for a reproducible environment)
-
-Build and run with Docker Compose (requires Docker Desktop):
-
-```powershell
-cd <repo-root>
-docker-compose build
-docker-compose up
-```
-
-This will build an image that installs native build tools, installs dependencies (including `better-sqlite3`), runs the seed script to create `server/data/hjm.db`, and exposes port 3000. Then open http://localhost:3000/.
-
-If you'd like, I can also add a migration step that imports your provided SQL files into the SQLite DB inside the container.
+If you'd like me to complete any of the next steps, tell me which one and I'll proceed.
