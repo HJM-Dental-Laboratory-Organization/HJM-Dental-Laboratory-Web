@@ -1,22 +1,50 @@
 export interface Client {
-  id: number;
-  name: string;
-  email: string | null;
-  created_at: string;
+  clientID: number;
+  clinicID?: number;
+  clientName: string;
+  contactInfo?: string;
 }
 
 export interface Clinic {
-  id: number;
-  name: string;
-  address: string | null;
-  phone: string | null;
+  clinicID: number;
+  clinicName: string;
+  clinicAddress: string | null;
 }
 
 export interface JobOrder {
+  jobOrderID: number;
+  clientID: number;
+  caseID?: number;
+  technicianID?: number;
+  patientName?: string;
+  timeAdded?: string;
+  dateAdded?: string;
+  jobOrderStatus: 'new' | 'in-progress' | 'completed' | 'cancelled';
+  jobOrderDescription?: string;
+  jobOrderQuantity?: number;
+  dueDate?: string;
+  completionDate?: string;
+  note?: string;
+  remarks?: string;
+  imgAttachment?: any;
+  client_name?: string;
+  clinic_name?: string;
+}
+
+export interface Payment {
   id: number;
-  client_id: number;
-  clinic_id: number;
-  description: string;
-  status: 'new' | 'in-progress' | 'completed';
-  created_at: string;
+  joborder_id: number;
+  amount: number;
+  paid_at: string;
+}
+
+export interface ApiResponse<T> {
+  value: T[];
+  Count: number;
+}
+
+export interface DashboardStats {
+  totalClients: number;
+  totalClinics: number;
+  activeOrders: number;
 }
