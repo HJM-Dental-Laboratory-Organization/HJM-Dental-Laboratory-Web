@@ -2,8 +2,12 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
-import { Layout } from './components/Layout';
+import Layout from './components/Layout';
 import DashboardDB from './components/DashboardDB';
+import DashboardIn from './components/DashboardIn';
+import DashboardOut from './components/DashboardOut';
+import DashboardPrices from './components/DashboardPrices';
+import DashboardDue from './components/DashboardDue';
 import { ClientList } from './components/ClientList';
 import { ClinicList } from './components/ClinicList';
 import { JobOrderList } from './components/JobOrderList';
@@ -32,11 +36,15 @@ function App() {
       <CssBaseline />
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardDB />} />
-          <Route path="clients" element={<ClientList />} />
-          <Route path="clinics" element={<ClinicList />} />
-          <Route path="joborders" element={<JobOrderList />} />
+          <Route index element={<DashboardDB />} />
+          <Route path="in" element={<DashboardIn />} />
+          <Route path="out" element={<DashboardOut />} />
+          <Route path="prices" element={<DashboardPrices />} />
+          <Route path="due" element={<DashboardDue />} />
+          <Route path="statement" element={<div>Statement of Account (TODO)</div>} />
+          <Route path="pickup" element={<div>Pick-up Monitoring (TODO)</div>} />
+          <Route path="settings" element={<div>Settings (TODO)</div>} />
+          <Route path="about" element={<div>About Us (TODO)</div>} />
         </Route>
       </Routes>
     </ThemeProvider>
