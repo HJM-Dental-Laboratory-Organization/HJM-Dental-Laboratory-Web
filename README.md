@@ -1,37 +1,58 @@
-# HJM-Dental-Laboratory
 
-Workspace reorganized: top-level `backend/` and `frontend/` folders for easier navigation.
+# HJM Dental Laboratory Management System
 
-Layout
-- `backend/` — Express API and JSON-backed data store. Contains scripts to seed and start the API.
-- `frontend/` — React + Vite frontend (TypeScript + MUI). Run the dev server from here.
+## Project Structure
 
-Quick start (Windows PowerShell)
+- `backend/` — Node.js + Express REST API, MySQL database (schema matches ERD). Includes seed scripts and all endpoints for clients, clinics, job orders, and dashboard stats.
+- `frontend/` — React (Vite, TypeScript, Material UI). Modern dashboard UI with sidebar navigation, dark/light theme toggle, and all dashboard sections as components.
 
-1) Backend: install, seed, start
+## Quick Start (Windows PowerShell)
+
+### 1. Backend Setup
 
 ```powershell
 cd .\backend
 npm install
-npm run seed    # creates backend/data/db.json
-npm start       # starts API on http://localhost:3000
+npm run seed    # Seeds MySQL database with sample data
+npm start       # Starts API server on http://localhost:3000
 ```
 
-2) Frontend: run the Vite dev server (new shell)
+### 2. Frontend Setup
 
 ```powershell
 cd .\frontend
 npm install
-npm run dev     # opens Vite on http://localhost:5173
+npm run dev     # Starts Vite dev server on http://localhost:5173
 ```
 
-Notes
-- The backend currently uses a JSON file store (no native SQLite build required). If you want the SQLite variant, I added a Dockerfile/docker-compose previously — we can re-enable that flow.
-- The frontend dev server proxies API calls to `http://localhost:3000/api` from the app code. Make sure the backend is running before using the UI.
+## Features
 
-Next improvements I can make for you
-- Add PUT/DELETE endpoints for clients and hook them into the UI (full CRUD).
-- Remove the old `server/` / `client-react/` copies (I left them as backups) or delete them if you prefer a clean rename.
-- Add a root script to run backend + frontend concurrently.
+- Dashboard UI matches provided HTML design (React + MUI)
+- Sidebar navigation for all sections: Home, In-Cases, Out-Cases, Price List, Due Date, Statement of Account, Pick-up Monitoring, Settings, About Us
+- All dashboard sections implemented as React components (no pages directory)
+- Dark/light theme toggle in sidebar
+- API endpoints for clients, clinics, job orders, dashboard stats
+- MySQL database seeded with sample data
 
-If you'd like me to complete any of the next steps, tell me which one and I'll proceed.
+## Usage
+
+1. Start backend and frontend servers as above.
+2. Open [http://localhost:5173](http://localhost:5173) in your browser.
+3. Use sidebar to navigate between dashboard sections. All buttons are functional (UI only).
+4. Backend API is available at [http://localhost:3000/api](http://localhost:3000/api).
+
+## Development Notes
+
+- Frontend uses React Router for navigation; all routes use components from `src/components`.
+- Backend uses MySQL (see ERD for schema). Seed script populates sample data.
+- API endpoints: `/api/clients`, `/api/clinics`, `/api/joborders`, `/api/stats/dashboard`, etc.
+- Frontend proxies API calls to backend during development.
+
+## Next Steps
+
+- Add full CRUD (PUT/DELETE) for clients, clinics, job orders
+- Add authentication and user management
+- Add concurrent start script for backend + frontend
+
+---
+For questions or further improvements, contact the maintainer.
