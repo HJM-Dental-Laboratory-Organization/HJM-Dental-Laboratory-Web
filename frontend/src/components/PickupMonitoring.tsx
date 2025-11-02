@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Box } from "@mui/material";
+import { getJobOrders } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 
 interface PickupRecord {
@@ -13,94 +14,39 @@ interface PickupRecord {
   note: string;
 }
 
-const samplePickupData: PickupRecord[] = [
-  {
-    id: 1,
-    dentist: "Dr. Smith",
-    date: "26-Mar-25",
-    messenger: "John Doe",
-    receivedBy: "Jane Smith",
-    time: "11:03 am",
-    pickupStatus: "Completed",
-    note: "Sat payment pick up",
-  },
-  {
-    id: 2,
-    dentist: "Dr. Adams",
-    date: "26-Mar-25",
-    messenger: "Maria Garcia",
-    receivedBy: "Robert Adams",
-    time: "11:54 am",
-    pickupStatus: "Completed",
-    note: "",
-  },
-  {
-    id: 3,
-    dentist: "Dr. Cruz",
-    date: "26-Mar-25",
-    messenger: "Carlos Lopez",
-    receivedBy: "Maria Cruz",
-    time: "1:12 pm",
-    pickupStatus: "Completed",
-    note: "",
-  },
-  {
-    id: 4,
-    dentist: "Dr. Gomez",
-    date: "26-Mar-25",
-    messenger: "Antonio Fernandez",
-    receivedBy: "Jose Gomez",
-    time: "12:52 pm",
-    pickupStatus: "Pending",
-    note: "",
-  },
-  {
-    id: 5,
-    dentist: "Dr. Lee",
-    date: "26-Mar-25",
-    messenger: "David Park",
-    receivedBy: "Michael Lee",
-    time: "12:58 pm",
-    pickupStatus: "Completed",
-    note: "",
-  },
-  {
-    id: 6,
-    dentist: "Dr. Brown",
-    date: "26-Mar-25",
-    messenger: "Sarah Johnson",
-    receivedBy: "Lisa Brown",
-    time: "1:12 pm",
-    pickupStatus: "Pending",
-    note: "",
-  },
-  {
-    id: 7,
-    dentist: "Dr. Wilson",
-    date: "26-Mar-25",
-    messenger: "James Davis",
-    receivedBy: "Patricia Wilson",
-    time: "2:19 pm",
-    pickupStatus: "Completed",
-    note: "",
-  },
-  {
-    id: 8,
-    dentist: "Dr. Taylor",
-    date: "26-Mar-25",
-    messenger: "Jennifer Martinez",
-    receivedBy: "Christopher Taylor",
-    time: "2:36 pm",
-    pickupStatus: "Completed",
-    note: "",
-  },
-];
 
 const PickupMonitoring: React.FC = () => {
   const { darkMode } = useTheme();
-  const [pickupData, setPickupData] = useState<PickupRecord[]>(samplePickupData);
+  const [pickupData, setPickupData] = useState<PickupRecord[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [formData, setFormData] = useState<PickupRecord>(samplePickupData[0]);
+  const [formData, setFormData] = useState<PickupRecord | null>(null);
+  // Fetch pickup records from backend
+  useEffect(() => {
+    async function fetchPickupRecords() {
+      try {
+        const jobOrdersRes = await getJobOrders();
+        const jobOrders = jobOrdersRes.value || [];
+        const mappedPickup: PickupRecord[] = jobOrders.slice(0, 20).map((j: any) => ({
+          id: j.jobOrderID,
+          dentist: j.dentistName || '',
+          date: j.pickupDate || j.dateAdded || '',
+          messenger: j.messengerName || '',
+          receivedBy: j.receivedBy || '',
+          time: j.pickupTime || '',
+          pickupStatus: j.pickupStatus || 'Pending',
+          note: j.note || '',
+        }));
+        setPickupData(mappedPickup);
+        if (mappedPickup.length > 0) {
+          setCurrentIndex(0);
+          setFormData(mappedPickup[0]);
+        }
+      } catch (err) {
+        // Optionally handle error
+      }
+    }
+    fetchPickupRecords();
+  }, []);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -112,13 +58,13 @@ const PickupMonitoring: React.FC = () => {
   const handlePrevious = () => {
     const newIndex = Math.max(0, currentIndex - 1);
     setCurrentIndex(newIndex);
-    setFormData(pickupData[newIndex]);
+    if (pickupData[newIndex]) setFormData(pickupData[newIndex]);
   };
 
   const handleNext = () => {
     const newIndex = Math.min(pickupData.length - 1, currentIndex + 1);
     setCurrentIndex(newIndex);
-    setFormData(pickupData[newIndex]);
+    if (pickupData[newIndex]) setFormData(pickupData[newIndex]);
   };
 
   const handleAdd = () => {
@@ -138,13 +84,15 @@ const PickupMonitoring: React.FC = () => {
   };
 
   const handleSave = () => {
+    if (!formData) return;
     const updatedData = [...pickupData];
     updatedData[currentIndex] = formData;
     setPickupData(updatedData);
   };
 
   const handleInputChange = (field: keyof PickupRecord, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    if (!formData) return;
+    setFormData(prev => prev ? { ...prev, [field]: value } : null);
   };
 
   const getStatusColor = (status: string) => {
@@ -266,7 +214,7 @@ const PickupMonitoring: React.FC = () => {
             </label>
             <input
               type="text"
-              value={formData.date}
+              value={formData ? formData.date : ''}
               onChange={(e) => handleInputChange('date', e.target.value)}
               style={{
                 width: "100%",
@@ -287,7 +235,7 @@ const PickupMonitoring: React.FC = () => {
             </label>
             <input
               type="text"
-              value={formData.time}
+              value={formData ? formData.time : ''}
               onChange={(e) => handleInputChange('time', e.target.value)}
               style={{
                 width: "100%",
@@ -308,7 +256,7 @@ const PickupMonitoring: React.FC = () => {
             </label>
             <input
               type="text"
-              value={formData.messenger}
+              value={formData ? formData.messenger : ''}
               onChange={(e) => handleInputChange('messenger', e.target.value)}
               style={{
                 width: "100%",
@@ -329,7 +277,7 @@ const PickupMonitoring: React.FC = () => {
             </label>
             <input
               type="text"
-              value={formData.dentist}
+              value={formData ? formData.dentist : ''}
               onChange={(e) => handleInputChange('dentist', e.target.value)}
               style={{
                 width: "100%",
@@ -350,7 +298,7 @@ const PickupMonitoring: React.FC = () => {
             </label>
             <input
               type="text"
-              value={formData.receivedBy}
+              value={formData ? formData.receivedBy : ''}
               onChange={(e) => handleInputChange('receivedBy', e.target.value)}
               style={{
                 width: "100%",
@@ -370,7 +318,7 @@ const PickupMonitoring: React.FC = () => {
               Status
             </label>
             <select
-              value={formData.pickupStatus}
+              value={formData ? formData.pickupStatus : 'Pending'}
               onChange={(e) => handleInputChange('pickupStatus', e.target.value)}
               style={{
                 width: "100%",
@@ -394,7 +342,7 @@ const PickupMonitoring: React.FC = () => {
               Note
             </label>
             <textarea
-              value={formData.note}
+              value={formData ? formData.note : ''}
               onChange={(e) => handleInputChange('note', e.target.value)}
               style={{
                 width: "100%",
