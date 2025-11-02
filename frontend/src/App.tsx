@@ -9,6 +9,11 @@ import DashboardIn from './components/DashboardIn';
 import DashboardOut from './components/DashboardOut';
 import DashboardPrices from './components/DashboardPrices';
 import DashboardDue from './components/DashboardDue';
+import PickupMonitoring from './components/PickupMonitoring';
+import StatementOfAccount from './components/StatementOfAccount';
+import ExternalData from './components/ExternalData';
+import Settings from './components/Settings';
+import About from './components/About';
 
 const theme = createTheme({
   palette: {
@@ -40,10 +45,11 @@ function App() {
             <Route path="out" element={<DashboardOut />} />
             <Route path="prices" element={<DashboardPrices />} />
             <Route path="due" element={<DashboardDue />} />
-            <Route path="statement" element={<div>Statement of Account (TODO)</div>} />
-            <Route path="pickup" element={<div>Pick-up Monitoring (TODO)</div>} />
-            <Route path="settings" element={<div>Settings (TODO)</div>} />
-            <Route path="about" element={<div>About Us (TODO)</div>} />
+            <Route path="statement" element={<StatementOfAccount />} />
+            <Route path="pickup" element={<PickupMonitoring />} />
+            <Route path="external" element={<ExternalData />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="about" element={<About />} />
           </Route>
         </Routes>
       </ThemeProvider>

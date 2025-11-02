@@ -13,6 +13,7 @@ const navigationItems = [
   { text: "Due Date", path: "/due" },
   { text: "Statement of Account", path: "/statement" },
   { text: "Pick-up Monitoring", path: "/pickup" },
+  { text: "External Data", path: "/external" },
 ];
 
 const systemItems = [
@@ -28,6 +29,7 @@ const pageTitle: Record<string, string> = {
   "/due": "Due Date Monitoring",
   "/statement": "Statement of Account",
   "/pickup": "Pick-up Monitoring",
+  "/external": "External Data",
   "/settings": "Settings",
   "/about": "About Us",
 };
