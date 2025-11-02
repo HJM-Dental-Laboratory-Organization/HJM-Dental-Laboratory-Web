@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Box } from "@mui/material";
+import { getClinics, getJobOrders } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 
 interface Transaction {
@@ -12,7 +13,7 @@ interface Transaction {
 }
 
 interface ClinicAccount {
-  id: number;
+  clinicID: number;
   clinicName: string;
   accountNumber: string;
   openingBalance: number;
@@ -21,107 +22,64 @@ interface ClinicAccount {
   currentBalance: number;
 }
 
-const sampleTransactions: Transaction[] = [
-  {
-    id: 1,
-    date: "24/03/2025",
-    description: "Job Order #J-18001 - Retainer work",
-    type: "debit",
-    amount: 1500,
-    balance: 8500,
-  },
-  {
-    id: 2,
-    date: "24/03/2025",
-    description: "Payment Received",
-    type: "credit",
-    amount: 5000,
-    balance: 13500,
-  },
-  {
-    id: 3,
-    date: "23/03/2025",
-    description: "Job Order #J-18000 - PFM Crowns",
-    type: "debit",
-    amount: 2500,
-    balance: 8500,
-  },
-  {
-    id: 4,
-    date: "23/03/2025",
-    description: "Advance Payment",
-    type: "credit",
-    amount: 3000,
-    balance: 11000,
-  },
-  {
-    id: 5,
-    date: "22/03/2025",
-    description: "Job Order #J-17999 - Denture work",
-    type: "debit",
-    amount: 1200,
-    balance: 8000,
-  },
-  {
-    id: 6,
-    date: "22/03/2025",
-    description: "Payment for completed cases",
-    type: "credit",
-    amount: 4000,
-    balance: 9200,
-  },
-  {
-    id: 7,
-    date: "21/03/2025",
-    description: "Job Order #J-17998 - Bridge work",
-    type: "debit",
-    amount: 3500,
-    balance: 5200,
-  },
-  {
-    id: 8,
-    date: "21/03/2025",
-    description: "Monthly service charge",
-    type: "debit",
-    amount: 100,
-    balance: 8700,
-  },
-];
-
-const sampleAccounts: ClinicAccount[] = [
-  {
-    id: 1,
-    clinicName: "Smith Dental Clinic",
-    accountNumber: "ACC-001",
-    openingBalance: 10000,
-    totalDebits: 8500,
-    totalCredits: 12000,
-    currentBalance: 13500,
-  },
-  {
-    id: 2,
-    clinicName: "Adams Dental Center",
-    accountNumber: "ACC-002",
-    openingBalance: 5000,
-    totalDebits: 4200,
-    totalCredits: 6500,
-    currentBalance: 7300,
-  },
-  {
-    id: 3,
-    clinicName: "Cruz Dental Specialists",
-    accountNumber: "ACC-003",
-    openingBalance: 8000,
-    totalDebits: 5600,
-    totalCredits: 7000,
-    currentBalance: 9400,
-  },
-];
+// Remove sampleAccounts and sampleTransactions. Use backend data instead.
 
 const StatementOfAccount: React.FC = () => {
   const { darkMode } = useTheme();
-  const [selectedClinic, setSelectedClinic] = useState<ClinicAccount>(sampleAccounts[0]);
-  const [transactions] = useState<Transaction[]>(sampleTransactions);
+  const [accounts, setAccounts] = useState<ClinicAccount[]>([]);
+  const [selectedClinic, setSelectedClinic] = useState<ClinicAccount | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // Fetch clinics/accounts from backend
+  useEffect(() => {
+    async function fetchAccounts() {
+      try {
+        const clinicsRes = await getClinics();
+        // Map backend clinics to ClinicAccount shape (mock for now)
+        const clinics = clinicsRes.value || [];
+        const mappedAccounts = clinics.map((c: any, idx: number) => ({
+          clinicID: c.clinicID,
+          clinicName: c.clinicName,
+          accountNumber: `ACC-${String(c.clinicID).padStart(3, '0')}`,
+          openingBalance: 0,
+          totalDebits: 0,
+          totalCredits: 0,
+          currentBalance: 0,
+        }));
+        setAccounts(mappedAccounts);
+        if (mappedAccounts.length > 0) setSelectedClinic(mappedAccounts[0]);
+      } catch (err) {
+        // Optionally handle error
+      }
+    }
+    fetchAccounts();
+  }, []);
+
+  // Fetch transactions for selected clinic
+  useEffect(() => {
+    async function fetchTransactions() {
+      if (!selectedClinic) return;
+      try {
+        // Replace with actual API call for transactions if available
+        // For now, use job orders as mock transactions
+        const jobOrdersRes = await getJobOrders();
+        const jobOrders = jobOrdersRes.value || [];
+        const mappedTransactions: Transaction[] = jobOrders
+          .filter((j: any) => j.clinicID === selectedClinic.clinicID)
+          .map((j: any, idx: number) => ({
+            id: j.jobOrderID,
+            date: j.dateAdded || '',
+            description: j.jobOrderDescription || '',
+            type: 'debit', // Assume all job orders are debits for now
+            amount: j.jobOrderPrice || 0,
+            balance: 0, // Balance calculation can be added if backend provides
+          }));
+        setTransactions(mappedTransactions);
+      } catch (err) {
+        // Optionally handle error
+      }
+    }
+    fetchTransactions();
+  }, [selectedClinic]);
   const [filterType, setFilterType] = useState<"all" | "debit" | "credit">("all");
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -132,11 +90,13 @@ const StatementOfAccount: React.FC = () => {
   const borderColor = darkMode ? "#2a2f3a" : "#e5e7eb";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
 
-  const filteredTransactions = transactions.filter((t) => {
-    const matchesType = filterType === "all" || t.type === filterType;
-    const matchesSearch = t.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesType && matchesSearch;
-  });
+  const filteredTransactions = transactions
+    .filter((t) => {
+      const matchesType = filterType === "all" || t.type === filterType;
+      const matchesSearch = t.description.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesType && matchesSearch;
+    })
+    .slice(0, 20);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
@@ -161,9 +121,9 @@ const StatementOfAccount: React.FC = () => {
             Select Clinic Account
           </label>
           <select
-            value={selectedClinic.id}
+            value={selectedClinic ? selectedClinic.clinicID : ''}
             onChange={(e) => {
-              const clinic = sampleAccounts.find(c => c.id === parseInt(e.target.value));
+              const clinic = accounts.find(c => c.clinicID === parseInt(e.target.value));
               if (clinic) setSelectedClinic(clinic);
             }}
             style={{
@@ -178,8 +138,8 @@ const StatementOfAccount: React.FC = () => {
               boxSizing: "border-box",
             }}
           >
-            {sampleAccounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
+            {accounts.map((acc) => (
+              <option key={acc.clinicID} value={acc.clinicID}>
                 {acc.clinicName} ({acc.accountNumber})
               </option>
             ))}
@@ -198,7 +158,7 @@ const StatementOfAccount: React.FC = () => {
             Opening Balance
           </div>
           <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700 }}>
-            ₱{selectedClinic.openingBalance.toLocaleString()}
+            ₱{selectedClinic ? selectedClinic.openingBalance.toLocaleString() : '—'}
           </b>
         </Box>
 
@@ -214,7 +174,7 @@ const StatementOfAccount: React.FC = () => {
             Total Credits
           </div>
           <b style={{ fontSize: "18px", color: "#39d98a", fontWeight: 700 }}>
-            ₱{selectedClinic.totalCredits.toLocaleString()}
+            ₱{selectedClinic ? selectedClinic.totalCredits.toLocaleString() : '—'}
           </b>
         </Box>
 
@@ -230,7 +190,7 @@ const StatementOfAccount: React.FC = () => {
             Current Balance
           </div>
           <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700 }}>
-            ₱{selectedClinic.currentBalance.toLocaleString()}
+            ₱{selectedClinic ? selectedClinic.currentBalance.toLocaleString() : '—'}
           </b>
         </Box>
       </Box>
@@ -249,16 +209,16 @@ const StatementOfAccount: React.FC = () => {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px" }}>
           <div>
             <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "6px", fontWeight: 500 }}>Clinic Name</div>
-            <div style={{ fontSize: "14px", fontWeight: 500 }}>{selectedClinic.clinicName}</div>
+            <div style={{ fontSize: "14px", fontWeight: 500 }}>{selectedClinic ? selectedClinic.clinicName : '—'}</div>
           </div>
           <div>
             <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "6px", fontWeight: 500 }}>Account Number</div>
-            <div style={{ fontSize: "14px", fontWeight: 500 }}>{selectedClinic.accountNumber}</div>
+            <div style={{ fontSize: "14px", fontWeight: 500 }}>{selectedClinic ? selectedClinic.accountNumber : '—'}</div>
           </div>
           <div>
             <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "6px", fontWeight: 500 }}>Total Debits</div>
             <div style={{ fontSize: "14px", fontWeight: 500, color: "#ff4d4f" }}>
-              ₱{selectedClinic.totalDebits.toLocaleString()}
+              ₱{selectedClinic ? selectedClinic.totalDebits.toLocaleString() : '—'}
             </div>
           </div>
         </div>

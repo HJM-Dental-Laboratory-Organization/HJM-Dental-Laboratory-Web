@@ -1,46 +1,87 @@
 // Seed database with sample data for each table
 async function seedDatabase() {
   try {
+    // Realistic sample data arrays
+    const clinicNames = [
+      'Downtown Dental Care', 'Smile Studio', 'Bright Smiles Clinic', 'Pearl Dental', 'Family Dental Center',
+      'Sunrise Dental', 'Metro Dental Group', 'Happy Teeth Clinic', 'Elite Dental', 'Gentle Dental',
+      'Crown Dental', 'Dental Arts', 'Modern Dental', 'Care Dental', 'Smile Makers',
+      'Dental Solutions', 'Prime Dental', 'Tooth & Co.', 'Dental Avenue', 'Smileworks'
+    ];
+    const clinicAddresses = [
+      '123 Main St', '456 Oak Ave', '789 Pine Rd', '101 Maple Blvd', '202 Elm St',
+      '303 Cedar Ave', '404 Spruce Rd', '505 Birch Blvd', '606 Walnut St', '707 Chestnut Ave',
+      '808 Willow Rd', '909 Aspen Blvd', '111 Poplar St', '212 Sycamore Ave', '313 Redwood Rd',
+      '414 Magnolia Blvd', '515 Palm St', '616 Cypress Ave', '717 Hickory Rd', '818 Alder Blvd'
+    ];
+    const clientNames = [
+      'Michael Smith', 'Sarah Adams', 'James Cruz', 'Maria Gomez', 'Robert Lee',
+      'Patricia Brown', 'David Wilson', 'Jennifer Taylor', 'John Martinez', 'Emily Clark',
+      'Daniel Lewis', 'Jessica Hall', 'Matthew Young', 'Ashley King', 'Joshua Wright',
+      'Sophia Green', 'Ryan Baker', 'Olivia Scott', 'Andrew Turner', 'Grace Evans'
+    ];
+    const clientPhones = [
+      '09171234567', '09181234567', '09191234567', '09201234567', '09211234567',
+      '09221234567', '09231234567', '09241234567', '09251234567', '09261234567',
+      '09271234567', '09281234567', '09291234567', '09301234567', '09311234567',
+      '09321234567', '09331234567', '09341234567', '09351234567', '09361234567'
+    ];
+    const technicianNames = [
+      'Alex Rivera', 'Brian Tan', 'Carla Lim', 'Dennis Yu', 'Ella Santos',
+      'Francis Ong', 'Gina Chua', 'Henry Go', 'Ivy Chan', 'Jackie Sy',
+      'Kevin Lee', 'Liza Cruz', 'Manny Reyes', 'Nina Torres', 'Oscar Dela Cruz',
+      'Paula Ramos', 'Quincy Uy', 'Rita Gomez', 'Sam Bautista', 'Tina Flores'
+    ];
+    const technicianEmails = technicianNames.map((name, i) => `${name.toLowerCase().replace(/ /g, '.')}@dentaltech.com`);
+    const technicianPhones = clientPhones;
+    const caseTypes = [
+      'Retainer', 'PFM Crown', 'Denture', 'Bridge', 'Implant',
+      'Whitening', 'Extraction', 'Filling', 'Root Canal', 'Veneer',
+      'Cleaning', 'Braces', 'Inlay', 'Onlay', 'Crown Lengthening',
+      'Gum Surgery', 'Bonding', 'Sealant', 'Space Maintainer', 'Mouthguard'
+    ];
+    const casePrices = [1500, 2500, 1200, 3500, 5000, 2000, 1000, 800, 3000, 4000, 900, 6000, 1800, 2200, 2700, 3200, 1100, 1300, 1400, 1600];
+
     // Add 20 sample clinics
     let clinicIDs = [];
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const [res] = await pool.execute("INSERT INTO clinic (clinicName, clinicAddress) VALUES (?, ?)", [
-        `Clinic ${i}`, `Address ${i}`
+        clinicNames[i], clinicAddresses[i]
       ]);
-      clinicIDs.push(res.insertId || i);
+      clinicIDs.push(res.insertId || i + 1);
     }
 
     // Add 20 sample clients
     let clientIDs = [];
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const clinicID = clinicIDs[i % clinicIDs.length];
       const [res] = await pool.execute("INSERT INTO client (clinicID, clientName, contactInfo) VALUES (?, ?, ?)", [
-        clinicID, `Client ${i}`, `0917${String(1000000 + i).slice(-7)}`
+        clinicID, clientNames[i], clientPhones[i]
       ]);
-      clientIDs.push(res.insertId || i);
+      clientIDs.push(res.insertId || i + 1);
     }
 
     // Add 20 sample case types
     let caseIDs = [];
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const [res] = await pool.execute("INSERT INTO casetype (caseDescription, completionTime, price) VALUES (?, ?, ?)", [
-        `CaseType ${i}`, 5 + (i % 10), 1000 + i * 100
+        caseTypes[i], 5 + (i % 10), casePrices[i]
       ]);
-      caseIDs.push(res.insertId || i);
+      caseIDs.push(res.insertId || i + 1);
     }
 
     // Add 20 sample dental technicians
     let techIDs = [];
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const [res] = await pool.execute("INSERT INTO dentaltechnician (technicianName, email, contactInfo, status) VALUES (?, ?, ?, ?)", [
-        `Technician ${i}`, `tech${i}@email.com`, `0918${String(1000000 + i).slice(-7)}`, i % 2 === 0 ? 'active' : 'inactive'
+        technicianNames[i], technicianEmails[i], technicianPhones[i], i % 2 === 0 ? 'active' : 'inactive'
       ]);
-      techIDs.push(res.insertId || i);
+      techIDs.push(res.insertId || i + 1);
     }
 
     // Add 20 sample job orders
     let jobOrderIDs = [];
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const clientID = clientIDs[i % clientIDs.length];
       const caseID = caseIDs[i % caseIDs.length];
       const techID = techIDs[i % techIDs.length];
@@ -50,18 +91,18 @@ async function seedDatabase() {
         clientID,
         caseID,
         techID,
-        `Patient ${i}`,
-        `08:${String(i).padStart(2, '0')}:00`,
+        clientNames[i],
+        `08:${String(i + 10).padStart(2, '0')}:00`,
         `2025-11-${String((i % 28) + 1).padStart(2, '0')}`,
         status,
-        `JobOrder ${i} description`,
+        `${caseTypes[i]} for ${clientNames[i]}`,
         1 + (i % 3),
         `2025-12-${String((i % 28) + 1).padStart(2, '0')}`,
         null,
-        `Note ${i}`,
-        `Remark ${i}`
+        `Note for ${caseTypes[i]} order`,
+        `Remark for ${clientNames[i]}`
       ]);
-      jobOrderIDs.push(res.insertId || i);
+      jobOrderIDs.push(res.insertId || i + 1);
     }
 
     console.log('Database seeded with 20 sample records per table.');
@@ -336,3 +377,18 @@ module.exports = {
   seedDatabase,
   pool // exported for migrations
 };
+
+// CLI entry point for reseeding
+if (require.main === module) {
+  (async () => {
+    console.log('Initializing database...');
+    await initDatabase();
+    console.log('Seeding database with sample data...');
+    await seedDatabase();
+    console.log('Database initialization and seeding complete.');
+    process.exit(0);
+  })().catch(err => {
+    console.error('Error during database initialization/seeding:', err);
+    process.exit(1);
+  });
+}
