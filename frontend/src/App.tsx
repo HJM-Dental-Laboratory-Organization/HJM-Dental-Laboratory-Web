@@ -3,7 +3,12 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
 import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
+import Login from './components/Login';
+import Register from './components/Register';
+import ForgotPassword from './components/ForgotPassword';
 import DashboardDB from './components/DashboardDB';
 import DashboardIn from './components/DashboardIn';
 import DashboardOut from './components/DashboardOut';
@@ -36,23 +41,35 @@ const theme = createTheme({
 function App() {
   return (
     <CustomThemeProvider>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<DashboardDB />} />
-            <Route path="in" element={<DashboardIn />} />
-            <Route path="out" element={<DashboardOut />} />
-            <Route path="prices" element={<DashboardPrices />} />
-            <Route path="due" element={<DashboardDue />} />
-            <Route path="statement" element={<StatementOfAccount />} />
-            <Route path="pickup" element={<PickupMonitoring />} />
-            <Route path="external" element={<ExternalData />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="about" element={<About />} />
-          </Route>
-        </Routes>
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DashboardDB />} />
+              <Route path="in" element={<DashboardIn />} />
+              <Route path="out" element={<DashboardOut />} />
+              <Route path="prices" element={<DashboardPrices />} />
+              <Route path="due" element={<DashboardDue />} />
+              <Route path="statement" element={<StatementOfAccount />} />
+              <Route path="pickup" element={<PickupMonitoring />} />
+              <Route path="external" element={<ExternalData />} />
+              <Route path="settings" element={<Settings />} />
+              <Route path="about" element={<About />} />
+            </Route>
+          </Routes>
+        </ThemeProvider>
+      </AuthProvider>
     </CustomThemeProvider>
   );
 }

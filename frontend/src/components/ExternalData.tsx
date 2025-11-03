@@ -33,6 +33,9 @@ const ExternalData: React.FC = () => {
   const textColor = darkMode ? "#e7ecf3" : "#101319";
   const borderColor = darkMode ? "#2a2f3a" : "#e5e7eb";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
+  const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
+  const tableRowBg = darkMode ? "#171a21" : "#ffffff";
+  const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
 
   const filteredClinics = clinics
     .filter(
@@ -170,7 +173,7 @@ const ExternalData: React.FC = () => {
         >
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
             <thead>
-              <tr style={{ backgroundColor: panel2Color }}>
+              <tr style={{ backgroundColor: tableHeaderBg }}>
                 <th style={{
                   padding: "12px 12px",
                   textAlign: "left",
@@ -200,25 +203,26 @@ const ExternalData: React.FC = () => {
                   onClick={() => handleSelect(clinic)}
                   style={{
                     backgroundColor:
-                      selectedClinic?.clinicID === clinic.clinicID ? panel2Color : index % 2 === 0 ? panelColor : panel2Color,
+                      selectedClinic?.clinicID === clinic.clinicID ? tableRowAltBg : index % 2 === 0 ? tableRowBg : tableRowAltBg,
                     borderBottom: `1px solid ${borderColor}`,
                     cursor: "pointer",
                     transition: "background-color 0.2s",
                   }}
                   onMouseEnter={(e) => {
                     if (selectedClinic?.clinicID !== clinic.clinicID) {
-                      e.currentTarget.style.backgroundColor = panel2Color;
+                      e.currentTarget.style.backgroundColor = tableRowAltBg;
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (selectedClinic?.clinicID !== clinic.clinicID) {
-                      e.currentTarget.style.backgroundColor = index % 2 === 0 ? panelColor : panel2Color;
+                      e.currentTarget.style.backgroundColor = index % 2 === 0 ? tableRowBg : tableRowAltBg;
                     }
                   }}
                 >
                   <td style={{
                     padding: "12px 12px",
                     fontSize: "13px",
+                    color: textColor,
                     borderRight: `1px solid ${borderColor}`,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -229,6 +233,7 @@ const ExternalData: React.FC = () => {
                   <td style={{
                     padding: "12px 12px",
                     fontSize: "13px",
+                    color: textColor,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
