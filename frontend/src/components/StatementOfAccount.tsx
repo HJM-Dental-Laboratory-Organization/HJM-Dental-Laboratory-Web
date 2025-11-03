@@ -89,6 +89,9 @@ const StatementOfAccount: React.FC = () => {
   const textColor = darkMode ? "#e7ecf3" : "#101319";
   const borderColor = darkMode ? "#2a2f3a" : "#e5e7eb";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
+  const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
+  const tableRowBg = darkMode ? "#171a21" : "#ffffff";
+  const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
 
   const filteredTransactions = transactions
     .filter((t) => {
@@ -158,7 +161,7 @@ const StatementOfAccount: React.FC = () => {
             Opening Balance
           </div>
           <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700 }}>
-            ₱{selectedClinic ? selectedClinic.openingBalance.toLocaleString() : '—'}
+            ₱{selectedClinic ? selectedClinic.openingBalance.toLocaleString() : '���'}
           </b>
         </Box>
 
@@ -333,7 +336,7 @@ const StatementOfAccount: React.FC = () => {
       >
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ backgroundColor: panel2Color }}>
+            <tr style={{ backgroundColor: tableHeaderBg }}>
               <th style={{
                 padding: "12px 16px",
                 textAlign: "left",
@@ -391,13 +394,14 @@ const StatementOfAccount: React.FC = () => {
               <tr
                 key={transaction.id}
                 style={{
-                  backgroundColor: index % 2 === 0 ? panelColor : panel2Color,
+                  backgroundColor: index % 2 === 0 ? tableRowBg : tableRowAltBg,
                   borderBottom: `1px solid ${borderColor}`,
                 }}
               >
                 <td style={{
                   padding: "12px 16px",
                   fontSize: "13px",
+                  color: textColor,
                   borderRight: `1px solid ${borderColor}`,
                 }}>
                   {transaction.date}
@@ -405,6 +409,7 @@ const StatementOfAccount: React.FC = () => {
                 <td style={{
                   padding: "12px 16px",
                   fontSize: "13px",
+                  color: textColor,
                   borderRight: `1px solid ${borderColor}`,
                   maxWidth: "400px",
                   overflow: "hidden",

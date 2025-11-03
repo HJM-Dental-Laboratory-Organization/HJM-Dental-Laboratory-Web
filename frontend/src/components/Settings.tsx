@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Box } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
 
 interface SettingsForm {
   companyName: string;
@@ -14,7 +15,8 @@ interface SettingsForm {
 }
 
 const Settings: React.FC = () => {
-  const { darkMode, setDarkMode } = useTheme();
+  const { darkMode, setDarkMode, fontSize, setFontSize } = useTheme();
+  const { user } = useAuth();
   const [settings, setSettings] = useState<SettingsForm>({
     companyName: "Dental Laboratory Systems",
     email: "admin@dentallabs.com",
@@ -88,6 +90,83 @@ const Settings: React.FC = () => {
           >
             {darkMode ? "Enabled" : "Disabled"}
           </button>
+        </div>
+
+        {/* Font Size Settings */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px",
+          backgroundColor: panel2Color,
+          borderRadius: "8px",
+          border: `1px solid ${borderColor}`,
+          marginTop: "16px",
+        }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: "14px", fontWeight: 500, marginBottom: "8px" }}>Font Size</div>
+            <div style={{ fontSize: "12px", color: mutedColor }}>
+              Current size: {fontSize}%
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <button
+              onClick={() => setFontSize(Math.max(80, fontSize - 10))}
+              style={{
+                padding: "8px 12px",
+                backgroundColor: panel2Color,
+                color: textColor,
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+              }}
+            >
+              A-
+            </button>
+            <input
+              type="range"
+              min="80"
+              max="150"
+              value={fontSize}
+              onChange={(e) => setFontSize(parseInt(e.target.value))}
+              style={{
+                width: "150px",
+                cursor: "pointer",
+              }}
+            />
+            <button
+              onClick={() => setFontSize(Math.min(150, fontSize + 10))}
+              style={{
+                padding: "8px 12px",
+                backgroundColor: panel2Color,
+                color: textColor,
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+              }}
+            >
+              A+
+            </button>
+            <button
+              onClick={() => setFontSize(100)}
+              style={{
+                padding: "8px 12px",
+                backgroundColor: "#2f7dff",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+              }}
+            >
+              Reset
+            </button>
+          </div>
         </div>
       </Box>
 

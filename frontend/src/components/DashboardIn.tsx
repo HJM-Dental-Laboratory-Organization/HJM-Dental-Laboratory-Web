@@ -39,6 +39,9 @@ const DashboardIn: React.FC = () => {
   const textColor = darkMode ? "#e7ecf3" : "#101319";
   const borderColor = darkMode ? "#2a2f3a" : "#e5e7eb";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
+  const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
+  const tableRowBg = darkMode ? "#171a21" : "#ffffff";
+  const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
 
   const handleInputChange = (index: number, field: keyof JobOrder, value: string) => {
     const updated = [...jobOrders];

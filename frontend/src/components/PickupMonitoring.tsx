@@ -54,6 +54,9 @@ const PickupMonitoring: React.FC = () => {
   const textColor = darkMode ? "#e7ecf3" : "#101319";
   const borderColor = darkMode ? "#2a2f3a" : "#e5e7eb";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
+  const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
+  const tableRowBg = darkMode ? "#171a21" : "#ffffff";
+  const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
 
   const handlePrevious = () => {
     const newIndex = Math.max(0, currentIndex - 1);
@@ -405,7 +408,7 @@ const PickupMonitoring: React.FC = () => {
       >
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ backgroundColor: panel2Color }}>
+            <tr style={{ backgroundColor: tableHeaderBg }}>
               <th style={{
                 padding: "12px 16px",
                 textAlign: "left",
@@ -483,35 +486,35 @@ const PickupMonitoring: React.FC = () => {
               <tr
                 key={record.id}
                 style={{
-                  backgroundColor: index % 2 === 0 ? panelColor : panel2Color,
+                  backgroundColor: index % 2 === 0 ? tableRowBg : tableRowAltBg,
                   borderBottom: `1px solid ${borderColor}`,
                   cursor: "pointer",
                   transition: "background-color 0.2s",
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = panel2Color;
+                  e.currentTarget.style.backgroundColor = tableRowAltBg;
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = index % 2 === 0 ? panelColor : panel2Color;
+                  e.currentTarget.style.backgroundColor = index % 2 === 0 ? tableRowBg : tableRowAltBg;
                 }}
                 onClick={() => {
                   setCurrentIndex(index);
                   setFormData(record);
                 }}
               >
-                <td style={{ padding: "12px 16px", fontSize: "13px", borderRight: `1px solid ${borderColor}` }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor, borderRight: `1px solid ${borderColor}` }}>
                   {record.dentist}
                 </td>
-                <td style={{ padding: "12px 16px", fontSize: "13px", borderRight: `1px solid ${borderColor}` }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor, borderRight: `1px solid ${borderColor}` }}>
                   {record.date}
                 </td>
-                <td style={{ padding: "12px 16px", fontSize: "13px", borderRight: `1px solid ${borderColor}` }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor, borderRight: `1px solid ${borderColor}` }}>
                   {record.messenger}
                 </td>
-                <td style={{ padding: "12px 16px", fontSize: "13px", borderRight: `1px solid ${borderColor}` }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor, borderRight: `1px solid ${borderColor}` }}>
                   {record.receivedBy}
                 </td>
-                <td style={{ padding: "12px 16px", fontSize: "13px", borderRight: `1px solid ${borderColor}` }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor, borderRight: `1px solid ${borderColor}` }}>
                   {record.time}
                 </td>
                 <td style={{
@@ -523,7 +526,7 @@ const PickupMonitoring: React.FC = () => {
                 }}>
                   {record.pickupStatus}
                 </td>
-                <td style={{ padding: "12px 16px", fontSize: "13px" }}>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: textColor }}>
                   {record.note}
                 </td>
               </tr>
