@@ -54,9 +54,9 @@ const Login: React.FC = () => {
           bgcolor: panelColor,
           border: `1px solid ${borderColor}`,
           borderRadius: "20px",
-          padding: "40px",
+          padding: "50px",
           width: "100%",
-          maxWidth: "420px",
+          maxWidth: "480px",
           boxShadow: darkMode ? "0 10px 40px rgba(0,0,0,0.3)" : "0 10px 40px rgba(0,0,0,0.1)",
         }}
       >
@@ -64,27 +64,23 @@ const Login: React.FC = () => {
         <Box sx={{ marginBottom: "32px", textAlign: "center" }}>
           <Box
             sx={{
-              width: 60,
-              height: 60,
-              borderRadius: "16px",
-              background: "radial-gradient(120% 120% at 10% 20%, #2f7dff, #7ab0ff)",
+              width: 180,
+              height: 120,
+              margin: "0 auto 24px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: "28px",
-              margin: "0 auto 16px",
             }}
           >
-            H
+            <img
+              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
+              alt="HJM Logo"
+              style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            />
           </Box>
-          <h1 style={{ margin: "0 0 8px 0", fontSize: "24px", fontWeight: 600 }}>
+          <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600 }}>
             HJM Clinic Dashboard
           </h1>
-          <p style={{ margin: 0, fontSize: "14px", color: mutedColor }}>
-            Sign in to your account
-          </p>
         </Box>
 
         {/* Form */}
