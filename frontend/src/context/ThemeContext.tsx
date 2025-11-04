@@ -3,8 +3,8 @@ import React, { createContext, useState, useContext, useEffect } from "react";
 interface ThemeContextType {
   darkMode: boolean;
   setDarkMode: (value: boolean) => void;
-  fontSize: number;
-  setFontSize: (value: number) => void;
+  uiScale: number;
+  setUiScale: (value: number) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -14,8 +14,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const saved = localStorage.getItem("darkMode");
     return saved !== null ? JSON.parse(saved) : true;
   });
-  const [fontSize, setFontSize] = useState(() => {
-    const saved = localStorage.getItem("fontSize");
+  const [uiScale, setUiScale] = useState(() => {
+    const saved = localStorage.getItem("uiScale");
     return saved ? parseInt(saved) : 100;
   });
 
@@ -25,18 +25,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem("fontSize", String(fontSize));
-    document.documentElement.style.fontSize = `${fontSize}%`;
-  }, [fontSize]);
+    localStorage.setItem("uiScale", String(uiScale));
+    const scale = uiScale / 100;
+    document.documentElement.style.setProperty("--ui-scale", String(scale));
+  }, [uiScale]);
 
   useEffect(() => {
     const savedDarkMode = localStorage.getItem("darkMode");
     const isDark = savedDarkMode !== null ? JSON.parse(savedDarkMode) : true;
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+
+    const savedUiScale = localStorage.getItem("uiScale");
+    const scale = savedUiScale ? parseInt(savedUiScale) : 100;
+    document.documentElement.style.setProperty("--ui-scale", `${scale / 100}`);
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ darkMode, setDarkMode, fontSize, setFontSize }}>
+    <ThemeContext.Provider value={{ darkMode, setDarkMode, uiScale, setUiScale }}>
       {children}
     </ThemeContext.Provider>
   );

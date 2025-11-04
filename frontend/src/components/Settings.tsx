@@ -15,7 +15,7 @@ interface SettingsForm {
 }
 
 const Settings: React.FC = () => {
-  const { darkMode, setDarkMode, fontSize, setFontSize } = useTheme();
+  const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme();
   const { user } = useAuth();
   const [settings, setSettings] = useState<SettingsForm>({
     companyName: "Dental Laboratory Systems",
@@ -92,7 +92,7 @@ const Settings: React.FC = () => {
           </button>
         </div>
 
-        {/* Font Size Settings */}
+        {/* UI Scale Settings */}
         <div style={{
           display: "flex",
           alignItems: "center",
@@ -104,14 +104,14 @@ const Settings: React.FC = () => {
           marginTop: "16px",
         }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: "14px", fontWeight: 500, marginBottom: "8px" }}>Font Size</div>
+            <div style={{ fontSize: "14px", fontWeight: 500, marginBottom: "8px" }}>Interface Scale</div>
             <div style={{ fontSize: "12px", color: mutedColor }}>
-              Current size: {fontSize}%
+              Current scale: {uiScale}%
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <button
-              onClick={() => setFontSize(Math.max(80, fontSize - 10))}
+              onClick={() => setUiScale(Math.max(50, uiScale - 10))}
               style={{
                 padding: "8px 12px",
                 backgroundColor: panel2Color,
@@ -123,21 +123,21 @@ const Settings: React.FC = () => {
                 fontWeight: 500,
               }}
             >
-              A-
+              −
             </button>
             <input
               type="range"
-              min="80"
-              max="150"
-              value={fontSize}
-              onChange={(e) => setFontSize(parseInt(e.target.value))}
+              min="50"
+              max="200"
+              value={uiScale}
+              onChange={(e) => setUiScale(parseInt(e.target.value))}
               style={{
                 width: "150px",
                 cursor: "pointer",
               }}
             />
             <button
-              onClick={() => setFontSize(Math.min(150, fontSize + 10))}
+              onClick={() => setUiScale(Math.min(200, uiScale + 10))}
               style={{
                 padding: "8px 12px",
                 backgroundColor: panel2Color,
@@ -149,10 +149,10 @@ const Settings: React.FC = () => {
                 fontWeight: 500,
               }}
             >
-              A+
+              +
             </button>
             <button
-              onClick={() => setFontSize(100)}
+              onClick={() => setUiScale(100)}
               style={{
                 padding: "8px 12px",
                 backgroundColor: "#2f7dff",

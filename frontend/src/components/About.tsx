@@ -14,7 +14,40 @@ const About: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
-      <h1 style={{ margin: "0 0 24px 0", fontSize: "24px", fontWeight: 600 }}>About Us</h1>
+      {/* Header with Logo */}
+      <Box
+        sx={{
+          bgcolor: panelColor,
+          border: `1px solid ${borderColor}`,
+          borderRadius: "14px",
+          padding: "40px",
+          marginBottom: "24px",
+          textAlign: "center",
+        }}
+      >
+        <Box
+          sx={{
+            width: 160,
+            height: 120,
+            margin: "0 auto 24px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <img
+            src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
+            alt="HJM Logo"
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+          />
+        </Box>
+        <h1 style={{ margin: "0 0 12px 0", fontSize: "32px", fontWeight: 700 }}>
+          HJM Dental Laboratory
+        </h1>
+        <p style={{ margin: 0, fontSize: "16px", color: mutedColor, lineHeight: "1.6" }}>
+          Modern laboratory management system designed to optimize your dental laboratory operations
+        </p>
+      </Box>
 
       {/* Main About Card */}
       <Box
@@ -182,68 +215,6 @@ const About: React.FC = () => {
         </div>
       </Box>
 
-      {/* Technologies */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: "14px",
-          padding: "24px",
-          marginBottom: "24px",
-        }}
-      >
-        <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: 600 }}>Technology Stack</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px" }}>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>Frontend</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>React + TypeScript</div>
-          </div>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>Backend</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>Node.js + Express</div>
-          </div>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>Database</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>MySQL / JSON</div>
-          </div>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>UI Framework</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>Material-UI</div>
-          </div>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>Styling</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>CSS Variables</div>
-          </div>
-          <div style={{
-            padding: "12px",
-            backgroundColor: panel2Color,
-            borderRadius: "8px",
-          }}>
-            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>State Management</div>
-            <div style={{ fontSize: "13px", fontWeight: 600 }}>React Context</div>
-          </div>
-        </div>
-      </Box>
 
       {/* Footer */}
       <Box

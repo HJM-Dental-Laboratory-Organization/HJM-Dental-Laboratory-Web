@@ -68,20 +68,19 @@ const ForgotPassword: React.FC = () => {
         <Box sx={{ marginBottom: "32px", textAlign: "center" }}>
           <Box
             sx={{
-              width: 60,
-              height: 60,
-              borderRadius: "16px",
-              background: "radial-gradient(120% 120% at 10% 20%, #2f7dff, #7ab0ff)",
+              width: 180,
+              height: 120,
+              margin: "0 auto 24px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: "28px",
-              margin: "0 auto 16px",
             }}
           >
-            H
+            <img
+              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
+              alt="HJM Logo"
+              style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            />
           </Box>
           <h1 style={{ margin: "0 0 8px 0", fontSize: "24px", fontWeight: 600 }}>
             Reset Password

@@ -22,6 +22,10 @@ const systemItems = [
   { text: "About Us", path: "/about" },
 ];
 
+const adminItems = [
+  { text: "Invite Users", path: "/admin/invite" },
+];
+
 const pageTitle: Record<string, string> = {
   "/": "Home",
   "/in": "In-Cases",
@@ -125,19 +129,19 @@ export default function Layout() {
         >
           <Box
             sx={{
-              width: 34,
-              height: 34,
-              borderRadius: "10px",
-              background: "radial-gradient(120% 120% at 10% 20%, #2f7dff, #7ab0ff)",
+              width: 50,
+              height: 50,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: "16px",
+              flexShrink: 0,
             }}
           >
-            H
+            <img
+              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
+              alt="HJM Logo"
+              style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            />
           </Box>
           <Box sx={{ fontSize: "14px", fontWeight: 500, letterSpacing: "0.4px" }}>
             HJM Clinic Dashboard
@@ -233,6 +237,53 @@ export default function Layout() {
             ))}
           </Box>
         </Box>
+
+        {/* Admin Group - Only show for admins */}
+        {user?.role === "admin" && (
+          <Box sx={{ marginTop: "16px" }}>
+            <Box sx={{ padding: "12px 10px", color: mutedColor, fontSize: "13px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em" }}>
+              ADMIN
+            </Box>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {adminItems.map((item) => (
+                <Box
+                  key={item.text}
+                  onClick={() => handleNavigation(item.path)}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    padding: "13px 14px",
+                    borderRadius: "12px",
+                    cursor: "pointer",
+                    bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
+                    border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
+                    transition: "0.15s ease",
+                    "&:hover": {
+                      bgcolor: location.pathname === item.path ? "#2f7dff" : darkMode ? "#1d222b" : "#f0f2f7",
+                      borderColor: "#2f7dff",
+                    },
+                    color: location.pathname === item.path ? "#ffffff" : "inherit",
+                    textDecoration: "none",
+                    fontSize: "15px",
+                    fontWeight: location.pathname === item.path ? 600 : 500,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: "50%",
+                      bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
+                      opacity: 1,
+                    }}
+                  />
+                  <span>{item.text}</span>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )}
 
         {/* Theme Toggle */}
         <button
