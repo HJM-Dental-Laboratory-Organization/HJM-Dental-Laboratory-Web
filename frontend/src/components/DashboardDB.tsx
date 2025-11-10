@@ -138,8 +138,13 @@ const DashboardDB: React.FC = () => {
     const series = Array.from({ length: 10 }, () => Math.floor(8 + Math.random() * 20));
     const max = Math.max(1, ...series);
 
-    ctx.strokeStyle = "#2f7dff";
-    ctx.lineWidth = 2;
+    // Line with glow effect
+    ctx.shadowColor = "#2f7dff";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#4a8bff";
+    ctx.lineWidth = 4;
     ctx.beginPath();
     series.forEach((v, i) => {
       const x = pad + (i / (series.length - 1)) * innerW;
@@ -147,14 +152,21 @@ const DashboardDB: React.FC = () => {
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     ctx.stroke();
+    ctx.shadowColor = "transparent";
 
-    // Points
+    // Points with enhanced styling
     series.forEach((v, i) => {
       const x = pad + (i / (series.length - 1)) * innerW;
       const y = h - pad - (v / max) * innerH;
-      ctx.fillStyle = "#2f7dff";
+      // Outer glow
+      ctx.fillStyle = "#2f7dff40";
       ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner point
+      ctx.fillStyle = "#5a9fff";
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
       ctx.fill();
     });
 
