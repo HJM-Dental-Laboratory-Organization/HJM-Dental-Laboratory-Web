@@ -214,19 +214,24 @@ const DashboardDB: React.FC = () => {
                 ↻ Refresh
               </button>
             </Box>
-            <Box sx={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <Box sx={{ padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
               {updatesData.map((update, idx) => (
                 <Box
                   key={idx}
                   sx={{
                     display: "grid",
                     gridTemplateColumns: "32px 1fr auto",
-                    gap: "10px",
+                    gap: "12px",
                     alignItems: "center",
-                    padding: "8px",
+                    padding: "12px",
                     border: `1px solid ${borderColor}`,
                     borderRadius: "12px",
                     bgcolor: panel2Color,
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      bgcolor: darkMode ? "#232a36" : "#f7f9fc",
+                      borderColor: "#2f7dff",
+                    },
                   }}
                 >
                   <Box
