@@ -14,6 +14,19 @@ const AdminRegister: React.FC = () => {
   const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [inviteHistory, setInviteHistory] = useState([
+    { id: 1, email: "john.doe@example.com", name: "John Doe", date: "Jan 15, 2024", status: "accepted" },
+    { id: 2, email: "jane.smith@example.com", name: "Jane Smith", date: "Jan 10, 2024", status: "pending" },
+    { id: 3, email: "mike.wilson@example.com", name: "Mike Wilson", date: "Jan 5, 2024", status: "accepted" },
+  ]);
+
+  const isEmailValid = (emailValue: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(emailValue);
+  };
+
+  const isFormValid = name.trim() !== "" && email.trim() !== "" && isEmailValid(email);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -37,11 +50,29 @@ const AdminRegister: React.FC = () => {
       return;
     }
 
+    if (!isEmailValid(email)) {
+      setError("Please enter a valid email address");
+      return;
+    }
+
     setIsLoading(true);
     try {
       const code = await adminRegister(email, name);
       setInviteCode(code);
       setSuccess(`Invitation created! Share this code with ${email}:`);
+
+      // Add to history
+      setInviteHistory((prev) => [
+        {
+          id: Math.max(...prev.map((i) => i.id), 0) + 1,
+          email,
+          name,
+          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+          status: "pending",
+        },
+        ...prev,
+      ]);
+
       setEmail("");
       setName("");
     } catch (err) {
@@ -49,6 +80,12 @@ const AdminRegister: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(inviteCode);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
   };
 
   if (!user || user.role !== "admin") {
