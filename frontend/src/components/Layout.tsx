@@ -167,10 +167,12 @@ export default function Layout() {
                   cursor: "pointer",
                   bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
                   border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                  transition: "0.15s ease",
+                  transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                   "&:hover": {
-                    bgcolor: location.pathname === item.path ? "#2f7dff" : darkMode ? "#1d222b" : "#f0f2f7",
+                    bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
                     borderColor: "#2f7dff",
+                    transform: "translateX(2px)",
+                    boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
                   },
                   color: location.pathname === item.path ? "#ffffff" : "inherit",
                   textDecoration: "none",
@@ -185,6 +187,7 @@ export default function Layout() {
                     borderRadius: "50%",
                     bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
                     opacity: 1,
+                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                   }}
                 />
                 <span>{item.text}</span>
@@ -212,10 +215,12 @@ export default function Layout() {
                   cursor: "pointer",
                   bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
                   border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                  transition: "0.15s ease",
+                  transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                   "&:hover": {
-                    bgcolor: location.pathname === item.path ? "#2f7dff" : darkMode ? "#1d222b" : "#f0f2f7",
+                    bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
                     borderColor: "#2f7dff",
+                    transform: "translateX(2px)",
+                    boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
                   },
                   color: location.pathname === item.path ? "#ffffff" : "inherit",
                   textDecoration: "none",
@@ -230,6 +235,7 @@ export default function Layout() {
                     borderRadius: "50%",
                     bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
                     opacity: 1,
+                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                   }}
                 />
                 <span>{item.text}</span>
@@ -258,10 +264,12 @@ export default function Layout() {
                     cursor: "pointer",
                     bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
                     border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                    transition: "0.15s ease",
+                    transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                     "&:hover": {
-                      bgcolor: location.pathname === item.path ? "#2f7dff" : darkMode ? "#1d222b" : "#f0f2f7",
+                      bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
                       borderColor: "#2f7dff",
+                      transform: "translateX(2px)",
+                      boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
                     },
                     color: location.pathname === item.path ? "#ffffff" : "inherit",
                     textDecoration: "none",
@@ -276,6 +284,7 @@ export default function Layout() {
                       borderRadius: "50%",
                       bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
                       opacity: 1,
+                      transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
                     }}
                   />
                   <span>{item.text}</span>
