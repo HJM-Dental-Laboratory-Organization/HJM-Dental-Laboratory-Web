@@ -129,180 +129,310 @@ const AdminRegister: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
-      <h1 style={{ margin: "0 0 24px 0", fontSize: "24px", fontWeight: 600 }}>Invite New User</h1>
+      <h1 style={{ margin: "0 0 24px 0", fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>Invite New User</h1>
 
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: "14px",
-          padding: "32px",
-          maxWidth: "500px",
-        }}
-      >
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {error && (
-            <Box
-              sx={{
-                padding: "12px 16px",
-                backgroundColor: "rgba(255, 77, 79, 0.1)",
-                border: "1px solid #ff4d4f",
-                borderRadius: "8px",
-                color: "#ff4d4f",
-                fontSize: "14px",
-              }}
-            >
-              {error}
-            </Box>
-          )}
-
-          {success && inviteCode && (
-            <Box
-              sx={{
-                padding: "16px",
-                backgroundColor: "rgba(57, 217, 138, 0.1)",
-                border: "1px solid #39d98a",
-                borderRadius: "8px",
-                color: "#39d98a",
-              }}
-            >
-              <div style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>{success}</div>
-              <Box
-                sx={{
-                  padding: "12px",
-                  backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                  border: `1px solid ${borderColor}`,
-                  borderRadius: "6px",
-                  fontFamily: "monospace",
-                  fontSize: "12px",
-                  wordBreak: "break-all",
-                  marginBottom: "12px",
-                }}
-              >
-                {inviteCode}
-              </Box>
-              <div style={{ fontSize: "12px", color: mutedColor }}>
-                User can accept this invitation at /accept-invite
-              </div>
-            </Box>
-          )}
-
-          <div>
-            <label
-              style={{
-                display: "block",
-                fontSize: "14px",
-                fontWeight: 500,
-                marginBottom: "8px",
-                color: textColor,
-              }}
-            >
-              User Name
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                fontSize: "16px",
-                backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                border: `1px solid ${borderColor}`,
-                borderRadius: "10px",
-                color: textColor,
-                fontFamily: "inherit",
-                boxSizing: "border-box",
-                outline: "none",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#2f7dff";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = borderColor;
-              }}
-            />
-          </div>
-
-          <div>
-            <label
-              style={{
-                display: "block",
-                fontSize: "14px",
-                fontWeight: 500,
-                marginBottom: "8px",
-                color: textColor,
-              }}
-            >
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="user@example.com"
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                fontSize: "16px",
-                backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                border: `1px solid ${borderColor}`,
-                borderRadius: "10px",
-                color: textColor,
-                fontFamily: "inherit",
-                boxSizing: "border-box",
-                outline: "none",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#2f7dff";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = borderColor;
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            style={{
-              padding: "14px 16px",
-              fontSize: "16px",
-              fontWeight: 600,
-              backgroundColor: isLoading ? "#6fa3e8" : "#2f7dff",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "10px",
-              cursor: isLoading ? "not-allowed" : "pointer",
-              transition: "background-color 0.2s",
-              marginTop: "8px",
-            }}
-            onMouseEnter={(e) => {
-              if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
-              }
+      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+        {/* Left Column - Form */}
+        <Box>
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `1px solid ${borderColor}`,
+              borderRadius: "14px",
+              padding: "32px",
             }}
           >
-            {isLoading ? "Creating Invitation..." : "Create Invitation"}
-          </button>
-        </form>
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+              {error && (
+                <Box
+                  sx={{
+                    padding: "14px 16px",
+                    backgroundColor: "rgba(255, 77, 79, 0.1)",
+                    border: "1px solid #ff4d4f",
+                    borderRadius: "10px",
+                    color: "#ff4d4f",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                  }}
+                >
+                  ⚠️ {error}
+                </Box>
+              )}
 
-        <div style={{ marginTop: "24px", paddingTop: "16px", borderTop: `1px solid ${borderColor}` }}>
-          <p style={{ margin: "0 0 12px 0", fontSize: "13px", fontWeight: 500 }}>Share Invitation</p>
-          <p style={{ margin: 0, fontSize: "12px", color: mutedColor, lineHeight: "1.6" }}>
-            1. Share the invite code with the user<br />
-            2. User visits the invitation link with the code<br />
-            3. User sets their own password and creates account
-          </p>
-        </div>
+              {success && inviteCode && (
+                <Box
+                  sx={{
+                    padding: "18px",
+                    backgroundColor: "rgba(57, 217, 138, 0.1)",
+                    border: "1px solid #39d98a",
+                    borderRadius: "10px",
+                  }}
+                >
+                  <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "12px", color: "#39d98a", display: "flex", alignItems: "center", gap: "6px" }}>
+                    ✓ {success}
+                  </div>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      gap: "8px",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        flex: 1,
+                        padding: "12px 14px",
+                        backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                        border: `1px solid ${borderColor}`,
+                        borderRadius: "8px",
+                        fontFamily: "monospace",
+                        fontSize: "13px",
+                        wordBreak: "break-all",
+                        color: textColor,
+                        userSelect: "all",
+                      }}
+                    >
+                      {inviteCode}
+                    </Box>
+                    <button
+                      type="button"
+                      onClick={copyToClipboard}
+                      style={{
+                        padding: "12px 16px",
+                        backgroundColor: copiedCode ? "#39d98a" : "#2f7dff",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "8px",
+                        cursor: "pointer",
+                        fontWeight: 600,
+                        fontSize: "13px",
+                        transition: "background-color 0.2s",
+                        whiteSpace: "nowrap",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!copiedCode) {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!copiedCode) {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
+                        }
+                      }}
+                    >
+                      {copiedCode ? "✓ Copied" : "📋 Copy"}
+                    </button>
+                  </Box>
+                  <div style={{ fontSize: "12px", color: mutedColor }}>
+                    Share this code with the user. They can accept the invitation at /accept-invite
+                  </div>
+                </Box>
+              )}
+
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    marginBottom: "8px",
+                    color: textColor,
+                  }}
+                >
+                  User Name
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="John Doe"
+                  style={{
+                    width: "100%",
+                    padding: "12px 16px",
+                    fontSize: "15px",
+                    backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                    border: `1px solid ${borderColor}`,
+                    borderRadius: "10px",
+                    color: textColor,
+                    fontFamily: "inherit",
+                    boxSizing: "border-box",
+                    outline: "none",
+                    transition: "all 0.2s",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = "#2f7dff";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor = borderColor;
+                  }}
+                />
+              </div>
+
+              <div>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                  <label
+                    style={{
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      color: textColor,
+                    }}
+                  >
+                    Email Address
+                  </label>
+                  {email && isEmailValid(email) && (
+                    <span style={{ fontSize: "16px", color: "#39d98a" }}>✓</span>
+                  )}
+                </Box>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="user@example.com"
+                  style={{
+                    width: "100%",
+                    padding: "12px 16px",
+                    fontSize: "15px",
+                    backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                    border: `1px solid ${email && !isEmailValid(email) ? "#ff4d4f" : borderColor}`,
+                    borderRadius: "10px",
+                    color: textColor,
+                    fontFamily: "inherit",
+                    boxSizing: "border-box",
+                    outline: "none",
+                    transition: "all 0.2s",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = email && !isEmailValid(email) ? "#ff4d4f" : "#2f7dff";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor = email && !isEmailValid(email) ? "#ff4d4f" : borderColor;
+                  }}
+                />
+                {email && !isEmailValid(email) && (
+                  <div style={{ fontSize: "12px", color: "#ff4d4f", marginTop: "6px" }}>
+                    Please enter a valid email address
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading || !isFormValid}
+                style={{
+                  padding: "14px 16px",
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  backgroundColor: isLoading ? "#6fa3e8" : !isFormValid ? darkMode ? "#2a2f3a" : "#e5e7eb" : "#2f7dff",
+                  color: !isFormValid ? mutedColor : "#ffffff",
+                  border: "none",
+                  borderRadius: "10px",
+                  cursor: isLoading || !isFormValid ? "not-allowed" : "pointer",
+                  transition: "all 0.2s",
+                  marginTop: "8px",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isLoading && isFormValid) {
+                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isLoading && isFormValid) {
+                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
+                  }
+                }}
+              >
+                {isLoading ? "🔄 Creating..." : "✉️ Create Invitation"}
+              </button>
+            </form>
+
+            <div style={{ marginTop: "28px", paddingTop: "20px", borderTop: `1px solid ${borderColor}` }}>
+              <p style={{ margin: "0 0 16px 0", fontSize: "14px", fontWeight: 700 }}>How It Works</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <div style={{ display: "flex", gap: "12px" }}>
+                  <span style={{ fontSize: "20px", fontWeight: 700, color: "#2f7dff", minWidth: "28px" }}>①</span>
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: 600, color: textColor }}>Copy & Share</div>
+                    <div style={{ fontSize: "12px", color: mutedColor, marginTop: "2px" }}>Share the invite code with the user</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: "12px" }}>
+                  <span style={{ fontSize: "20px", fontWeight: 700, color: "#2f7dff", minWidth: "28px" }}>②</span>
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: 600, color: textColor }}>Visit Link</div>
+                    <div style={{ fontSize: "12px", color: mutedColor, marginTop: "2px" }}>User goes to /accept-invite page</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: "12px" }}>
+                  <span style={{ fontSize: "20px", fontWeight: 700, color: "#2f7dff", minWidth: "28px" }}>③</span>
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: 600, color: textColor }}>Create Account</div>
+                    <div style={{ fontSize: "12px", color: mutedColor, marginTop: "2px" }}>User sets password and joins</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Box>
+        </Box>
+
+        {/* Right Column - Invite History */}
+        <Box>
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `1px solid ${borderColor}`,
+              borderRadius: "14px",
+              padding: "24px",
+              height: "fit-content",
+            }}
+          >
+            <h3 style={{ margin: "0 0 18px 0", fontSize: "16px", fontWeight: 700 }}>Recent Invitations</h3>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {inviteHistory.length === 0 ? (
+                <div style={{ padding: "24px 0", textAlign: "center", color: mutedColor }}>
+                  <p style={{ margin: 0, fontSize: "13px" }}>No invitations sent yet</p>
+                </div>
+              ) : (
+                inviteHistory.map((invite) => (
+                  <Box
+                    key={invite.id}
+                    sx={{
+                      padding: "14px",
+                      backgroundColor: darkMode ? "#1d222b" : "#f8fafb",
+                      border: `1px solid ${borderColor}`,
+                      borderRadius: "10px",
+                      transition: "all 0.2s",
+                      "&:hover": {
+                        borderColor: "#2f7dff",
+                        backgroundColor: darkMode ? "#252b37" : "#f5f7fb",
+                      },
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "8px" }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: "13px", fontWeight: 600, color: textColor }}>{invite.name}</div>
+                        <div style={{ fontSize: "12px", color: mutedColor, marginTop: "2px" }}>{invite.email}</div>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          padding: "4px 8px",
+                          borderRadius: "6px",
+                          backgroundColor: invite.status === "accepted" ? "rgba(57, 217, 138, 0.2)" : "rgba(255, 176, 32, 0.2)",
+                          color: invite.status === "accepted" ? "#39d98a" : "#ffb020",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {invite.status === "accepted" ? "✓ Accepted" : "⏳ Pending"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: "11px", color: mutedColor, marginTop: "8px" }}>{invite.date}</div>
+                  </Box>
+                ))
+              )}
+            </Box>
+          </Box>
+        </Box>
       </Box>
     </Box>
   );
