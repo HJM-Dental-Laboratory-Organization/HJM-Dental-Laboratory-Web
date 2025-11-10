@@ -14,6 +14,8 @@ const AdminRegister: React.FC = () => {
   const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
+<<<<<<< HEAD
+=======
   const [copiedCode, setCopiedCode] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
   const [inviteHistory, setInviteHistory] = useState([
@@ -38,6 +40,7 @@ const AdminRegister: React.FC = () => {
   };
 
   const isFormValid = name.trim() !== "" && email.trim() !== "" && isEmailValid(email);
+>>>>>>> origin/main
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -47,6 +50,8 @@ const AdminRegister: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+<<<<<<< HEAD
+=======
 
     // Prevent submission if form is not valid
     if (!isFormValid) {
@@ -54,6 +59,7 @@ const AdminRegister: React.FC = () => {
       return;
     }
 
+>>>>>>> origin/main
     setError("");
     setSuccess("");
     setInviteCode("");
@@ -63,15 +69,26 @@ const AdminRegister: React.FC = () => {
       return;
     }
 
+<<<<<<< HEAD
+    if (!email || !name) {
+=======
     // Double-check validation
     const trimmedEmail = email.trim();
     const trimmedName = name.trim();
 
     if (!trimmedEmail || !trimmedName) {
+>>>>>>> origin/main
       setError("Please fill in all fields");
       return;
     }
 
+<<<<<<< HEAD
+    setIsLoading(true);
+    try {
+      const code = await adminRegister(email, name);
+      setInviteCode(code);
+      setSuccess(`Invitation created! Share this code with ${email}:`);
+=======
     if (!isEmailValid(trimmedEmail)) {
       setError("Please enter a valid email address");
       return;
@@ -96,6 +113,7 @@ const AdminRegister: React.FC = () => {
         ...prev,
       ]);
 
+>>>>>>> origin/main
       setEmail("");
       setName("");
     } catch (err) {
@@ -105,12 +123,15 @@ const AdminRegister: React.FC = () => {
     }
   };
 
+<<<<<<< HEAD
+=======
   const copyToClipboard = () => {
     navigator.clipboard.writeText(inviteCode);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+>>>>>>> origin/main
   if (!user || user.role !== "admin") {
     return (
       <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
@@ -152,6 +173,182 @@ const AdminRegister: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
+<<<<<<< HEAD
+      <h1 style={{ margin: "0 0 24px 0", fontSize: "24px", fontWeight: 600 }}>Invite New User</h1>
+
+      <Box
+        sx={{
+          bgcolor: panelColor,
+          border: `1px solid ${borderColor}`,
+          borderRadius: "14px",
+          padding: "32px",
+          maxWidth: "500px",
+        }}
+      >
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {error && (
+            <Box
+              sx={{
+                padding: "12px 16px",
+                backgroundColor: "rgba(255, 77, 79, 0.1)",
+                border: "1px solid #ff4d4f",
+                borderRadius: "8px",
+                color: "#ff4d4f",
+                fontSize: "14px",
+              }}
+            >
+              {error}
+            </Box>
+          )}
+
+          {success && inviteCode && (
+            <Box
+              sx={{
+                padding: "16px",
+                backgroundColor: "rgba(57, 217, 138, 0.1)",
+                border: "1px solid #39d98a",
+                borderRadius: "8px",
+                color: "#39d98a",
+              }}
+            >
+              <div style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>{success}</div>
+              <Box
+                sx={{
+                  padding: "12px",
+                  backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  fontFamily: "monospace",
+                  fontSize: "12px",
+                  wordBreak: "break-all",
+                  marginBottom: "12px",
+                }}
+              >
+                {inviteCode}
+              </Box>
+              <div style={{ fontSize: "12px", color: mutedColor }}>
+                User can accept this invitation at /accept-invite
+              </div>
+            </Box>
+          )}
+
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "14px",
+                fontWeight: 500,
+                marginBottom: "8px",
+                color: textColor,
+              }}
+            >
+              User Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+              style={{
+                width: "100%",
+                padding: "12px 16px",
+                fontSize: "16px",
+                backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "10px",
+                color: textColor,
+                fontFamily: "inherit",
+                boxSizing: "border-box",
+                outline: "none",
+                transition: "border-color 0.2s",
+              }}
+              onFocus={(e) => {
+                e.currentTarget.style.borderColor = "#2f7dff";
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor = borderColor;
+              }}
+            />
+          </div>
+
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "14px",
+                fontWeight: 500,
+                marginBottom: "8px",
+                color: textColor,
+              }}
+            >
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="user@example.com"
+              style={{
+                width: "100%",
+                padding: "12px 16px",
+                fontSize: "16px",
+                backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "10px",
+                color: textColor,
+                fontFamily: "inherit",
+                boxSizing: "border-box",
+                outline: "none",
+                transition: "border-color 0.2s",
+              }}
+              onFocus={(e) => {
+                e.currentTarget.style.borderColor = "#2f7dff";
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor = borderColor;
+              }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            style={{
+              padding: "14px 16px",
+              fontSize: "16px",
+              fontWeight: 600,
+              backgroundColor: isLoading ? "#6fa3e8" : "#2f7dff",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "10px",
+              cursor: isLoading ? "not-allowed" : "pointer",
+              transition: "background-color 0.2s",
+              marginTop: "8px",
+            }}
+            onMouseEnter={(e) => {
+              if (!isLoading) {
+                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!isLoading) {
+                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
+              }
+            }}
+          >
+            {isLoading ? "Creating Invitation..." : "Create Invitation"}
+          </button>
+        </form>
+
+        <div style={{ marginTop: "24px", paddingTop: "16px", borderTop: `1px solid ${borderColor}` }}>
+          <p style={{ margin: "0 0 12px 0", fontSize: "13px", fontWeight: 500 }}>Share Invitation</p>
+          <p style={{ margin: 0, fontSize: "12px", color: mutedColor, lineHeight: "1.6" }}>
+            1. Share the invite code with the user<br />
+            2. User visits the invitation link with the code<br />
+            3. User sets their own password and creates account
+          </p>
+        </div>
+=======
       <Box sx={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "24px" }}>
         <button
           onClick={() => navigate("/")}
@@ -585,6 +782,7 @@ const AdminRegister: React.FC = () => {
             </Box>
           </Box>
         </Box>
+>>>>>>> origin/main
       </Box>
     </Box>
   );
