@@ -15,11 +15,22 @@ const AdminRegister: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
+  const [searchFilter, setSearchFilter] = useState("");
   const [inviteHistory, setInviteHistory] = useState([
-    { id: 1, email: "john.doe@example.com", name: "John Doe", date: "Jan 15, 2024", status: "accepted" },
-    { id: 2, email: "jane.smith@example.com", name: "Jane Smith", date: "Jan 10, 2024", status: "pending" },
-    { id: 3, email: "mike.wilson@example.com", name: "Mike Wilson", date: "Jan 5, 2024", status: "accepted" },
+    { id: 1, email: "john.doe@example.com", name: "John Doe", date: "2024-01-15", status: "accepted", code: "INV-2024-001" },
+    { id: 2, email: "jane.smith@example.com", name: "Jane Smith", date: "2024-01-10", status: "pending", code: "INV-2024-002" },
+    { id: 3, email: "mike.wilson@example.com", name: "Mike Wilson", date: "2024-01-05", status: "accepted", code: "INV-2024-003" },
   ]);
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+
+  const filteredHistory = inviteHistory.filter((invite) =>
+    invite.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
+    invite.email.toLowerCase().includes(searchFilter.toLowerCase())
+  );
 
   const isEmailValid = (emailValue: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -367,7 +378,7 @@ const AdminRegister: React.FC = () => {
                   }
                 }}
               >
-                {isLoading ? "🔄 Creating..." : "✉️ Create Invitation"}
+                {isLoading ? "🔄 Creating..." : "���️ Create Invitation"}
               </button>
             </form>
 
