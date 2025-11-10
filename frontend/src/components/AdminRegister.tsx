@@ -425,14 +425,48 @@ const AdminRegister: React.FC = () => {
               height: "fit-content",
             }}
           >
-            <h3 style={{ margin: "0 0 18px 0", fontSize: "16px", fontWeight: 700 }}>Recent Invitations</h3>
+            <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: 700 }}>Recent Invitations</h3>
+
+            {inviteHistory.length > 0 && (
+              <input
+                type="text"
+                placeholder="Search by name or email..."
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  fontSize: "13px",
+                  backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "8px",
+                  color: textColor,
+                  fontFamily: "inherit",
+                  boxSizing: "border-box",
+                  marginBottom: "16px",
+                  outline: "none",
+                  transition: "all 0.2s",
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.borderColor = "#2f7dff";
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.borderColor = borderColor;
+                }}
+              />
+            )}
+
             <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {inviteHistory.length === 0 ? (
                 <div style={{ padding: "24px 0", textAlign: "center", color: mutedColor }}>
                   <p style={{ margin: 0, fontSize: "13px" }}>No invitations sent yet</p>
                 </div>
+              ) : filteredHistory.length === 0 ? (
+                <div style={{ padding: "24px 0", textAlign: "center", color: mutedColor }}>
+                  <p style={{ margin: 0, fontSize: "13px" }}>No matching invitations found</p>
+                </div>
               ) : (
-                inviteHistory.map((invite) => (
+                filteredHistory.map((invite) => (
                   <Box
                     key={invite.id}
                     sx={{
@@ -440,14 +474,15 @@ const AdminRegister: React.FC = () => {
                       backgroundColor: darkMode ? "#1d222b" : "#f8fafb",
                       border: `1px solid ${borderColor}`,
                       borderRadius: "10px",
-                      transition: "all 0.2s",
+                      transition: "all 0.2s ease",
                       "&:hover": {
-                        borderColor: "#2f7dff",
+                        borderColor: "#4a8bff",
                         backgroundColor: darkMode ? "#252b37" : "#f5f7fb",
+                        boxShadow: darkMode ? "0 2px 8px rgba(74, 139, 255, 0.15)" : "0 2px 8px rgba(74, 139, 255, 0.1)",
                       },
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "8px", marginBottom: "10px" }}>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: "13px", fontWeight: 600, color: textColor }}>{invite.name}</div>
                         <div style={{ fontSize: "12px", color: mutedColor, marginTop: "2px" }}>{invite.email}</div>
@@ -466,7 +501,63 @@ const AdminRegister: React.FC = () => {
                         {invite.status === "accepted" ? "✓ Accepted" : "⏳ Pending"}
                       </span>
                     </div>
-                    <div style={{ fontSize: "11px", color: mutedColor, marginTop: "8px" }}>{invite.date}</div>
+                    <div style={{ fontSize: "11px", color: mutedColor, marginBottom: "10px" }}>{formatDate(invite.date)}</div>
+                    <Box sx={{ display: "flex", gap: "8px" }}>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(invite.code);
+                          setCopiedCode(true);
+                          setTimeout(() => setCopiedCode(false), 1500);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "6px 10px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          backgroundColor: "#4a8bff",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#3a7de8";
+                        }}
+                        onMouseLeave={(e) => {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#4a8bff";
+                        }}
+                      >
+                        📋 Copy Code
+                      </button>
+                      <button
+                        onClick={() => setSearchFilter(invite.email)}
+                        style={{
+                          flex: 1,
+                          padding: "6px 10px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          backgroundColor: darkMode ? "#252b37" : "#eff1f6",
+                          color: textColor,
+                          border: `1px solid ${borderColor}`,
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#4a8bff";
+                          (e.currentTarget as HTMLButtonElement).style.color = "#ffffff";
+                          (e.currentTarget as HTMLButtonElement).style.borderColor = "#4a8bff";
+                        }}
+                        onMouseLeave={(e) => {
+                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode ? "#252b37" : "#eff1f6";
+                          (e.currentTarget as HTMLButtonElement).style.color = textColor;
+                          (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                        }}
+                      >
+                        ✉️ Resend
+                      </button>
+                    </Box>
                   </Box>
                 ))
               )}
