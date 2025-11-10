@@ -78,8 +78,9 @@ const AdminRegister: React.FC = () => {
           id: Math.max(...prev.map((i) => i.id), 0) + 1,
           email,
           name,
-          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+          date: new Date().toISOString().split('T')[0],
           status: "pending",
+          code,
         },
         ...prev,
       ]);
