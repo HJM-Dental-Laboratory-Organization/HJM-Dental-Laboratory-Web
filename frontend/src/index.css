@@ -306,6 +306,8 @@ small {
 .gap {
   gap: var(--gap);
 }
+<<<<<<< HEAD
+=======
 
 /* Animations */
 @keyframes slideDownFadeIn {
@@ -322,3 +324,4 @@ small {
 .invite-success-message {
   animation: slideDownFadeIn 0.3s ease-out;
 }
+>>>>>>> origin/main
