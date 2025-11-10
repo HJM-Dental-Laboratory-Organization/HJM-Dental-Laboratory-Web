@@ -198,6 +198,7 @@ const AdminRegister: React.FC = () => {
 
               {success && inviteCode && (
                 <Box
+                  className="invite-success-message"
                   sx={{
                     padding: "18px",
                     backgroundColor: "rgba(57, 217, 138, 0.1)",
@@ -218,15 +219,17 @@ const AdminRegister: React.FC = () => {
                     <Box
                       sx={{
                         flex: 1,
-                        padding: "12px 14px",
+                        padding: "14px 16px",
                         backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
                         border: `1px solid ${borderColor}`,
                         borderRadius: "8px",
                         fontFamily: "monospace",
-                        fontSize: "13px",
+                        fontSize: "15px",
+                        fontWeight: 600,
                         wordBreak: "break-all",
                         color: textColor,
                         userSelect: "all",
+                        letterSpacing: "0.5px",
                       }}
                     >
                       {inviteCode}
@@ -359,7 +362,7 @@ const AdminRegister: React.FC = () => {
                   padding: "14px 16px",
                   fontSize: "16px",
                   fontWeight: 700,
-                  backgroundColor: isLoading ? "#6fa3e8" : !isFormValid ? darkMode ? "#2a2f3a" : "#e5e7eb" : "#2f7dff",
+                  backgroundColor: isLoading ? "#4a8bff" : !isFormValid ? darkMode ? "#2a2f3a" : "#e5e7eb" : "#4a8bff",
                   color: !isFormValid ? mutedColor : "#ffffff",
                   border: "none",
                   borderRadius: "10px",
@@ -369,16 +372,16 @@ const AdminRegister: React.FC = () => {
                 }}
                 onMouseEnter={(e) => {
                   if (!isLoading && isFormValid) {
-                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
+                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#3a7de8";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!isLoading && isFormValid) {
-                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
+                    (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#4a8bff";
                   }
                 }}
               >
-                {isLoading ? "🔄 Creating..." : "���️ Create Invitation"}
+                {isLoading ? "🔄 Creating..." : "✉️ Create Invitation"}
               </button>
             </form>
 
