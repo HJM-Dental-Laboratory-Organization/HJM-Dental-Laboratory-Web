@@ -198,8 +198,8 @@ const DashboardDB: React.FC = () => {
         <Box>
           {/* Current Updates */}
           <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "16px", overflow: "hidden" }}>
-            <Box sx={{ padding: "14px 16px", borderBottom: `1px solid ${borderColor}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <h3 style={{ margin: 0, fontSize: "14px", letterSpacing: "0.3px" }}>Current Updates</h3>
+            <Box sx={{ padding: "16px", borderBottom: `1px solid ${borderColor}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px" }}>Current Updates</h3>
               <button
                 style={{
                   border: `1px solid ${borderColor}`,
@@ -286,8 +286,8 @@ const DashboardDB: React.FC = () => {
 
           {/* Notifications */}
           <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "16px", overflow: "hidden", marginTop: "16px" }}>
-            <Box sx={{ padding: "14px 16px", borderBottom: `1px solid ${borderColor}` }}>
-              <h3 style={{ margin: 0, fontSize: "14px", letterSpacing: "0.3px", marginBottom: "8px" }}>Notifications</h3>
+            <Box sx={{ padding: "16px", borderBottom: `1px solid ${borderColor}` }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px", marginBottom: "12px" }}>Notifications</h3>
               <Box sx={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 {(["all", "accepted", "declined", "pending"] as const).map((filter) => (
                   <button
@@ -389,19 +389,24 @@ const DashboardDB: React.FC = () => {
                   bgcolor: panel2Color,
                   border: `1px solid ${borderColor}`,
                   borderRadius: "14px",
-                  padding: "12px",
+                  padding: "16px",
+                  transition: "all 0.2s ease",
+                  "&:hover": {
+                    borderColor: "#2f7dff",
+                    bgcolor: darkMode ? "#1f2530" : "#f7f9fc",
+                  },
                 }}
               >
-                <div style={{ color: mutedColor, fontSize: "12px" }}>{kpi.label}</div>
-                <div style={{ fontSize: "20px", fontWeight: 700, marginTop: "6px" }}>{kpi.value}</div>
+                <div style={{ color: mutedColor, fontSize: "12px", fontWeight: 500 }}>{kpi.label}</div>
+                <div style={{ fontSize: "28px", fontWeight: 700, marginTop: "8px" }}>{kpi.value}</div>
               </Box>
             ))}
           </Box>
 
           {/* Charts */}
           <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "16px", overflow: "hidden", marginBottom: "16px" }}>
-            <Box sx={{ padding: "14px 16px", borderBottom: `1px solid ${borderColor}` }}>
-              <h3 style={{ margin: 0, fontSize: "14px", letterSpacing: "0.3px" }}>Status Overview</h3>
+            <Box sx={{ padding: "16px", borderBottom: `1px solid ${borderColor}` }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px" }}>Status Overview</h3>
             </Box>
             <Box sx={{ padding: "12px 16px" }}>
               <canvas
@@ -417,8 +422,8 @@ const DashboardDB: React.FC = () => {
           </Box>
 
           <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "16px", overflow: "hidden" }}>
-            <Box sx={{ padding: "14px 16px", borderBottom: `1px solid ${borderColor}` }}>
-              <h3 style={{ margin: 0, fontSize: "14px", letterSpacing: "0.3px" }}>Daily Cases</h3>
+            <Box sx={{ padding: "16px", borderBottom: `1px solid ${borderColor}` }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px" }}>Daily Cases</h3>
             </Box>
             <Box sx={{ padding: "12px 16px" }}>
               <canvas
