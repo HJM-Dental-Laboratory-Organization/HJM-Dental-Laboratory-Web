@@ -47,6 +47,13 @@ const AdminRegister: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Prevent submission if form is not valid
+    if (!isFormValid) {
+      setError("Please fill in all fields with valid data");
+      return;
+    }
+
     setError("");
     setSuccess("");
     setInviteCode("");
@@ -56,28 +63,32 @@ const AdminRegister: React.FC = () => {
       return;
     }
 
-    if (!email || !name) {
+    // Double-check validation
+    const trimmedEmail = email.trim();
+    const trimmedName = name.trim();
+
+    if (!trimmedEmail || !trimmedName) {
       setError("Please fill in all fields");
       return;
     }
 
-    if (!isEmailValid(email)) {
+    if (!isEmailValid(trimmedEmail)) {
       setError("Please enter a valid email address");
       return;
     }
 
     setIsLoading(true);
     try {
-      const code = await adminRegister(email, name);
+      const code = await adminRegister(trimmedEmail, trimmedName);
       setInviteCode(code);
-      setSuccess(`Invitation created! Share this code with ${email}:`);
+      setSuccess(`Invitation created! Share this code with ${trimmedEmail}:`);
 
       // Add to history
       setInviteHistory((prev) => [
         {
           id: Math.max(...prev.map((i) => i.id), 0) + 1,
-          email,
-          name,
+          email: trimmedEmail,
+          name: trimmedName,
           date: new Date().toISOString().split('T')[0],
           status: "pending",
           code,
