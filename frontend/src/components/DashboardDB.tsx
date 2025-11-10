@@ -309,18 +309,23 @@ const DashboardDB: React.FC = () => {
                 ))}
               </Box>
             </Box>
-            <Box sx={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <Box sx={{ padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
               {filteredNotifications.map((note, idx) => (
                 <Box
                   key={idx}
                   sx={{
                     display: "grid",
                     gridTemplateColumns: "28px 1fr auto",
-                    gap: "10px",
+                    gap: "12px",
                     alignItems: "center",
-                    padding: "8px",
+                    padding: "12px",
                     borderRadius: "12px",
                     border: `1px solid ${borderColor}`,
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      bgcolor: darkMode ? "#1d222b" : "#f8fafb",
+                      borderColor: "#2f7dff",
+                    },
                   }}
                 >
                   <Box
