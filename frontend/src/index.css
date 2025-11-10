@@ -306,3 +306,19 @@ small {
 .gap {
   gap: var(--gap);
 }
+
+/* Animations */
+@keyframes slideDownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.invite-success-message {
+  animation: slideDownFadeIn 0.3s ease-out;
+}
