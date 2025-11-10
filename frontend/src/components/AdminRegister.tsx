@@ -129,7 +129,33 @@ const AdminRegister: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
-      <h1 style={{ margin: "0 0 24px 0", fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>Invite New User</h1>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "24px" }}>
+        <button
+          onClick={() => navigate("/")}
+          style={{
+            padding: "8px 12px",
+            fontSize: "14px",
+            fontWeight: 600,
+            backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
+            color: textColor,
+            border: `1px solid ${borderColor}`,
+            borderRadius: "8px",
+            cursor: "pointer",
+            transition: "all 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode ? "#252b37" : "#eff1f6";
+            (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode ? "#1d222b" : "#f5f6f8";
+            (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+          }}
+        >
+          ← Back
+        </button>
+        <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>Invite New User</h1>
+      </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
         {/* Left Column - Form */}
