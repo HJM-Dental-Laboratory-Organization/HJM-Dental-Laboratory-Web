@@ -191,7 +191,16 @@ const AdminRegister: React.FC = () => {
               padding: "32px",
             }}
           >
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+            <form
+              onSubmit={handleSubmit}
+              onKeyDown={(e) => {
+                // Prevent form submission via Enter key if form is not valid
+                if (e.key === "Enter" && !isFormValid) {
+                  e.preventDefault();
+                }
+              }}
+              style={{ display: "flex", flexDirection: "column", gap: "18px" }}
+            >
               {error && (
                 <Box
                   sx={{
