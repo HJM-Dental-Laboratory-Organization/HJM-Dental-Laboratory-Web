@@ -39,6 +39,9 @@ const sampleProducts: Product[] = [
 const DashboardPrices: React.FC = () => {
   const { darkMode } = useTheme();
   const [products, setProducts] = useState<Product[]>(sampleProducts);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
+  const itemsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -49,6 +52,16 @@ const DashboardPrices: React.FC = () => {
   const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
   const tableRowBg = darkMode ? "#171a21" : "#ffffff";
   const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
+
+  // Filter and paginate products
+  const filteredProducts = products.filter((p) =>
+    p.product.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.description.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
