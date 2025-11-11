@@ -160,22 +160,39 @@ const DashboardPrices: React.FC = () => {
           <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600, letterSpacing: "0.3px" }}>
             Product Prices
           </h3>
-          <input
-            type="text"
-            placeholder="Search..."
-            style={{
-              flex: 1,
-              maxWidth: "300px",
-              padding: "8px 14px",
-              borderRadius: "999px",
-              border: `1px solid ${borderColor}`,
-              background: panelColor,
-              color: textColor,
-              outline: "none",
-              fontFamily: "inherit",
-              fontSize: "14px",
-            }}
-          />
+          <Box sx={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                flex: 1,
+                maxWidth: "300px",
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: `1px solid ${borderColor}`,
+                background: panelColor,
+                color: textColor,
+                outline: "none",
+                fontFamily: "inherit",
+                fontSize: "14px",
+                transition: "border-color 0.2s",
+              }}
+              onFocus={(e) => {
+                e.currentTarget.style.borderColor = "#2f7dff";
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor = borderColor;
+              }}
+            />
+            <span style={{ fontSize: "12px", color: mutedColor, whiteSpace: "nowrap" }}>
+              {filteredProducts.length} items
+            </span>
+          </Box>
         </Box>
 
         <table
