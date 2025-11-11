@@ -1,8 +1,20 @@
 import axios from 'axios';
 import { Client, Clinic, JobOrder, ApiResponse, DashboardStats } from '../types/api';
 
+// Use environment variable for API URL, fallback to relative path for Docker environments
+const getApiBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_URL;
+
+  if (envUrl) {
+    return `${envUrl}/api`;
+  }
+
+  // Fallback to relative path for Docker environments
+  return '/api';
+};
+
 const api = axios.create({
-  baseURL: 'http://localhost:3000/api'
+  baseURL: getApiBaseUrl()
 });
 
 export const getClients = async (): Promise<ApiResponse<Client>> => {
