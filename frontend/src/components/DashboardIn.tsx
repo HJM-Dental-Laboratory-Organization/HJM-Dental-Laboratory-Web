@@ -370,7 +370,6 @@ const DashboardIn: React.FC = () => {
                     borderRadius: "10px",
                     padding: "24px 18px",
                     textAlign: "center",
-                    color: mutedColor,
                     fontSize: "14px",
                     cursor: "pointer",
                     transition: "border-color 0.2s, background 0.2s",
