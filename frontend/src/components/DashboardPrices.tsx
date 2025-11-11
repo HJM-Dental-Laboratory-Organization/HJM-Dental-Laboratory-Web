@@ -41,6 +41,8 @@ const DashboardPrices: React.FC = () => {
   const [products, setProducts] = useState<Product[]>(sampleProducts);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const itemsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
