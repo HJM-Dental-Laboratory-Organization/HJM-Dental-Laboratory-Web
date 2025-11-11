@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
 
 interface DueItem {
+  id?: number;
   caseType: string;
   dentist: string;
   code: string;
@@ -17,6 +18,7 @@ interface DueItem {
 
 const sampleDueItems: DueItem[] = [
   {
+    id: 1,
     caseType: "Retainer",
     dentist: "Dr. Smith",
     code: "R-18093",
@@ -29,6 +31,7 @@ const sampleDueItems: DueItem[] = [
     status: "New",
   },
   {
+    id: 2,
     caseType: "Porcelain",
     dentist: "Dr. Adams",
     code: "PFM-18113",
@@ -41,6 +44,7 @@ const sampleDueItems: DueItem[] = [
     status: "New",
   },
   {
+    id: 3,
     caseType: "PLASTIC J.C.",
     dentist: "Dr. Cruz",
     code: "PLSJ8087",
@@ -53,6 +57,7 @@ const sampleDueItems: DueItem[] = [
     status: "New",
   },
   {
+    id: 4,
     caseType: "DENTURE",
     dentist: "Dr. Gomez",
     code: "D-18091",
