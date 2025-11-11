@@ -74,6 +74,8 @@ const sampleDueItems: DueItem[] = [
 const DashboardDue: React.FC = () => {
   const { darkMode } = useTheme();
   const [dueItems, setDueItems] = useState<DueItem[]>(sampleDueItems);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -84,6 +86,79 @@ const DashboardDue: React.FC = () => {
   const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
   const tableRowBg = darkMode ? "#171a21" : "#ffffff";
   const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
+
+  // Helper function to parse due date and determine status
+  const getDueStatus = (dueDateStr: string): "overdue" | "today" | "upcoming" => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Parse date string like "26-Mar-25" or "26/03/2025"
+    let dueDate: Date;
+    if (dueDateStr.includes("-")) {
+      // Format: "26-Mar-25"
+      const parts = dueDateStr.split("-");
+      const monthMap: { [key: string]: number } = {
+        "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "May": 4, "Jun": 5,
+        "Jul": 6, "Aug": 7, "Sep": 8, "Oct": 9, "Nov": 10, "Dec": 11,
+      };
+      const day = parseInt(parts[0]);
+      const month = monthMap[parts[1]] || 0;
+      const year = 2000 + parseInt(parts[2]);
+      dueDate = new Date(year, month, day);
+    } else {
+      // Format: "26/03/2025"
+      const parts = dueDateStr.split("/");
+      const day = parseInt(parts[0]);
+      const month = parseInt(parts[1]) - 1;
+      const year = parseInt(parts[2]);
+      dueDate = new Date(year, month, day);
+    }
+
+    dueDate.setHours(0, 0, 0, 0);
+
+    if (dueDate < today) return "overdue";
+    if (dueDate.getTime() === today.getTime()) return "today";
+    return "upcoming";
+  };
+
+  // Get row styling based on status
+  const getRowStyle = (item: DueItem) => {
+    const status = getDueStatus(item.dueDate);
+    let backgroundColor = panelColor;
+
+    if (status === "overdue") {
+      backgroundColor = darkMode ? "rgba(255, 77, 79, 0.08)" : "rgba(255, 77, 79, 0.06)";
+    } else if (status === "today") {
+      backgroundColor = darkMode ? "rgba(255, 193, 7, 0.08)" : "rgba(255, 193, 7, 0.06)";
+    }
+
+    return backgroundColor;
+  };
+
+  // Get status badge styling and text
+  const getStatusBadge = (item: DueItem) => {
+    const status = getDueStatus(item.dueDate);
+    let bgColor = "#2f7dff";
+    let textCol = "#ffffff";
+    let label = "Upcoming";
+
+    if (status === "overdue") {
+      bgColor = "#ff4d4f";
+      textCol = "#ffffff";
+      label = "OVERDUE";
+    } else if (status === "today") {
+      bgColor = "#ffc107";
+      textCol = "#000000";
+      label = "DUE TODAY";
+    }
+
+    return { bgColor, textCol, label };
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(dueItems.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedItems = dueItems.slice(startIndex, startIndex + itemsPerPage);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
