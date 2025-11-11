@@ -295,6 +295,7 @@ const DashboardDue: React.FC = () => {
                 "Due Date",
                 "Due Time",
                 "Status",
+                "Action",
               ].map((header) => (
                 <th
                   key={header}
@@ -314,132 +315,261 @@ const DashboardDue: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {dueItems.map((item, idx) => (
-              <tr key={idx}>
-                <td
+            {paginatedItems.map((item, idx) => {
+              const badge = getStatusBadge(item);
+              return (
+                <tr
+                  key={item.id || idx}
                   style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
+                    backgroundColor: getRowStyle(item),
+                    transition: "background-color 0.2s ease",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => {
+                    const row = e.currentTarget;
+                    const status = getDueStatus(item.dueDate);
+                    if (status === "overdue") {
+                      row.style.backgroundColor = darkMode ? "rgba(255, 77, 79, 0.15)" : "rgba(255, 77, 79, 0.12)";
+                    } else if (status === "today") {
+                      row.style.backgroundColor = darkMode ? "rgba(255, 193, 7, 0.15)" : "rgba(255, 193, 7, 0.12)";
+                    } else {
+                      row.style.backgroundColor = darkMode ? "#202530" : "#f9fafb";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = getRowStyle(item);
                   }}
                 >
-                  {item.caseType}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.dentist}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.code}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.description}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.dateIn}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.time}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.patient}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.dueDate}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.dueTime}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {item.status}
-                </td>
-              </tr>
-            ))}
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.caseType}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.dentist}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.code}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.description}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.dateIn}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.time}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.patient}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.dueDate}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: textColor,
+                    }}
+                  >
+                    {item.dueTime}
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "4px 8px",
+                        backgroundColor: badge.bgColor,
+                        color: badge.textCol,
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {badge.label}
+                    </span>
+                  </td>
+                  <td
+                    style={{
+                      border: `1px solid ${borderColor}`,
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: "13px",
+                    }}
+                  >
+                    <button
+                      onClick={() => alert(`Marked item ${item.code} as delivered`)}
+                      style={{
+                        padding: "4px 8px",
+                        backgroundColor: "#39d98a",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        transition: "opacity 0.2s",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.opacity = "0.8";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.opacity = "1";
+                      }}
+                    >
+                      Deliver
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+
+        {paginatedItems.length === 0 && (
+          <Box sx={{ textAlign: "center", padding: "24px", color: mutedColor }}>
+            <p style={{ margin: 0, fontSize: "14px" }}>No due items found</p>
+          </Box>
+        )}
+
+        {totalPages > 1 && (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              gap: "8px",
+              marginTop: "16px",
+              paddingTop: "12px",
+              borderTop: `1px solid ${borderColor}`,
+            }}
+          >
+            <button
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              style={{
+                padding: "6px 12px",
+                backgroundColor: currentPage === 1 ? panel2Color : "#2f7dff",
+                color: currentPage === 1 ? mutedColor : "#ffffff",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+                transition: "all 0.2s",
+              }}
+            >
+              Previous
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                style={{
+                  padding: "6px 10px",
+                  backgroundColor: currentPage === page ? "#2f7dff" : panel2Color,
+                  color: currentPage === page ? "#ffffff" : textColor,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  transition: "all 0.2s",
+                }}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "6px 12px",
+                backgroundColor: currentPage === totalPages ? panel2Color : "#2f7dff",
+                color: currentPage === totalPages ? mutedColor : "#ffffff",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+                transition: "all 0.2s",
+              }}
+            >
+              Next
+            </button>
+          </Box>
+        )}
       </Box>
 
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
