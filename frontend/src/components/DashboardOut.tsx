@@ -44,6 +44,8 @@ const DashboardOut: React.FC = () => {
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -84,6 +86,33 @@ const DashboardOut: React.FC = () => {
 
   const handleCloseSnackbar = () => {
     setSnackbar({ ...snackbar, open: false });
+  };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(dentists.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const currentDentists = dentists.slice(startIndex, endIndex);
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      setSelectedRow(null);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      setSelectedRow(null);
+    }
+  };
+
+  const handlePageJump = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+      setSelectedRow(null);
+    }
   };
 
   return (
@@ -261,7 +290,8 @@ const DashboardOut: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {dentists.map((dentist, idx) => {
+            {currentDentists.map((dentist, idx) => {
+              const actualIndex = startIndex + idx;
               const isHovered = hoveredRow === idx;
               const isSelected = selectedRow === idx;
               const rowBg = isSelected ? darkMode ? "#2a3447" : "#e6f2ff" : isHovered ? darkMode ? "#1f2530" : "#f5f8fc" : panelColor;
@@ -279,8 +309,8 @@ const DashboardOut: React.FC = () => {
               return (
                 <tr
                   key={idx}
-                  onClick={() => handleRowClick(idx)}
-                  onMouseEnter={() => setHoveredRow(idx)}
+                  onClick={() => handleRowClick(actualIndex)}
+                  onMouseEnter={() => setHoveredRow(actualIndex)}
                   onMouseLeave={() => setHoveredRow(null)}
                   style={{
                     cursor: "pointer",
@@ -297,6 +327,130 @@ const DashboardOut: React.FC = () => {
             })}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            marginTop: "12px",
+            marginBottom: "16px",
+            padding: "12px 16px",
+            background: panel2Color,
+            borderRadius: "8px",
+            border: `1px solid ${borderColor}`,
+          }}
+        >
+          <Box sx={{ fontSize: "13px", color: mutedColor, fontWeight: 500 }}>
+            Showing {dentists.length === 0 ? 0 : startIndex + 1} to {Math.min(endIndex, dentists.length)} of {dentists.length} dentists
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Tooltip title="Previous page">
+              <button
+                onClick={handlePreviousPage}
+                disabled={currentPage === 1}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: `1px solid ${borderColor}`,
+                  background: currentPage === 1 ? mutedColor : panelColor,
+                  color: currentPage === 1 ? "#999" : textColor,
+                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  opacity: currentPage === 1 ? 0.5 : 1,
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (currentPage > 1) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panel2Color;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (currentPage > 1) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                  }
+                }}
+              >
+                ← Prev
+              </button>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", gap: "4px", alignItems: "center" }}>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <Tooltip key={page} title={`Go to page ${page}`}>
+                  <button
+                    onClick={() => handlePageJump(page)}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      border: `1px solid ${borderColor}`,
+                      background: currentPage === page ? "#2f7dff" : panelColor,
+                      color: currentPage === page ? "#fff" : textColor,
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      fontWeight: currentPage === page ? 700 : 500,
+                      transition: "all 0.15s ease",
+                      minWidth: "32px",
+                      textAlign: "center",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (currentPage !== page) {
+                        (e.currentTarget as HTMLButtonElement).style.background = darkMode ? "#252b37" : "#f0f2f7";
+                        (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (currentPage !== page) {
+                        (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                        (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                      }
+                    }}
+                  >
+                    {page}
+                  </button>
+                </Tooltip>
+              ))}
+            </Box>
+
+            <Tooltip title="Next page">
+              <button
+                onClick={handleNextPage}
+                disabled={currentPage === totalPages}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: `1px solid ${borderColor}`,
+                  background: currentPage === totalPages ? mutedColor : panelColor,
+                  color: currentPage === totalPages ? "#999" : textColor,
+                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  opacity: currentPage === totalPages ? 0.5 : 1,
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (currentPage < totalPages) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panel2Color;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (currentPage < totalPages) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                  }
+                }}
+              >
+                Next →
+              </button>
+            </Tooltip>
+          </Box>
+        </Box>
 
         {/* Action Buttons */}
         <Box sx={{ display: "flex", gap: "8px", justifyContent: "flex-end", marginTop: "8px" }}>
