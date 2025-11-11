@@ -75,6 +75,8 @@ const DashboardDue: React.FC = () => {
   const { darkMode } = useTheme();
   const [dueItems, setDueItems] = useState<DueItem[]>(sampleDueItems);
   const [currentPage, setCurrentPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const itemsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
