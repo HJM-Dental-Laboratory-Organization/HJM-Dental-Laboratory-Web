@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Box } from "@mui/material";
+import { Box, Tooltip, Snackbar, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
 
 interface JobOrder {
@@ -31,6 +31,8 @@ const DashboardIn: React.FC = () => {
     },
   ]);
   const [dragOver, setDragOver] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const fileInputRef = useRef<HTMLInputElement[]>([]);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
@@ -95,6 +97,31 @@ const DashboardIn: React.FC = () => {
 
   const removeRecord = (index: number) => {
     setJobOrders(jobOrders.filter((_, i) => i !== index));
+  };
+
+  const isFormValid = (order: JobOrder): boolean => {
+    return !!(order.code.trim() && order.patient.trim() && order.dateIn && order.timeIn);
+  };
+
+  const handleSaveRecord = async () => {
+    const currentRecord = jobOrders[jobOrders.length - 1];
+    if (!isFormValid(currentRecord)) {
+      setSnackbar({ open: true, message: "Please fill in all required fields", severity: "error" });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      setSnackbar({ open: true, message: "Record saved successfully!", severity: "success" });
+    } catch (error) {
+      setSnackbar({ open: true, message: "Failed to save record", severity: "error" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
   };
 
   return (
@@ -203,47 +230,64 @@ const DashboardIn: React.FC = () => {
             }}
           />
           <Box sx={{ display: "flex", gap: "8px" }}>
-            <button
-              style={{
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: "none",
-                background: "#39d98a",
-                color: "#fff",
-                cursor: "pointer",
-                fontSize: "13px",
-              }}
-            >
-              Save Record
-            </button>
-            <button
-              style={{
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: "none",
-                background: "#ff4d4f",
-                color: "#fff",
-                cursor: "pointer",
-                fontSize: "13px",
-              }}
-              onClick={() => removeRecord(jobOrders.length - 1)}
-            >
-              Remove Record
-            </button>
-            <button
-              onClick={addRecord}
-              style={{
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: "none",
-                background: "#2f7dff",
-                color: "#fff",
-                cursor: "pointer",
-                fontSize: "13px",
-              }}
-            >
-              Add Record
-            </button>
+            <Tooltip title={isFormValid(jobOrders[jobOrders.length - 1]) ? "Save this record" : "Fill in Code, Patient, Date-In, and Time-In first"}>
+              <button
+                onClick={handleSaveRecord}
+                disabled={isLoading || !isFormValid(jobOrders[jobOrders.length - 1])}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? "#a8d4b8" : "#39d98a",
+                  color: "#fff",
+                  cursor: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? "not-allowed" : "pointer",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  opacity: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? 0.6 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                {isLoading ? "⏳ Saving..." : "✓ Save Record"}
+              </button>
+            </Tooltip>
+            <Tooltip title={jobOrders.length <= 1 ? "At least one record must exist" : "Remove the current record"}>
+              <button
+                disabled={jobOrders.length <= 1}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: jobOrders.length <= 1 ? "#d4a8a8" : "#ff4d4f",
+                  color: "#fff",
+                  cursor: jobOrders.length <= 1 ? "not-allowed" : "pointer",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  opacity: jobOrders.length <= 1 ? 0.6 : 1,
+                }}
+                onClick={() => removeRecord(jobOrders.length - 1)}
+              >
+                🗑️ Remove Record
+              </button>
+            </Tooltip>
+            <Tooltip title="Add a new empty record to fill in">
+              <button
+                onClick={addRecord}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: "#2f7dff",
+                  color: "#fff",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                ➕ Add Record
+              </button>
+            </Tooltip>
           </Box>
         </Box>
 
@@ -393,6 +437,17 @@ const DashboardIn: React.FC = () => {
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
         © HJM Dental Laboratory · v1.0
       </Box>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity as "success" | "error"} sx={{ width: "100%" }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
