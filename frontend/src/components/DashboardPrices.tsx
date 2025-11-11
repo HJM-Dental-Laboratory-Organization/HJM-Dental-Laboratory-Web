@@ -223,15 +223,27 @@ const DashboardPrices: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {products.map((product, idx) => (
-              <tr key={idx}>
+            {paginatedProducts.map((product, idx) => (
+              <tr
+                key={idx}
+                style={{
+                  backgroundColor: panelColor,
+                  transition: "background-color 0.2s ease",
+                  cursor: "pointer",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = darkMode ? "#1f2530" : "#f5f6f8";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = panelColor;
+                }}
+              >
                 <td
                   style={{
                     border: `1px solid ${borderColor}`,
                     padding: "8px 10px",
                     textAlign: "left",
                     fontSize: "13px",
-                    background: panelColor,
                     color: textColor,
                   }}
                 >
@@ -243,7 +255,6 @@ const DashboardPrices: React.FC = () => {
                     padding: "8px 10px",
                     textAlign: "left",
                     fontSize: "13px",
-                    background: panelColor,
                     color: textColor,
                   }}
                 >
@@ -255,7 +266,6 @@ const DashboardPrices: React.FC = () => {
                     padding: "8px 10px",
                     textAlign: "left",
                     fontSize: "13px",
-                    background: panelColor,
                     color: textColor,
                   }}
                 >
@@ -267,8 +277,8 @@ const DashboardPrices: React.FC = () => {
                     padding: "8px 10px",
                     textAlign: "left",
                     fontSize: "13px",
-                    background: panelColor,
                     color: textColor,
+                    fontWeight: 600,
                   }}
                 >
                   {product.price}
@@ -277,6 +287,81 @@ const DashboardPrices: React.FC = () => {
             ))}
           </tbody>
         </table>
+
+        {paginatedProducts.length === 0 && (
+          <Box sx={{ textAlign: "center", padding: "24px", color: mutedColor }}>
+            <p style={{ margin: 0, fontSize: "14px" }}>
+              {filteredProducts.length === 0 ? "No products found matching your search" : "No products available"}
+            </p>
+          </Box>
+        )}
+
+        {totalPages > 1 && (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              gap: "8px",
+              marginTop: "16px",
+              paddingTop: "12px",
+              borderTop: `1px solid ${borderColor}`,
+            }}
+          >
+            <button
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              style={{
+                padding: "6px 12px",
+                backgroundColor: currentPage === 1 ? panel2Color : "#2f7dff",
+                color: currentPage === 1 ? mutedColor : "#ffffff",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+                transition: "all 0.2s",
+              }}
+            >
+              Previous
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                style={{
+                  padding: "6px 10px",
+                  backgroundColor: currentPage === page ? "#2f7dff" : panel2Color,
+                  color: currentPage === page ? "#ffffff" : textColor,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  transition: "all 0.2s",
+                }}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "6px 12px",
+                backgroundColor: currentPage === totalPages ? panel2Color : "#2f7dff",
+                color: currentPage === totalPages ? mutedColor : "#ffffff",
+                border: `1px solid ${borderColor}`,
+                borderRadius: "6px",
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+                transition: "all 0.2s",
+              }}
+            >
+              Next
+            </button>
+          </Box>
+        )}
       </Box>
 
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
