@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Box } from "@mui/material";
+import { Box, Tooltip, Snackbar, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
 
 interface Dentist {
@@ -41,6 +41,11 @@ const sampleDentists: Dentist[] = [
 const DashboardOut: React.FC = () => {
   const { darkMode } = useTheme();
   const [dentists, setDentists] = useState<Dentist[]>(sampleDentists);
+  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+  const [selectedRow, setSelectedRow] = useState<number | null>(null);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -51,6 +56,64 @@ const DashboardOut: React.FC = () => {
   const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
   const tableRowBg = darkMode ? "#171a21" : "#ffffff";
   const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
+
+  const handleRowClick = (index: number) => {
+    setSelectedRow(selectedRow === index ? null : index);
+  };
+
+  const handleAddDentist = () => {
+    setSnackbar({ open: true, message: "Add dentist modal would open here", severity: "success" });
+  };
+
+  const handleEditDentist = () => {
+    if (selectedRow === null) {
+      setSnackbar({ open: true, message: "Please select a dentist to edit", severity: "error" });
+      return;
+    }
+    setSnackbar({ open: true, message: `Editing ${dentists[selectedRow].fullName}...`, severity: "success" });
+  };
+
+  const handleDeleteDentist = () => {
+    if (selectedRow === null) {
+      setSnackbar({ open: true, message: "Please select a dentist to delete", severity: "error" });
+      return;
+    }
+    const deleted = dentists[selectedRow].fullName;
+    setDentists(dentists.filter((_, i) => i !== selectedRow));
+    setSelectedRow(null);
+    setSnackbar({ open: true, message: `${deleted} has been deleted`, severity: "success" });
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
+  };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(dentists.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const currentDentists = dentists.slice(startIndex, endIndex);
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      setSelectedRow(null);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      setSelectedRow(null);
+    }
+  };
+
+  const handlePageJump = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+      setSelectedRow(null);
+    }
+  };
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
@@ -227,145 +290,306 @@ const DashboardOut: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {dentists.map((dentist, idx) => (
-              <tr key={idx}>
-                <td
+            {currentDentists.map((dentist, idx) => {
+              const actualIndex = startIndex + idx;
+              const isHovered = hoveredRow === idx;
+              const isSelected = selectedRow === idx;
+              const rowBg = isSelected ? darkMode ? "#2a3447" : "#e6f2ff" : isHovered ? darkMode ? "#1f2530" : "#f5f8fc" : panelColor;
+              const cellStyle = {
+                border: `1px solid ${borderColor}`,
+                padding: "10px 10px",
+                textAlign: "left" as const,
+                fontSize: "13px",
+                background: rowBg,
+                color: textColor,
+                cursor: "pointer",
+                transition: "background-color 0.15s ease",
+              };
+
+              return (
+                <tr
+                  key={idx}
+                  onClick={() => handleRowClick(actualIndex)}
+                  onMouseEnter={() => setHoveredRow(actualIndex)}
+                  onMouseLeave={() => setHoveredRow(null)}
                   style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
+                    cursor: "pointer",
                   }}
                 >
-                  {dentist.fullName}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {dentist.clinicName}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {dentist.address}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {dentist.phone}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {dentist.mobile}
-                </td>
-                <td
-                  style={{
-                    border: `1px solid ${borderColor}`,
-                    padding: "8px 10px",
-                    textAlign: "left",
-                    fontSize: "13px",
-                    background: panelColor,
-                    color: textColor,
-                  }}
-                >
-                  {dentist.email}
-                </td>
-              </tr>
-            ))}
+                  <td style={cellStyle}>{dentist.fullName}</td>
+                  <td style={cellStyle}>{dentist.clinicName}</td>
+                  <td style={cellStyle}>{dentist.address}</td>
+                  <td style={cellStyle}>{dentist.phone}</td>
+                  <td style={cellStyle}>{dentist.mobile}</td>
+                  <td style={cellStyle}>{dentist.email}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
 
+        {/* Pagination Controls */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            marginTop: "12px",
+            marginBottom: "16px",
+            padding: "12px 16px",
+            background: panel2Color,
+            borderRadius: "8px",
+            border: `1px solid ${borderColor}`,
+          }}
+        >
+          <Box sx={{ fontSize: "13px", color: mutedColor, fontWeight: 500 }}>
+            Showing {dentists.length === 0 ? 0 : startIndex + 1} to {Math.min(endIndex, dentists.length)} of {dentists.length} dentists
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Tooltip title="Previous page">
+              <button
+                onClick={handlePreviousPage}
+                disabled={currentPage === 1}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: `1px solid ${borderColor}`,
+                  background: currentPage === 1 ? mutedColor : panelColor,
+                  color: currentPage === 1 ? "#999" : textColor,
+                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  opacity: currentPage === 1 ? 0.5 : 1,
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (currentPage > 1) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panel2Color;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (currentPage > 1) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                  }
+                }}
+              >
+                ← Prev
+              </button>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", gap: "4px", alignItems: "center" }}>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <Tooltip key={page} title={`Go to page ${page}`}>
+                  <button
+                    onClick={() => handlePageJump(page)}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      border: `1px solid ${borderColor}`,
+                      background: currentPage === page ? "#2f7dff" : panelColor,
+                      color: currentPage === page ? "#fff" : textColor,
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      fontWeight: currentPage === page ? 700 : 500,
+                      transition: "all 0.15s ease",
+                      minWidth: "32px",
+                      textAlign: "center",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (currentPage !== page) {
+                        (e.currentTarget as HTMLButtonElement).style.background = darkMode ? "#252b37" : "#f0f2f7";
+                        (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (currentPage !== page) {
+                        (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                        (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                      }
+                    }}
+                  >
+                    {page}
+                  </button>
+                </Tooltip>
+              ))}
+            </Box>
+
+            <Tooltip title="Next page">
+              <button
+                onClick={handleNextPage}
+                disabled={currentPage === totalPages}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  border: `1px solid ${borderColor}`,
+                  background: currentPage === totalPages ? mutedColor : panelColor,
+                  color: currentPage === totalPages ? "#999" : textColor,
+                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  opacity: currentPage === totalPages ? 0.5 : 1,
+                  transition: "all 0.15s ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (currentPage < totalPages) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panel2Color;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (currentPage < totalPages) {
+                    (e.currentTarget as HTMLButtonElement).style.background = panelColor;
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
+                  }
+                }}
+              >
+                Next →
+              </button>
+            </Tooltip>
+          </Box>
+        </Box>
+
         {/* Action Buttons */}
         <Box sx={{ display: "flex", gap: "8px", justifyContent: "flex-end", marginTop: "8px" }}>
-          <button
-            style={{
-              padding: "8px 14px",
-              borderRadius: "8px",
-              border: "none",
-              background: "#39d98a",
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
-            Add...
-          </button>
-          <button
-            style={{
-              padding: "8px 14px",
-              borderRadius: "8px",
-              border: "none",
-              background: "#2f7dff",
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
-            Edit...
-          </button>
-          <button
-            style={{
-              padding: "8px 14px",
-              borderRadius: "8px",
-              border: "none",
-              background: "#ff4d4f",
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
-            Delete
-          </button>
-          <button
-            style={{
-              padding: "8px 14px",
-              borderRadius: "8px",
-              border: "none",
-              background: mutedColor,
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
-            Close
-          </button>
+          <Tooltip title="Create a new dentist record">
+            <button
+              onClick={handleAddDentist}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: "none",
+                background: "#39d98a",
+                color: "#fff",
+                cursor: "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                transition: "all 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = "#2ec376";
+                (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-1px)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = "#39d98a";
+                (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)";
+              }}
+            >
+              ➕ Add...
+            </button>
+          </Tooltip>
+          <Tooltip title={selectedRow === null ? "Select a dentist to edit" : "Edit selected dentist"}>
+            <button
+              onClick={handleEditDentist}
+              disabled={selectedRow === null}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: "none",
+                background: selectedRow === null ? "#a0c4ff" : "#2f7dff",
+                color: "#fff",
+                cursor: selectedRow === null ? "not-allowed" : "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                opacity: selectedRow === null ? 0.6 : 1,
+                transition: "all 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                if (selectedRow !== null) {
+                  (e.currentTarget as HTMLButtonElement).style.background = "#2563d4";
+                  (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-1px)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (selectedRow !== null) {
+                  (e.currentTarget as HTMLButtonElement).style.background = "#2f7dff";
+                  (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)";
+                }
+              }}
+            >
+              ✏️ Edit...
+            </button>
+          </Tooltip>
+          <Tooltip title={selectedRow === null ? "Select a dentist to delete" : "Delete selected dentist"}>
+            <button
+              onClick={handleDeleteDentist}
+              disabled={selectedRow === null}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: "none",
+                background: selectedRow === null ? "#d4a8a8" : "#ff4d4f",
+                color: "#fff",
+                cursor: selectedRow === null ? "not-allowed" : "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                opacity: selectedRow === null ? 0.6 : 1,
+                transition: "all 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                if (selectedRow !== null) {
+                  (e.currentTarget as HTMLButtonElement).style.background = "#ff2e2e";
+                  (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-1px)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (selectedRow !== null) {
+                  (e.currentTarget as HTMLButtonElement).style.background = "#ff4d4f";
+                  (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)";
+                }
+              }}
+            >
+              🗑️ Delete
+            </button>
+          </Tooltip>
+          <Tooltip title="Close and deselect row">
+            <button
+              onClick={() => {
+                setSelectedRow(null);
+                setSnackbar({ open: true, message: "Closed", severity: "success" });
+              }}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: "none",
+                background: mutedColor,
+                color: "#fff",
+                cursor: "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                transition: "all 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.opacity = "0.8";
+                (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-1px)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.opacity = "1";
+                (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)";
+              }}
+            >
+              ✕ Close
+            </button>
+          </Tooltip>
         </Box>
       </Box>
 
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
         © HJM Dental Laboratory · v1.0
       </Box>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity as "success" | "error"} sx={{ width: "100%" }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
