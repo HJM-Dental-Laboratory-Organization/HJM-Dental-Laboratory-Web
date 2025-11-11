@@ -22,19 +22,18 @@ interface ClinicAccount {
   currentBalance: number;
 }
 
-// Remove sampleAccounts and sampleTransactions. Use backend data instead.
-
 const StatementOfAccount: React.FC = () => {
   const { darkMode } = useTheme();
   const [accounts, setAccounts] = useState<ClinicAccount[]>([]);
   const [selectedClinic, setSelectedClinic] = useState<ClinicAccount | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  // Fetch clinics/accounts from backend
+  const [filterType, setFilterType] = useState<"all" | "debit" | "credit">("all");
+  const [searchTerm, setSearchTerm] = useState("");
+
   useEffect(() => {
     async function fetchAccounts() {
       try {
         const clinicsRes = await getClinics();
-        // Map backend clinics to ClinicAccount shape (mock for now)
         const clinics = clinicsRes.value || [];
         const mappedAccounts = clinics.map((c: any, idx: number) => ({
           clinicID: c.clinicID,
@@ -48,19 +47,16 @@ const StatementOfAccount: React.FC = () => {
         setAccounts(mappedAccounts);
         if (mappedAccounts.length > 0) setSelectedClinic(mappedAccounts[0]);
       } catch (err) {
-        // Optionally handle error
+        console.error("Error fetching accounts:", err);
       }
     }
     fetchAccounts();
   }, []);
 
-  // Fetch transactions for selected clinic
   useEffect(() => {
     async function fetchTransactions() {
       if (!selectedClinic) return;
       try {
-        // Replace with actual API call for transactions if available
-        // For now, use job orders as mock transactions
         const jobOrdersRes = await getJobOrders();
         const jobOrders = jobOrdersRes.value || [];
         const mappedTransactions: Transaction[] = jobOrders
@@ -69,19 +65,17 @@ const StatementOfAccount: React.FC = () => {
             id: j.jobOrderID,
             date: j.dateAdded || '',
             description: j.jobOrderDescription || '',
-            type: 'debit', // Assume all job orders are debits for now
+            type: 'debit',
             amount: j.jobOrderPrice || 0,
-            balance: 0, // Balance calculation can be added if backend provides
+            balance: 0,
           }));
         setTransactions(mappedTransactions);
       } catch (err) {
-        // Optionally handle error
+        console.error("Error fetching transactions:", err);
       }
     }
     fetchTransactions();
   }, [selectedClinic]);
-  const [filterType, setFilterType] = useState<"all" | "debit" | "credit">("all");
-  const [searchTerm, setSearchTerm] = useState("");
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -161,7 +155,7 @@ const StatementOfAccount: React.FC = () => {
             Opening Balance
           </div>
           <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700 }}>
-            ₱{selectedClinic ? selectedClinic.openingBalance.toLocaleString() : '���'}
+            {selectedClinic ? `₱${selectedClinic.openingBalance.toLocaleString('en-PH')}` : '₱0.00'}
           </b>
         </Box>
 
@@ -177,7 +171,7 @@ const StatementOfAccount: React.FC = () => {
             Total Credits
           </div>
           <b style={{ fontSize: "18px", color: "#39d98a", fontWeight: 700 }}>
-            ₱{selectedClinic ? selectedClinic.totalCredits.toLocaleString() : '—'}
+            {selectedClinic ? `₱${selectedClinic.totalCredits.toLocaleString('en-PH')}` : '₱0.00'}
           </b>
         </Box>
 
@@ -193,7 +187,7 @@ const StatementOfAccount: React.FC = () => {
             Current Balance
           </div>
           <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700 }}>
-            ₱{selectedClinic ? selectedClinic.currentBalance.toLocaleString() : '—'}
+            {selectedClinic ? `₱${selectedClinic.currentBalance.toLocaleString('en-PH')}` : '₱0.00'}
           </b>
         </Box>
       </Box>
@@ -221,7 +215,7 @@ const StatementOfAccount: React.FC = () => {
           <div>
             <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "6px", fontWeight: 500 }}>Total Debits</div>
             <div style={{ fontSize: "14px", fontWeight: 500, color: "#ff4d4f" }}>
-              ₱{selectedClinic ? selectedClinic.totalDebits.toLocaleString() : '—'}
+              {selectedClinic ? `₱${selectedClinic.totalDebits.toLocaleString('en-PH')}` : '₱0.00'}
             </div>
           </div>
         </div>
@@ -319,6 +313,13 @@ const StatementOfAccount: React.FC = () => {
             cursor: "pointer",
             fontSize: "13px",
             fontWeight: 500,
+            transition: "opacity 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.opacity = "0.8";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.opacity = "1";
           }}
         >
           Export
@@ -334,150 +335,171 @@ const StatementOfAccount: React.FC = () => {
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ backgroundColor: tableHeaderBg }}>
-              <th style={{
-                padding: "12px 16px",
-                textAlign: "left",
-                fontSize: "13px",
-                fontWeight: 600,
-                color: mutedColor,
-                borderBottom: `1px solid ${borderColor}`,
-              }}>
-                Date
-              </th>
-              <th style={{
-                padding: "12px 16px",
-                textAlign: "left",
-                fontSize: "13px",
-                fontWeight: 600,
-                color: mutedColor,
-                borderBottom: `1px solid ${borderColor}`,
-              }}>
-                Description
-              </th>
-              <th style={{
-                padding: "12px 16px",
-                textAlign: "right",
-                fontSize: "13px",
-                fontWeight: 600,
-                color: mutedColor,
-                borderBottom: `1px solid ${borderColor}`,
-              }}>
-                Debit
-              </th>
-              <th style={{
-                padding: "12px 16px",
-                textAlign: "right",
-                fontSize: "13px",
-                fontWeight: 600,
-                color: mutedColor,
-                borderBottom: `1px solid ${borderColor}`,
-              }}>
-                Credit
-              </th>
-              <th style={{
-                padding: "12px 16px",
-                textAlign: "right",
-                fontSize: "13px",
-                fontWeight: 600,
-                color: mutedColor,
-                borderBottom: `1px solid ${borderColor}`,
-              }}>
-                Balance
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredTransactions.map((transaction, index) => (
-              <tr
-                key={transaction.id}
-                style={{
-                  backgroundColor: index % 2 === 0 ? tableRowBg : tableRowAltBg,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                <td style={{
+        {filteredTransactions.length > 0 ? (
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ backgroundColor: tableHeaderBg }}>
+                <th style={{
                   padding: "12px 16px",
+                  textAlign: "left",
                   fontSize: "13px",
-                  color: textColor,
-                  borderRight: `1px solid ${borderColor}`,
-                }}>
-                  {transaction.date}
-                </td>
-                <td style={{
-                  padding: "12px 16px",
-                  fontSize: "13px",
-                  color: textColor,
-                  borderRight: `1px solid ${borderColor}`,
-                  maxWidth: "400px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}>
-                  {transaction.description}
-                </td>
-                <td style={{
-                  padding: "12px 16px",
-                  fontSize: "13px",
-                  textAlign: "right",
-                  color: transaction.type === "debit" ? "#ff4d4f" : mutedColor,
-                  fontWeight: transaction.type === "debit" ? 600 : 400,
-                  borderRight: `1px solid ${borderColor}`,
-                }}>
-                  {transaction.type === "debit" ? `₱${transaction.amount.toLocaleString()}` : "—"}
-                </td>
-                <td style={{
-                  padding: "12px 16px",
-                  fontSize: "13px",
-                  textAlign: "right",
-                  color: transaction.type === "credit" ? "#39d98a" : mutedColor,
-                  fontWeight: transaction.type === "credit" ? 600 : 400,
-                  borderRight: `1px solid ${borderColor}`,
-                }}>
-                  {transaction.type === "credit" ? `₱${transaction.amount.toLocaleString()}` : "—"}
-                </td>
-                <td style={{
-                  padding: "12px 16px",
-                  fontSize: "13px",
-                  textAlign: "right",
                   fontWeight: 600,
-                  color: "#2f7dff",
+                  color: mutedColor,
+                  borderBottom: `1px solid ${borderColor}`,
                 }}>
-                  ₱{transaction.balance.toLocaleString()}
-                </td>
+                  Date
+                </th>
+                <th style={{
+                  padding: "12px 16px",
+                  textAlign: "left",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: mutedColor,
+                  borderBottom: `1px solid ${borderColor}`,
+                }}>
+                  Description
+                </th>
+                <th style={{
+                  padding: "12px 16px",
+                  textAlign: "right",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: mutedColor,
+                  borderBottom: `1px solid ${borderColor}`,
+                }}>
+                  Debit
+                </th>
+                <th style={{
+                  padding: "12px 16px",
+                  textAlign: "right",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: mutedColor,
+                  borderBottom: `1px solid ${borderColor}`,
+                }}>
+                  Credit
+                </th>
+                <th style={{
+                  padding: "12px 16px",
+                  textAlign: "right",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: mutedColor,
+                  borderBottom: `1px solid ${borderColor}`,
+                }}>
+                  Balance
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredTransactions.map((transaction, index) => (
+                <tr
+                  key={transaction.id}
+                  style={{
+                    backgroundColor: index % 2 === 0 ? tableRowBg : tableRowAltBg,
+                    borderBottom: `1px solid ${borderColor}`,
+                    transition: "background-color 0.2s ease",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = darkMode ? "#1f2530" : "#f5f6f8";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = index % 2 === 0 ? tableRowBg : tableRowAltBg;
+                  }}
+                >
+                  <td style={{
+                    padding: "12px 16px",
+                    fontSize: "13px",
+                    color: textColor,
+                    borderRight: `1px solid ${borderColor}`,
+                  }}>
+                    {transaction.date}
+                  </td>
+                  <td style={{
+                    padding: "12px 16px",
+                    fontSize: "13px",
+                    color: textColor,
+                    borderRight: `1px solid ${borderColor}`,
+                    maxWidth: "400px",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}>
+                    {transaction.description}
+                  </td>
+                  <td style={{
+                    padding: "12px 16px",
+                    fontSize: "13px",
+                    textAlign: "right",
+                    color: transaction.type === "debit" ? "#ff4d4f" : mutedColor,
+                    fontWeight: transaction.type === "debit" ? 600 : 400,
+                    borderRight: `1px solid ${borderColor}`,
+                  }}>
+                    {transaction.type === "debit" ? `₱${transaction.amount.toLocaleString('en-PH')}` : "—"}
+                  </td>
+                  <td style={{
+                    padding: "12px 16px",
+                    fontSize: "13px",
+                    textAlign: "right",
+                    color: transaction.type === "credit" ? "#39d98a" : mutedColor,
+                    fontWeight: transaction.type === "credit" ? 600 : 400,
+                    borderRight: `1px solid ${borderColor}`,
+                  }}>
+                    {transaction.type === "credit" ? `₱${transaction.amount.toLocaleString('en-PH')}` : "—"}
+                  </td>
+                  <td style={{
+                    padding: "12px 16px",
+                    fontSize: "13px",
+                    textAlign: "right",
+                    fontWeight: 600,
+                    color: "#2f7dff",
+                  }}>
+                    ₱{transaction.balance.toLocaleString('en-PH')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <Box sx={{ padding: "48px 24px", textAlign: "center" }}>
+            <div style={{ fontSize: "16px", fontWeight: 600, color: textColor, marginBottom: "8px" }}>
+              No transactions yet
+            </div>
+            <div style={{ fontSize: "14px", color: mutedColor }}>
+              {accounts.length === 0 ? "No clinic accounts available" : "This clinic has no transactions"}
+            </div>
+          </Box>
+        )}
       </Box>
 
       {/* Summary Footer */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: "14px",
-          padding: "16px 20px",
-          marginTop: "16px",
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: "24px",
-        }}
-      >
-        <div>
-          <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px" }}>Total Debits</div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "#ff4d4f" }}>
-            ₱{filteredTransactions.filter(t => t.type === "debit").reduce((sum, t) => sum + t.amount, 0).toLocaleString()}
+      {filteredTransactions.length > 0 && (
+        <Box
+          sx={{
+            bgcolor: panelColor,
+            border: `1px solid ${borderColor}`,
+            borderRadius: "14px",
+            padding: "16px 20px",
+            marginTop: "16px",
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "24px",
+          }}
+        >
+          <div>
+            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px" }}>Total Debits</div>
+            <div style={{ fontSize: "16px", fontWeight: 600, color: "#ff4d4f" }}>
+              ₱{filteredTransactions.filter(t => t.type === "debit").reduce((sum, t) => sum + t.amount, 0).toLocaleString('en-PH')}
+            </div>
           </div>
-        </div>
-        <div>
-          <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px" }}>Total Credits</div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "#39d98a" }}>
-            ₱{filteredTransactions.filter(t => t.type === "credit").reduce((sum, t) => sum + t.amount, 0).toLocaleString()}
+          <div>
+            <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px" }}>Total Credits</div>
+            <div style={{ fontSize: "16px", fontWeight: 600, color: "#39d98a" }}>
+              ₱{filteredTransactions.filter(t => t.type === "credit").reduce((sum, t) => sum + t.amount, 0).toLocaleString('en-PH')}
+            </div>
           </div>
-        </div>
-      </Box>
+        </Box>
+      )}
     </Box>
   );
 };
