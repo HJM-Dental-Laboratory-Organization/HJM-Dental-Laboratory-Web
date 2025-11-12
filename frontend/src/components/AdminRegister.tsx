@@ -164,7 +164,7 @@ const AdminRegister: React.FC = () => {
 
   const isNameValid = (nameValue: string) => validateName(nameValue).isValid;
   const isEmailValid = (emailValue: string) => validateEmail(emailValue).isValid;
-  const isFormValid = nameValue.trim() !== "" && isNameValid(nameValue) && email.trim() !== "" && isEmailValid(email);
+  const isFormValid = name.trim() !== "" && isNameValid(name) && email.trim() !== "" && isEmailValid(email);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
