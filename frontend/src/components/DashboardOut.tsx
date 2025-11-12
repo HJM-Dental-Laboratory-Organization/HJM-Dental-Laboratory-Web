@@ -45,7 +45,18 @@ const DashboardOut: React.FC = () => {
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  const [showModal, setShowModal] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [showAllCustomers, setShowAllCustomers] = useState(false);
+  const [formData, setFormData] = useState<Dentist>({
+    fullName: "",
+    clinicName: "",
+    address: "",
+    phone: "",
+    mobile: "",
+    email: "",
+  });
+  const rowsPerPage = showAllCustomers ? dentists.length : 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
