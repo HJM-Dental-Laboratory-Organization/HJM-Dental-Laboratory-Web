@@ -637,6 +637,110 @@ const DashboardOut: React.FC = () => {
         © HJM Dental Laboratory · v1.0
       </Box>
 
+      {/* Modal for Add/Edit Dentist */}
+      {showModal && (
+        <Box
+          sx={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+          onClick={() => setShowModal(false)}
+        >
+          <Box
+            sx={{
+              backgroundColor: panelColor,
+              border: `1px solid ${borderColor}`,
+              borderRadius: "14px",
+              padding: "24px",
+              maxWidth: "500px",
+              width: "90%",
+              boxShadow: darkMode ? "0 20px 60px rgba(0,0,0,0.3)" : "0 20px 60px rgba(0,0,0,0.15)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ margin: "0 0 16px 0", fontSize: "18px", fontWeight: 600, color: textColor }}>
+              {isEditMode ? `Edit Dentist - ${formData.fullName}` : "Add New Dentist"}
+            </h2>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
+              {[
+                { label: "Full Name", field: "fullName" },
+                { label: "Clinic Name", field: "clinicName" },
+                { label: "Address", field: "address" },
+                { label: "Phone", field: "phone" },
+                { label: "Mobile", field: "mobile" },
+                { label: "Email", field: "email" },
+              ].map((item) => (
+                <div key={item.field}>
+                  <label style={{ display: "block", fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>
+                    {item.label}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData[item.field as keyof Dentist]}
+                    onChange={(e) => handleFormChange(item.field as keyof Dentist, e.target.value)}
+                    placeholder={`Enter ${item.label.toLowerCase()}`}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      backgroundColor: panel2Color,
+                      border: `1px solid ${borderColor}`,
+                      borderRadius: "6px",
+                      color: textColor,
+                      fontFamily: "inherit",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button
+                onClick={() => setShowModal(false)}
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: panel2Color,
+                  color: textColor,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveDentist}
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: "#39d98a",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                }}
+              >
+                {isEditMode ? "Update" : "Add"}
+              </button>
+            </div>
+          </Box>
+        </Box>
+      )}
+
       <Snackbar
         open={snackbar.open}
         autoHideDuration={4000}
