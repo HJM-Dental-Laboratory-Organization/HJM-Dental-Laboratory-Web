@@ -284,6 +284,7 @@ const DashboardOut: React.FC = () => {
             }}
           />
           <button
+            onClick={handleAdminAction}
             style={{
               padding: "7px 14px",
               borderRadius: "8px",
@@ -298,18 +299,19 @@ const DashboardOut: React.FC = () => {
             Admin
           </button>
           <button
+            onClick={handleShowAllCustomers}
             style={{
               padding: "7px 14px",
               borderRadius: "8px",
               border: "none",
-              background: "#2f7dff",
+              background: showAllCustomers ? "#39d98a" : "#2f7dff",
               color: "#fff",
               cursor: "pointer",
               fontSize: "13px",
               marginLeft: "8px",
             }}
           >
-            Show ALL Customers
+            {showAllCustomers ? "Show Paginated View" : "Show ALL Customers"}
           </button>
         </Box>
 
