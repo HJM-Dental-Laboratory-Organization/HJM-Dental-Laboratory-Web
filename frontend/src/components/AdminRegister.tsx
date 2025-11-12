@@ -112,8 +112,59 @@ const AdminRegister: React.FC = () => {
     return { isValid: true, error: "" };
   };
 
+  const validateName = (nameValue: string): { isValid: boolean; error: string } => {
+    const trimmedName = nameValue.trim();
+
+    if (!trimmedName) {
+      return { isValid: false, error: "" };
+    }
+
+    if (trimmedName.length < 2) {
+      return { isValid: false, error: "Name must be at least 2 characters" };
+    }
+
+    if (trimmedName.length > 50) {
+      return { isValid: false, error: "Name cannot exceed 50 characters" };
+    }
+
+    if (!/\p{L}/u.test(trimmedName)) {
+      return { isValid: false, error: "Name must contain at least one letter" };
+    }
+
+    if (!/^[\p{L}\s\-'.]+$/u.test(trimmedName)) {
+      return { isValid: false, error: "Name can only contain letters, spaces, hyphens, apostrophes, and periods" };
+    }
+
+    if (/^\s|\s$/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot start or end with spaces" };
+    }
+
+    if (/^[\-'.] | [\-'.]$/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot start or end with special characters" };
+    }
+
+    if (/  /.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive spaces" };
+    }
+
+    if (/--/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive hyphens" };
+    }
+
+    if (/'\'/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive apostrophes" };
+    }
+
+    if (/\.\./.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive periods" };
+    }
+
+    return { isValid: true, error: "" };
+  };
+
+  const isNameValid = (nameValue: string) => validateName(nameValue).isValid;
   const isEmailValid = (emailValue: string) => validateEmail(emailValue).isValid;
-  const isFormValid = name.trim() !== "" && email.trim() !== "" && isEmailValid(email);
+  const isFormValid = nameValue.trim() !== "" && isNameValid(nameValue) && email.trim() !== "" && isEmailValid(email);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
