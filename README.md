@@ -48,11 +48,6 @@ npm run dev     # Starts Vite dev server on http://localhost:5173
 - API endpoints: `/api/clients`, `/api/clinics`, `/api/joborders`, `/api/stats/dashboard`, etc.
 - Frontend proxies API calls to backend during development.
 
-## Next Steps
-
-- Add full CRUD (PUT/DELETE) for clients, clinics, job orders
-- Add authentication and user management
-- Add concurrent start script for backend + frontend
-
+- 
 ---
 For questions or further improvements, contact the maintainer.
