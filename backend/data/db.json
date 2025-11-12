@@ -1,48 +1,98 @@
 {
   "clients": [
     {
-      "id": 1,
-      "name": "Acme Dental",
-      "email": "contact@acmedental.example",
-      "created_at": "2025-11-01T12:46:09.978Z"
+      "clientID": 1,
+      "clinicID": 1,
+      "clientName": "Michael Johnson",
+      "contactInfo": "09171234567",
+      "created_at": "2025-11-01T10:00:00.000Z"
     },
     {
-      "id": 2,
-      "name": "Bright Smiles",
-      "email": "info@brightsmiles.example",
-      "created_at": "2025-11-01T12:46:09.979Z"
+      "clientID": 2,
+      "clinicID": 1,
+      "clientName": "Sarah Williams",
+      "contactInfo": "09181234567",
+      "created_at": "2025-11-01T10:05:00.000Z"
+    },
+    {
+      "clientID": 3,
+      "clinicID": 2,
+      "clientName": "John Martinez",
+      "contactInfo": "09191234567",
+      "created_at": "2025-11-01T10:10:00.000Z"
     }
   ],
   "clinics": [
     {
-      "id": 1,
-      "name": "Downtown Clinic",
-      "address": "123 Main St",
-      "phone": "555-0100"
+      "clinicID": 1,
+      "clinicName": "Downtown Dental Care",
+      "clinicAddress": "123 Main Street, City Center"
     },
     {
-      "id": 2,
-      "name": "Westside Clinic",
-      "address": "456 West Ave",
-      "phone": "555-0200"
+      "clinicID": 2,
+      "clinicName": "Smile Studio",
+      "clinicAddress": "456 Oak Avenue, Westside"
+    },
+    {
+      "clinicID": 3,
+      "clinicName": "Bright Smiles Clinic",
+      "clinicAddress": "789 Pine Road, North District"
     }
   ],
   "joborders": [
     {
-      "id": 1,
-      "client_id": 1,
-      "clinic_id": 1,
-      "description": "Full crown set",
-      "status": "in-progress",
-      "created_at": "2025-11-01T12:46:09.979Z"
+      "jobOrderID": 1,
+      "clientID": 1,
+      "clinicID": 1,
+      "caseID": 1,
+      "technicianID": 1,
+      "patientName": "Michael Johnson",
+      "timeAdded": "08:30:00",
+      "dateAdded": "2025-11-01",
+      "jobOrderStatus": "in-progress",
+      "jobOrderDescription": "Full crown set for patient",
+      "jobOrderQuantity": 1,
+      "dueDate": "2025-11-15",
+      "completionDate": null,
+      "note": "Rush order",
+      "remarks": "High priority",
+      "jobOrderPrice": 1500
     },
     {
-      "id": 2,
-      "client_id": 2,
-      "clinic_id": 2,
-      "description": "Partial denture",
-      "status": "new",
-      "created_at": "2025-11-01T12:46:09.979Z"
+      "jobOrderID": 2,
+      "clientID": 2,
+      "clinicID": 1,
+      "caseID": 2,
+      "technicianID": 2,
+      "patientName": "Sarah Williams",
+      "timeAdded": "09:15:00",
+      "dateAdded": "2025-11-02",
+      "jobOrderStatus": "new",
+      "jobOrderDescription": "Partial denture",
+      "jobOrderQuantity": 1,
+      "dueDate": "2025-11-20",
+      "completionDate": null,
+      "note": "Standard order",
+      "remarks": "Follow up after completion",
+      "jobOrderPrice": 2500
+    },
+    {
+      "jobOrderID": 3,
+      "clientID": 3,
+      "clinicID": 2,
+      "caseID": 3,
+      "technicianID": 1,
+      "patientName": "John Martinez",
+      "timeAdded": "10:00:00",
+      "dateAdded": "2025-11-03",
+      "jobOrderStatus": "completed",
+      "jobOrderDescription": "Bridge work",
+      "jobOrderQuantity": 2,
+      "dueDate": "2025-11-10",
+      "completionDate": "2025-11-09",
+      "note": "Completed ahead of schedule",
+      "remarks": "Quality check passed",
+      "jobOrderPrice": 3500
     }
   ],
   "payments": []
