@@ -17,6 +17,7 @@ const AdminRegister: React.FC = () => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [nameError, setNameError] = useState("");
   const [inviteHistory, setInviteHistory] = useState([
     { id: 1, email: "john.doe@example.com", name: "John Doe", date: "2024-01-15", status: "accepted", code: "INV-2024-001" },
     { id: 2, email: "jane.smith@example.com", name: "Jane Smith", date: "2024-01-10", status: "pending", code: "INV-2024-002" },
