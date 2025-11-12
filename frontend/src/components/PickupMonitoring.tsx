@@ -402,6 +402,7 @@ const PickupMonitoring: React.FC = () => {
             Save/Update
           </button>
           <button
+            onClick={handleErase}
             style={{
               padding: "8px 16px",
               backgroundColor: "#ff4d4f",
