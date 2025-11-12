@@ -33,11 +33,85 @@ const AdminRegister: React.FC = () => {
     invite.email.toLowerCase().includes(searchFilter.toLowerCase())
   );
 
-  const isEmailValid = (emailValue: string) => {
-    const emailRegex = /^(?=.*[a-z])(?!.*\.\.)[a-z0-9][a-z0-9.]{4,28}[a-z0-9]@(gmail|googlemail)\.com$/i;
-    return emailRegex.test(emailValue);
+  const validateEmail = (emailValue: string): { isValid: boolean; error: string } => {
+    if (!emailValue.trim()) {
+      return { isValid: false, error: "" };
+    }
+
+    if (emailValue.includes("@@") || !emailValue.includes("@")) {
+      return { isValid: false, error: "Invalid email format" };
+    }
+
+    const [username, domain] = emailValue.split("@");
+
+    if (!username) {
+      return { isValid: false, error: "Invalid email format" };
+    }
+
+    if (username.length < 3) {
+      return { isValid: false, error: "Email username must be at least 3 characters" };
+    }
+
+    if (username.length > 64) {
+      return { isValid: false, error: "Email username must be at most 64 characters" };
+    }
+
+    if (!/[a-zA-Z]/.test(username)) {
+      return { isValid: false, error: "Email username must contain at least one letter" };
+    }
+
+    if (!/^[a-zA-Z0-9._-]+$/.test(username)) {
+      return { isValid: false, error: "Email username can only contain letters, numbers, periods, hyphens, and underscores" };
+    }
+
+    if (username.startsWith(".") || username.endsWith(".")) {
+      return { isValid: false, error: "Email username cannot start or end with a period" };
+    }
+
+    if (username.startsWith("-") || username.startsWith("_")) {
+      return { isValid: false, error: "Email username cannot start with hyphen or underscore" };
+    }
+
+    if (username.endsWith("-") || username.endsWith("_")) {
+      return { isValid: false, error: "Email username cannot end with hyphen or underscore" };
+    }
+
+    if (username.includes("..")) {
+      return { isValid: false, error: "Email username cannot have consecutive periods" };
+    }
+
+    if (!domain || !domain.includes(".")) {
+      return { isValid: false, error: "Invalid email domain format" };
+    }
+
+    const lastDotIndex = domain.lastIndexOf(".");
+    const domainName = domain.substring(0, lastDotIndex);
+    const tld = domain.substring(lastDotIndex + 1);
+
+    if (!domainName || domainName.length < 2) {
+      return { isValid: false, error: "Email domain is too short" };
+    }
+
+    if (!/^[a-zA-Z0-9.-]+$/.test(domain)) {
+      return { isValid: false, error: "Invalid email domain format" };
+    }
+
+    if (domainName.startsWith("-") || domainName.endsWith("-")) {
+      return { isValid: false, error: "Email domain cannot start or end with hyphen" };
+    }
+
+    if (!tld || tld.length < 2 || tld.length > 6) {
+      return { isValid: false, error: "Invalid email TLD (must be 2-6 characters)" };
+    }
+
+    if (!/^[a-zA-Z]+$/.test(tld)) {
+      return { isValid: false, error: "Invalid email TLD (only letters allowed)" };
+    }
+
+    return { isValid: true, error: "" };
   };
 
+  const isEmailValid = (emailValue: string) => validateEmail(emailValue).isValid;
   const isFormValid = name.trim() !== "" && email.trim() !== "" && isEmailValid(email);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
