@@ -237,7 +237,7 @@ const AdminRegister: React.FC = () => {
 
   if (!user || user.role !== "admin") {
     return (
-      <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
+      <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px", minHeight: "100vh" }}>
         <Box
           sx={{
             bgcolor: panelColor,
