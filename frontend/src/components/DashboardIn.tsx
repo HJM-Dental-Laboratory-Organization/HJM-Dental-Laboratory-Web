@@ -188,7 +188,7 @@ const DashboardIn: React.FC = () => {
             alignItems: "center",
             fontSize: "22px",
             fontWeight: 700,
-            color: "#2f7dff",
+            color: textColor,
             minWidth: "160px",
             justifyContent: "center",
             whiteSpace: "nowrap",
