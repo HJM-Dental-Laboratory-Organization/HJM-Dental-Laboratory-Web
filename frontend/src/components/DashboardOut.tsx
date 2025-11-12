@@ -73,7 +73,16 @@ const DashboardOut: React.FC = () => {
   };
 
   const handleAddDentist = () => {
-    setSnackbar({ open: true, message: "Add dentist modal would open here", severity: "success" });
+    setIsEditMode(false);
+    setFormData({
+      fullName: "",
+      clinicName: "",
+      address: "",
+      phone: "",
+      mobile: "",
+      email: "",
+    });
+    setShowModal(true);
   };
 
   const handleEditDentist = () => {
@@ -81,7 +90,32 @@ const DashboardOut: React.FC = () => {
       setSnackbar({ open: true, message: "Please select a dentist to edit", severity: "error" });
       return;
     }
-    setSnackbar({ open: true, message: `Editing ${dentists[selectedRow].fullName}...`, severity: "success" });
+    setIsEditMode(true);
+    setFormData(dentists[selectedRow]);
+    setShowModal(true);
+  };
+
+  const handleSaveDentist = () => {
+    if (!formData.fullName.trim() || !formData.clinicName.trim()) {
+      setSnackbar({ open: true, message: "Please fill in Full Name and Clinic Name", severity: "error" });
+      return;
+    }
+
+    if (isEditMode && selectedRow !== null) {
+      const updated = [...dentists];
+      updated[selectedRow] = formData;
+      setDentists(updated);
+      setSnackbar({ open: true, message: `${formData.fullName} updated successfully`, severity: "success" });
+    } else {
+      setDentists([...dentists, formData]);
+      setSnackbar({ open: true, message: `${formData.fullName} added successfully`, severity: "success" });
+    }
+    setShowModal(false);
+    setSelectedRow(null);
+  };
+
+  const handleFormChange = (field: keyof Dentist, value: string) => {
+    setFormData({ ...formData, [field]: value });
   };
 
   const handleDeleteDentist = () => {
