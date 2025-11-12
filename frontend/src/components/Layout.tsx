@@ -144,8 +144,8 @@ export default function Layout() {
         >
           <Box
             sx={{
-              width: 44,
-              height: 44,
+              width: 64,
+              height: 64,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
