@@ -1,29 +1,33 @@
-
 const path = require('path');
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const db = require('./db_mysql');
+const db = require('./db');
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
-// Seed database with sample data
-app.post('/api/seed', async (req, res) => {
-  try {
-    await db.seedDatabase();
-    res.json({ message: 'Database seeded with sample data.' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Initialize MySQL database and tables
-db.initDatabase().catch(err => {
-  console.error('Failed to initialize database:', err);
-  process.exit(1);
-});
+// Initialize database file with sample data if it doesn't exist
+const fs = require('fs');
+const dbPath = path.join(__dirname, 'data', 'db.json');
+if (!fs.existsSync(dbPath)) {
+  const initialData = {
+    clients: [
+      { clientID: 1, clinicID: 1, clientName: 'Michael Johnson', contactInfo: '09171234567', created_at: new Date().toISOString() },
+      { clientID: 2, clinicID: 1, clientName: 'Sarah Williams', contactInfo: '09181234567', created_at: new Date().toISOString() }
+    ],
+    clinics: [
+      { clinicID: 1, clinicName: 'Downtown Dental Care', clinicAddress: '123 Main St' },
+      { clinicID: 2, clinicName: 'Smile Studio', clinicAddress: '456 Oak Ave' }
+    ],
+    joborders: [
+      { jobOrderID: 1, clientID: 1, clinicID: 1, caseID: 1, technicianID: 1, patientName: 'Michael Johnson', timeAdded: '08:30:00', dateAdded: '2025-11-01', jobOrderStatus: 'in-progress', jobOrderDescription: 'Retainer for patient', jobOrderQuantity: 1, dueDate: '2025-11-15', completionDate: null, note: 'Rush order', remarks: 'High priority', jobOrderPrice: 1500 }
+    ]
+  };
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  fs.writeFileSync(dbPath, JSON.stringify(initialData, null, 2), 'utf8');
+}
 
 // Serve client static files (if present)
 app.use('/', express.static(path.join(__dirname, '..', 'frontend', 'dist')));
