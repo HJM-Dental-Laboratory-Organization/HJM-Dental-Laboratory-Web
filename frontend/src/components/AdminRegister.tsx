@@ -418,7 +418,12 @@ const AdminRegister: React.FC = () => {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const newEmail = e.target.value;
+                    setEmail(newEmail);
+                    const validation = validateEmail(newEmail);
+                    setEmailError(validation.error);
+                  }}
                   placeholder="user@example.com"
                   style={{
                     width: "100%",
@@ -440,9 +445,9 @@ const AdminRegister: React.FC = () => {
                     e.currentTarget.style.borderColor = email && !isEmailValid(email) ? "#ff4d4f" : borderColor;
                   }}
                 />
-                {email && !isEmailValid(email) && (
+                {email && emailError && (
                   <div style={{ fontSize: "12px", color: "#ff4d4f", marginTop: "6px" }}>
-                    Please enter a valid email address
+                    {emailError}
                   </div>
                 )}
               </div>
