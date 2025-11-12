@@ -139,7 +139,7 @@ const AdminRegister: React.FC = () => {
       return { isValid: false, error: "Name cannot start or end with spaces" };
     }
 
-    if (/^[\-'.] | [\-'.]$/.test(trimmedName)) {
+    if (/^[\-'.]|[\-'.]$/.test(trimmedName)) {
       return { isValid: false, error: "Name cannot start or end with special characters" };
     }
 
