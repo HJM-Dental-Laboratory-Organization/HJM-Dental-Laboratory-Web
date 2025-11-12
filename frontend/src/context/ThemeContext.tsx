@@ -25,9 +25,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem("uiScale", String(uiScale));
-    const scale = uiScale / 100;
-    document.documentElement.style.setProperty("--ui-scale", String(scale));
+    const cappedScale = Math.max(50, Math.min(150, uiScale));
+    localStorage.setItem("uiScale", String(cappedScale));
+    document.documentElement.style.setProperty("--ui-scale", String(cappedScale / 100));
   }, [uiScale]);
 
   useEffect(() => {

@@ -91,6 +91,27 @@ const PickupMonitoring: React.FC = () => {
     const updatedData = [...pickupData];
     updatedData[currentIndex] = formData;
     setPickupData(updatedData);
+    alert("Pickup record saved successfully!");
+  };
+
+  const handleErase = () => {
+    if (pickupData.length === 0) {
+      alert("No records to erase");
+      return;
+    }
+    if (window.confirm(`Are you sure you want to delete this pickup record for ${formData?.dentist || "this entry"}?`)) {
+      const updatedData = pickupData.filter((_, index) => index !== currentIndex);
+      setPickupData(updatedData);
+      if (updatedData.length > 0) {
+        const newIndex = Math.min(currentIndex, updatedData.length - 1);
+        setCurrentIndex(newIndex);
+        setFormData(updatedData[newIndex]);
+      } else {
+        setFormData(null);
+        setCurrentIndex(0);
+      }
+      alert("Record deleted successfully!");
+    }
   };
 
   const handleInputChange = (field: keyof PickupRecord, value: string) => {
@@ -381,6 +402,7 @@ const PickupMonitoring: React.FC = () => {
             Save/Update
           </button>
           <button
+            onClick={handleErase}
             style={{
               padding: "8px 16px",
               backgroundColor: "#ff4d4f",

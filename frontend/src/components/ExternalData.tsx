@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Box } from "@mui/material";
+import { Box, Snackbar, Alert } from "@mui/material";
 import { getClinics, createClinic, updateClinic } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 import type { Clinic } from "../types/api";
@@ -7,6 +7,8 @@ import type { Clinic } from "../types/api";
 const ExternalData: React.FC = () => {
   const { darkMode } = useTheme();
   const [clinics, setClinics] = useState<Clinic[]>([]);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+
   useEffect(() => {
     async function fetchClinics() {
       try {
@@ -14,11 +16,12 @@ const ExternalData: React.FC = () => {
         // API returns { value: Clinic[] }
         setClinics(response.value || []);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to load clinics", severity: "error" });
       }
     }
     fetchClinics();
   }, []);
+
   const [selectedClinic, setSelectedClinic] = useState<Clinic | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [formData, setFormData] = useState<Partial<Clinic>>({
@@ -68,6 +71,11 @@ const ExternalData: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!formData.clinicName?.trim()) {
+      setSnackbar({ open: true, message: "Clinic name is required", severity: "error" });
+      return;
+    }
+
     if (isAddingNew) {
       try {
         await createClinic({
@@ -77,8 +85,11 @@ const ExternalData: React.FC = () => {
         // Refetch clinics after adding
         const response = await getClinics();
         setClinics(response.value || []);
+        setSnackbar({ open: true, message: `${formData.clinicName} added successfully`, severity: "success" });
+        setFormData({ clinicName: "", clinicAddress: "" });
+        setIsAddingNew(false);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to add clinic", severity: "error" });
       }
     } else if (selectedClinic) {
       try {
@@ -89,11 +100,17 @@ const ExternalData: React.FC = () => {
         // Refetch clinics after update
         const response = await getClinics();
         setClinics(response.value || []);
+        setSnackbar({ open: true, message: `${formData.clinicName} updated successfully`, severity: "success" });
+        setFormData({ clinicName: "", clinicAddress: "" });
+        setSelectedClinic(null);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to update clinic", severity: "error" });
       }
     }
-    setIsAddingNew(false);
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
   };
 
   // Delete logic would require a backend API endpoint (not present in api.ts)
@@ -390,6 +407,17 @@ const ExternalData: React.FC = () => {
           )}
         </Box>
       </div>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity as "success" | "error"} sx={{ width: "100%" }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

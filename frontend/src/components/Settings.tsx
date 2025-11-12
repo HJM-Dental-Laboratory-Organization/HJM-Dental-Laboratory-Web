@@ -128,7 +128,7 @@ const Settings: React.FC = () => {
             <input
               type="range"
               min="50"
-              max="200"
+              max="150"
               value={uiScale}
               onChange={(e) => setUiScale(parseInt(e.target.value))}
               style={{
