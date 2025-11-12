@@ -71,6 +71,11 @@ const ExternalData: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!formData.clinicName?.trim()) {
+      setSnackbar({ open: true, message: "Clinic name is required", severity: "error" });
+      return;
+    }
+
     if (isAddingNew) {
       try {
         await createClinic({
@@ -80,8 +85,11 @@ const ExternalData: React.FC = () => {
         // Refetch clinics after adding
         const response = await getClinics();
         setClinics(response.value || []);
+        setSnackbar({ open: true, message: `${formData.clinicName} added successfully`, severity: "success" });
+        setFormData({ clinicName: "", clinicAddress: "" });
+        setIsAddingNew(false);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to add clinic", severity: "error" });
       }
     } else if (selectedClinic) {
       try {
@@ -92,11 +100,17 @@ const ExternalData: React.FC = () => {
         // Refetch clinics after update
         const response = await getClinics();
         setClinics(response.value || []);
+        setSnackbar({ open: true, message: `${formData.clinicName} updated successfully`, severity: "success" });
+        setFormData({ clinicName: "", clinicAddress: "" });
+        setSelectedClinic(null);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to update clinic", severity: "error" });
       }
     }
-    setIsAddingNew(false);
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
   };
 
   // Delete logic would require a backend API endpoint (not present in api.ts)
