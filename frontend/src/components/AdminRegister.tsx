@@ -33,7 +33,7 @@ const AdminRegister: React.FC = () => {
   );
 
   const isEmailValid = (emailValue: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{3,}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     return emailRegex.test(emailValue);
   };
 
