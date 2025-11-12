@@ -275,7 +275,7 @@ const AdminRegister: React.FC = () => {
   }
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
+    <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "24px" }}>
         <button
           onClick={() => navigate("/")}
