@@ -21,8 +21,6 @@
   font-weight: 400;
   font-size: 14px;
   letter-spacing: 0.2px;
-  transform-origin: top center;
-  transform: scale(var(--ui-scale));
 
   color-scheme: light dark;
   color: var(--text);
@@ -306,8 +304,6 @@ small {
 .gap {
   gap: var(--gap);
 }
-<<<<<<< HEAD
-=======
 
 /* Animations */
 @keyframes slideDownFadeIn {
@@ -324,4 +320,3 @@ small {
 .invite-success-message {
   animation: slideDownFadeIn 0.3s ease-out;
 }
->>>>>>> origin/main

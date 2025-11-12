@@ -45,7 +45,18 @@ const DashboardOut: React.FC = () => {
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
+  const [showModal, setShowModal] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [showAllCustomers, setShowAllCustomers] = useState(false);
+  const [formData, setFormData] = useState<Dentist>({
+    fullName: "",
+    clinicName: "",
+    address: "",
+    phone: "",
+    mobile: "",
+    email: "",
+  });
+  const rowsPerPage = showAllCustomers ? dentists.length : 10;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -62,7 +73,16 @@ const DashboardOut: React.FC = () => {
   };
 
   const handleAddDentist = () => {
-    setSnackbar({ open: true, message: "Add dentist modal would open here", severity: "success" });
+    setIsEditMode(false);
+    setFormData({
+      fullName: "",
+      clinicName: "",
+      address: "",
+      phone: "",
+      mobile: "",
+      email: "",
+    });
+    setShowModal(true);
   };
 
   const handleEditDentist = () => {
@@ -70,7 +90,32 @@ const DashboardOut: React.FC = () => {
       setSnackbar({ open: true, message: "Please select a dentist to edit", severity: "error" });
       return;
     }
-    setSnackbar({ open: true, message: `Editing ${dentists[selectedRow].fullName}...`, severity: "success" });
+    setIsEditMode(true);
+    setFormData(dentists[selectedRow]);
+    setShowModal(true);
+  };
+
+  const handleSaveDentist = () => {
+    if (!formData.fullName.trim() || !formData.clinicName.trim()) {
+      setSnackbar({ open: true, message: "Please fill in Full Name and Clinic Name", severity: "error" });
+      return;
+    }
+
+    if (isEditMode && selectedRow !== null) {
+      const updated = [...dentists];
+      updated[selectedRow] = formData;
+      setDentists(updated);
+      setSnackbar({ open: true, message: `${formData.fullName} updated successfully`, severity: "success" });
+    } else {
+      setDentists([...dentists, formData]);
+      setSnackbar({ open: true, message: `${formData.fullName} added successfully`, severity: "success" });
+    }
+    setShowModal(false);
+    setSelectedRow(null);
+  };
+
+  const handleFormChange = (field: keyof Dentist, value: string) => {
+    setFormData({ ...formData, [field]: value });
   };
 
   const handleDeleteDentist = () => {
@@ -113,6 +158,16 @@ const DashboardOut: React.FC = () => {
       setCurrentPage(page);
       setSelectedRow(null);
     }
+  };
+
+  const handleAdminAction = () => {
+    setSnackbar({ open: true, message: "Admin privileges enabled. You can now manage all clinic data globally.", severity: "success" });
+  };
+
+  const handleShowAllCustomers = () => {
+    setShowAllCustomers(!showAllCustomers);
+    setCurrentPage(1);
+    setSelectedRow(null);
   };
 
   return (
@@ -229,6 +284,7 @@ const DashboardOut: React.FC = () => {
             }}
           />
           <button
+            onClick={handleAdminAction}
             style={{
               padding: "7px 14px",
               borderRadius: "8px",
@@ -243,18 +299,19 @@ const DashboardOut: React.FC = () => {
             Admin
           </button>
           <button
+            onClick={handleShowAllCustomers}
             style={{
               padding: "7px 14px",
               borderRadius: "8px",
               border: "none",
-              background: "#2f7dff",
+              background: showAllCustomers ? "#39d98a" : "#2f7dff",
               color: "#fff",
               cursor: "pointer",
               fontSize: "13px",
               marginLeft: "8px",
             }}
           >
-            Show ALL Customers
+            {showAllCustomers ? "Show Paginated View" : "Show ALL Customers"}
           </button>
         </Box>
 
@@ -579,6 +636,110 @@ const DashboardOut: React.FC = () => {
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
         © HJM Dental Laboratory · v1.0
       </Box>
+
+      {/* Modal for Add/Edit Dentist */}
+      {showModal && (
+        <Box
+          sx={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+          onClick={() => setShowModal(false)}
+        >
+          <Box
+            sx={{
+              backgroundColor: panelColor,
+              border: `1px solid ${borderColor}`,
+              borderRadius: "14px",
+              padding: "24px",
+              maxWidth: "500px",
+              width: "90%",
+              boxShadow: darkMode ? "0 20px 60px rgba(0,0,0,0.3)" : "0 20px 60px rgba(0,0,0,0.15)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ margin: "0 0 16px 0", fontSize: "18px", fontWeight: 600, color: textColor }}>
+              {isEditMode ? `Edit Dentist - ${formData.fullName}` : "Add New Dentist"}
+            </h2>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
+              {[
+                { label: "Full Name", field: "fullName" },
+                { label: "Clinic Name", field: "clinicName" },
+                { label: "Address", field: "address" },
+                { label: "Phone", field: "phone" },
+                { label: "Mobile", field: "mobile" },
+                { label: "Email", field: "email" },
+              ].map((item) => (
+                <div key={item.field}>
+                  <label style={{ display: "block", fontSize: "12px", color: mutedColor, marginBottom: "4px", fontWeight: 500 }}>
+                    {item.label}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData[item.field as keyof Dentist]}
+                    onChange={(e) => handleFormChange(item.field as keyof Dentist, e.target.value)}
+                    placeholder={`Enter ${item.label.toLowerCase()}`}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      backgroundColor: panel2Color,
+                      border: `1px solid ${borderColor}`,
+                      borderRadius: "6px",
+                      color: textColor,
+                      fontFamily: "inherit",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button
+                onClick={() => setShowModal(false)}
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: panel2Color,
+                  color: textColor,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveDentist}
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: "#39d98a",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                }}
+              >
+                {isEditMode ? "Update" : "Add"}
+              </button>
+            </div>
+          </Box>
+        </Box>
+      )}
 
       <Snackbar
         open={snackbar.open}

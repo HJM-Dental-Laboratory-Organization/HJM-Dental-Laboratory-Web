@@ -144,8 +144,8 @@ export default function Layout() {
         >
           <Box
             sx={{
-              width: 44,
-              height: 44,
+              width: 64,
+              height: 64,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -714,6 +714,9 @@ export default function Layout() {
           boxSizing: "border-box",
           bgcolor: bgColor,
           color: textColor,
+          zoom: "var(--ui-scale, 1)",
+          transformOrigin: "top left",
+          overflow: "auto",
         }}
       >
         <Outlet />
