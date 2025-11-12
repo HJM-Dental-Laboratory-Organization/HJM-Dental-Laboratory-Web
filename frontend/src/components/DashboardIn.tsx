@@ -249,7 +249,7 @@ const DashboardIn: React.FC = () => {
                   gap: "6px",
                 }}
               >
-                {isLoading ? "⏳ Saving..." : "✓ Save Record"}
+                {isLoading ? "Saving..." : "Save Record"}
               </button>
             </Tooltip>
             <Tooltip title={jobOrders.length <= 1 ? "At least one record must exist" : "Remove the current record"}>
@@ -268,7 +268,7 @@ const DashboardIn: React.FC = () => {
                 }}
                 onClick={() => removeRecord(jobOrders.length - 1)}
               >
-                🗑️ Remove Record
+                Remove Record
               </button>
             </Tooltip>
             <Tooltip title="Add a new empty record to fill in">
@@ -285,7 +285,7 @@ const DashboardIn: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                ➕ Add Record
+                Add Record
               </button>
             </Tooltip>
           </Box>
