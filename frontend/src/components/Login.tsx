@@ -79,7 +79,7 @@ const Login: React.FC = () => {
             />
           </Box>
           <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600 }}>
-            HJM Clinic Dashboard
+            Dental Laboratory Management System
           </h1>
         </Box>
 
