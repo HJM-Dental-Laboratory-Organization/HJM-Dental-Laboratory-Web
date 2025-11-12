@@ -16,6 +16,8 @@ const AdminRegister: React.FC = () => {
   const [inviteCode, setInviteCode] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [nameError, setNameError] = useState("");
   const [inviteHistory, setInviteHistory] = useState([
     { id: 1, email: "john.doe@example.com", name: "John Doe", date: "2024-01-15", status: "accepted", code: "INV-2024-001" },
     { id: 2, email: "jane.smith@example.com", name: "Jane Smith", date: "2024-01-10", status: "pending", code: "INV-2024-002" },
@@ -32,12 +34,137 @@ const AdminRegister: React.FC = () => {
     invite.email.toLowerCase().includes(searchFilter.toLowerCase())
   );
 
-  const isEmailValid = (emailValue: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(emailValue);
+  const validateEmail = (emailValue: string): { isValid: boolean; error: string } => {
+    if (!emailValue.trim()) {
+      return { isValid: false, error: "" };
+    }
+
+    if (emailValue.includes("@@") || !emailValue.includes("@")) {
+      return { isValid: false, error: "Invalid email format" };
+    }
+
+    const [username, domain] = emailValue.split("@");
+
+    if (!username) {
+      return { isValid: false, error: "Invalid email format" };
+    }
+
+    if (username.length < 3) {
+      return { isValid: false, error: "Email username must be at least 3 characters" };
+    }
+
+    if (username.length > 64) {
+      return { isValid: false, error: "Email username must be at most 64 characters" };
+    }
+
+    if (!/[a-zA-Z]/.test(username)) {
+      return { isValid: false, error: "Email username must contain at least one letter" };
+    }
+
+    if (!/^[a-zA-Z0-9._-]+$/.test(username)) {
+      return { isValid: false, error: "Email username can only contain letters, numbers, periods, hyphens, and underscores" };
+    }
+
+    if (username.startsWith(".") || username.endsWith(".")) {
+      return { isValid: false, error: "Email username cannot start or end with a period" };
+    }
+
+    if (username.startsWith("-") || username.startsWith("_")) {
+      return { isValid: false, error: "Email username cannot start with hyphen or underscore" };
+    }
+
+    if (username.endsWith("-") || username.endsWith("_")) {
+      return { isValid: false, error: "Email username cannot end with hyphen or underscore" };
+    }
+
+    if (username.includes("..")) {
+      return { isValid: false, error: "Email username cannot have consecutive periods" };
+    }
+
+    if (!domain || !domain.includes(".")) {
+      return { isValid: false, error: "Invalid email domain format" };
+    }
+
+    const lastDotIndex = domain.lastIndexOf(".");
+    const domainName = domain.substring(0, lastDotIndex);
+    const tld = domain.substring(lastDotIndex + 1);
+
+    if (!domainName || domainName.length < 2) {
+      return { isValid: false, error: "Email domain is too short" };
+    }
+
+    if (!/^[a-zA-Z0-9.-]+$/.test(domain)) {
+      return { isValid: false, error: "Invalid email domain format" };
+    }
+
+    if (domainName.startsWith("-") || domainName.endsWith("-")) {
+      return { isValid: false, error: "Email domain cannot start or end with hyphen" };
+    }
+
+    if (!tld || tld.length < 2 || tld.length > 6) {
+      return { isValid: false, error: "Invalid email TLD (must be 2-6 characters)" };
+    }
+
+    if (!/^[a-zA-Z]+$/.test(tld)) {
+      return { isValid: false, error: "Invalid email TLD (only letters allowed)" };
+    }
+
+    return { isValid: true, error: "" };
   };
 
-  const isFormValid = name.trim() !== "" && email.trim() !== "" && isEmailValid(email);
+  const validateName = (nameValue: string): { isValid: boolean; error: string } => {
+    const trimmedName = nameValue.trim();
+
+    if (!trimmedName) {
+      return { isValid: false, error: "" };
+    }
+
+    if (trimmedName.length < 2) {
+      return { isValid: false, error: "Name must be at least 2 characters" };
+    }
+
+    if (trimmedName.length > 50) {
+      return { isValid: false, error: "Name cannot exceed 50 characters" };
+    }
+
+    if (!/\p{L}/u.test(trimmedName)) {
+      return { isValid: false, error: "Name must contain at least one letter" };
+    }
+
+    if (!/^[\p{L}\s\-'.]+$/u.test(trimmedName)) {
+      return { isValid: false, error: "Name can only contain letters, spaces, hyphens, apostrophes, and periods" };
+    }
+
+    if (/^\s|\s$/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot start or end with spaces" };
+    }
+
+    if (/^[\-'.]|[\-'.]$/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot start or end with special characters" };
+    }
+
+    if (/  /.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive spaces" };
+    }
+
+    if (/--/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive hyphens" };
+    }
+
+    if (/'\'/.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive apostrophes" };
+    }
+
+    if (/\.\./.test(trimmedName)) {
+      return { isValid: false, error: "Name cannot have consecutive periods" };
+    }
+
+    return { isValid: true, error: "" };
+  };
+
+  const isNameValid = (nameValue: string) => validateName(nameValue).isValid;
+  const isEmailValid = (emailValue: string) => validateEmail(emailValue).isValid;
+  const isFormValid = name.trim() !== "" && isNameValid(name) && email.trim() !== "" && isEmailValid(email);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -110,7 +237,7 @@ const AdminRegister: React.FC = () => {
 
   if (!user || user.role !== "admin") {
     return (
-      <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
+      <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px", minHeight: "100vh" }}>
         <Box
           sx={{
             bgcolor: panelColor,
@@ -148,7 +275,7 @@ const AdminRegister: React.FC = () => {
   }
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px" }}>
+    <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "24px" }}>
         <button
           onClick={() => navigate("/")}
@@ -287,28 +414,37 @@ const AdminRegister: React.FC = () => {
               )}
 
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    marginBottom: "8px",
-                    color: textColor,
-                  }}
-                >
-                  User Name
-                </label>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      color: textColor,
+                    }}
+                  >
+                    User Name
+                  </label>
+                  {name && isNameValid(name) && (
+                    <span style={{ fontSize: "16px", color: "#39d98a" }}>✓</span>
+                  )}
+                </Box>
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    const newName = e.target.value;
+                    setName(newName);
+                    const validation = validateName(newName);
+                    setNameError(validation.error);
+                  }}
                   placeholder="John Doe"
                   style={{
                     width: "100%",
                     padding: "12px 16px",
                     fontSize: "15px",
                     backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                    border: `1px solid ${borderColor}`,
+                    border: `1px solid ${name && !isNameValid(name) ? "#ff4d4f" : borderColor}`,
                     borderRadius: "10px",
                     color: textColor,
                     fontFamily: "inherit",
@@ -317,12 +453,19 @@ const AdminRegister: React.FC = () => {
                     transition: "all 0.2s",
                   }}
                   onFocus={(e) => {
-                    e.currentTarget.style.borderColor = "#2f7dff";
+                    e.currentTarget.style.borderColor = name && !isNameValid(name) ? "#ff4d4f" : "#2f7dff";
                   }}
                   onBlur={(e) => {
-                    e.currentTarget.style.borderColor = borderColor;
+                    const trimmedName = e.currentTarget.value.trim();
+                    setName(trimmedName);
+                    e.currentTarget.style.borderColor = trimmedName && !isNameValid(trimmedName) ? "#ff4d4f" : borderColor;
                   }}
                 />
+                {name && nameError && (
+                  <div style={{ fontSize: "12px", color: "#ff4d4f", marginTop: "6px" }}>
+                    {nameError}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -343,7 +486,12 @@ const AdminRegister: React.FC = () => {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const newEmail = e.target.value;
+                    setEmail(newEmail);
+                    const validation = validateEmail(newEmail);
+                    setEmailError(validation.error);
+                  }}
                   placeholder="user@example.com"
                   style={{
                     width: "100%",
@@ -365,9 +513,9 @@ const AdminRegister: React.FC = () => {
                     e.currentTarget.style.borderColor = email && !isEmailValid(email) ? "#ff4d4f" : borderColor;
                   }}
                 />
-                {email && !isEmailValid(email) && (
+                {email && emailError && (
                   <div style={{ fontSize: "12px", color: "#ff4d4f", marginTop: "6px" }}>
-                    Please enter a valid email address
+                    {emailError}
                   </div>
                 )}
               </div>
