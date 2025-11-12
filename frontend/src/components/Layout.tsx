@@ -3,27 +3,40 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
+import {
+  Home,
+  Inbox,
+  Send,
+  FileText,
+  Calendar,
+  BarChart3,
+  CheckSquare,
+  Database,
+  Settings,
+  Info,
+  UserPlus,
+} from "lucide-react";
 
-const drawerWidth = 260;
+const drawerWidth = 280;
 
 const navigationItems = [
-  { text: "Home", path: "/" },
-  { text: "In-Cases", path: "/in" },
-  { text: "Out-Cases", path: "/out" },
-  { text: "Price List", path: "/prices" },
-  { text: "Due Date", path: "/due" },
-  { text: "Statement of Account", path: "/statement" },
-  { text: "Pick-up Monitoring", path: "/pickup" },
-  { text: "External Data", path: "/external" },
+  { text: "Home", path: "/", icon: Home },
+  { text: "In-Cases", path: "/in", icon: Inbox },
+  { text: "Out-Cases", path: "/out", icon: Send },
+  { text: "Price List", path: "/prices", icon: FileText },
+  { text: "Due Date", path: "/due", icon: Calendar },
+  { text: "Statement of Account", path: "/statement", icon: BarChart3 },
+  { text: "Pick-up Monitoring", path: "/pickup", icon: CheckSquare },
+  { text: "External Data", path: "/external", icon: Database },
 ];
 
 const systemItems = [
-  { text: "Settings", path: "/settings" },
-  { text: "About Us", path: "/about" },
+  { text: "Settings", path: "/settings", icon: Settings },
+  { text: "About Us", path: "/about", icon: Info },
 ];
 
 const adminItems = [
-  { text: "Invite Users", path: "/admin/invite" },
+  { text: "Invite Users", path: "/admin/invite", icon: UserPlus },
 ];
 
 const pageTitle: Record<string, string> = {
