@@ -714,6 +714,9 @@ export default function Layout() {
           boxSizing: "border-box",
           bgcolor: bgColor,
           color: textColor,
+          zoom: "var(--ui-scale, 1)",
+          transformOrigin: "top left",
+          overflow: "auto",
         }}
       >
         <Outlet />
