@@ -160,6 +160,16 @@ const DashboardOut: React.FC = () => {
     }
   };
 
+  const handleAdminAction = () => {
+    setSnackbar({ open: true, message: "Admin privileges enabled. You can now manage all clinic data globally.", severity: "success" });
+  };
+
+  const handleShowAllCustomers = () => {
+    setShowAllCustomers(!showAllCustomers);
+    setCurrentPage(1);
+    setSelectedRow(null);
+  };
+
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
       {/* Welcome Card */}
