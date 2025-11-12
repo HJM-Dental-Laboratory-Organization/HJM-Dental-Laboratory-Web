@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Box } from "@mui/material";
+import { Box, Snackbar, Alert } from "@mui/material";
 import { getClinics, createClinic, updateClinic } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 import type { Clinic } from "../types/api";
@@ -7,6 +7,8 @@ import type { Clinic } from "../types/api";
 const ExternalData: React.FC = () => {
   const { darkMode } = useTheme();
   const [clinics, setClinics] = useState<Clinic[]>([]);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+
   useEffect(() => {
     async function fetchClinics() {
       try {
@@ -14,11 +16,12 @@ const ExternalData: React.FC = () => {
         // API returns { value: Clinic[] }
         setClinics(response.value || []);
       } catch (err) {
-        // Optionally handle error
+        setSnackbar({ open: true, message: "Failed to load clinics", severity: "error" });
       }
     }
     fetchClinics();
   }, []);
+
   const [selectedClinic, setSelectedClinic] = useState<Clinic | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [formData, setFormData] = useState<Partial<Clinic>>({
