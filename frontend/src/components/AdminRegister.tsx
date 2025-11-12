@@ -414,28 +414,37 @@ const AdminRegister: React.FC = () => {
               )}
 
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    marginBottom: "8px",
-                    color: textColor,
-                  }}
-                >
-                  User Name
-                </label>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      color: textColor,
+                    }}
+                  >
+                    User Name
+                  </label>
+                  {name && isNameValid(name) && (
+                    <span style={{ fontSize: "16px", color: "#39d98a" }}>✓</span>
+                  )}
+                </Box>
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    const newName = e.target.value;
+                    setName(newName);
+                    const validation = validateName(newName);
+                    setNameError(validation.error);
+                  }}
                   placeholder="John Doe"
                   style={{
                     width: "100%",
                     padding: "12px 16px",
                     fontSize: "15px",
                     backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                    border: `1px solid ${borderColor}`,
+                    border: `1px solid ${name && !isNameValid(name) ? "#ff4d4f" : borderColor}`,
                     borderRadius: "10px",
                     color: textColor,
                     fontFamily: "inherit",
@@ -444,12 +453,19 @@ const AdminRegister: React.FC = () => {
                     transition: "all 0.2s",
                   }}
                   onFocus={(e) => {
-                    e.currentTarget.style.borderColor = "#2f7dff";
+                    e.currentTarget.style.borderColor = name && !isNameValid(name) ? "#ff4d4f" : "#2f7dff";
                   }}
                   onBlur={(e) => {
-                    e.currentTarget.style.borderColor = borderColor;
+                    const trimmedName = e.currentTarget.value.trim();
+                    setName(trimmedName);
+                    e.currentTarget.style.borderColor = trimmedName && !isNameValid(trimmedName) ? "#ff4d4f" : borderColor;
                   }}
                 />
+                {name && nameError && (
+                  <div style={{ fontSize: "12px", color: "#ff4d4f", marginTop: "6px" }}>
+                    {nameError}
+                  </div>
+                )}
               </div>
 
               <div>
