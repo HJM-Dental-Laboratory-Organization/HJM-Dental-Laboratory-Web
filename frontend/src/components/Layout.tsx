@@ -122,12 +122,14 @@ export default function Layout() {
           gridArea: "sidebar",
           bgcolor: panelColor,
           borderRight: `1px solid ${borderColor}`,
-          padding: "20px 12px",
+          padding: "16px",
           position: "sticky",
           top: 0,
           height: "100dvh",
           overflowY: "auto",
           boxSizing: "border-box",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
         {/* Brand */}
@@ -135,15 +137,15 @@ export default function Layout() {
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: "10px",
-            padding: "8px 10px",
-            marginBottom: "12px",
+            gap: "12px",
+            padding: "12px",
+            marginBottom: "24px",
           }}
         >
           <Box
             sx={{
-              width: 50,
-              height: 50,
+              width: 44,
+              height: 44,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -156,184 +158,259 @@ export default function Layout() {
               style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
             />
           </Box>
-          <Box sx={{ fontSize: "14px", fontWeight: 500, letterSpacing: "0.4px" }}>
-            HJM Clinic Dashboard
+          <Box sx={{ fontSize: "15px", fontWeight: 600, color: textColor, letterSpacing: "0.4px" }}>
+            HJM Clinic
           </Box>
         </Box>
 
         {/* Navigation Groups */}
-        <Box sx={{ marginTop: "8px" }}>
-          <Box sx={{ padding: "12px 10px", color: mutedColor, fontSize: "13px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em" }}>
-            MAIN
-          </Box>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {navigationItems.map((item) => (
-              <Box
-                key={item.text}
-                onClick={() => handleNavigation(item.path)}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  padding: "13px 14px",
-                  borderRadius: "12px",
-                  cursor: "pointer",
-                  bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
-                  border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                  transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  "&:hover": {
-                    bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
-                    borderColor: "#2f7dff",
-                    transform: "translateX(2px)",
-                    boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
-                  },
-                  color: location.pathname === item.path ? "#ffffff" : "inherit",
-                  textDecoration: "none",
-                  fontSize: "15px",
-                  fontWeight: location.pathname === item.path ? 600 : 500,
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: "50%",
-                    bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
-                    opacity: 1,
-                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  }}
-                />
-                <span>{item.text}</span>
-              </Box>
-            ))}
-          </Box>
-        </Box>
-
-        {/* System Group */}
-        <Box sx={{ marginTop: "16px" }}>
-          <Box sx={{ padding: "12px 10px", color: mutedColor, fontSize: "13px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em" }}>
-            SYSTEM
-          </Box>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {systemItems.map((item) => (
-              <Box
-                key={item.text}
-                onClick={() => handleNavigation(item.path)}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  padding: "13px 14px",
-                  borderRadius: "12px",
-                  cursor: "pointer",
-                  bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
-                  border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                  transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  "&:hover": {
-                    bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
-                    borderColor: "#2f7dff",
-                    transform: "translateX(2px)",
-                    boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
-                  },
-                  color: location.pathname === item.path ? "#ffffff" : "inherit",
-                  textDecoration: "none",
-                  fontSize: "15px",
-                  fontWeight: location.pathname === item.path ? 600 : 500,
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: "50%",
-                    bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
-                    opacity: 1,
-                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  }}
-                />
-                <span>{item.text}</span>
-              </Box>
-            ))}
-          </Box>
-        </Box>
-
-        {/* Admin Group - Only show for admins */}
-        {user?.role === "admin" && (
-          <Box sx={{ marginTop: "16px" }}>
-            <Box sx={{ padding: "12px 10px", color: mutedColor, fontSize: "13px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.12em" }}>
-              ADMIN
+        <Box sx={{ flex: 1 }}>
+          {/* Main Navigation */}
+          <Box sx={{ marginBottom: "32px" }}>
+            <Box
+              sx={{
+                padding: "12px 16px",
+                marginBottom: "16px",
+                color: mutedColor,
+                fontSize: "12px",
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              MAIN
             </Box>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {adminItems.map((item) => (
-                <Box
-                  key={item.text}
-                  onClick={() => handleNavigation(item.path)}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    padding: "13px 14px",
-                    borderRadius: "12px",
-                    cursor: "pointer",
-                    bgcolor: location.pathname === item.path ? "#2f7dff" : "transparent",
-                    border: location.pathname === item.path ? `2px solid #2f7dff` : `1px solid ${borderColor}`,
-                    transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                    "&:hover": {
-                      bgcolor: location.pathname === item.path ? "#3a87ff" : darkMode ? "#252b37" : "#eff1f6",
-                      borderColor: "#2f7dff",
-                      transform: "translateX(2px)",
-                      boxShadow: location.pathname === item.path ? "0 4px 12px rgba(47, 125, 255, 0.3)" : "none",
-                    },
-                    color: location.pathname === item.path ? "#ffffff" : "inherit",
-                    textDecoration: "none",
-                    fontSize: "15px",
-                    fontWeight: location.pathname === item.path ? 600 : 500,
-                  }}
-                >
+            <Box sx={{ display: "flex", flexDirection: "column", gap: "0px" }}>
+              {navigationItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                const IconComponent = item.icon;
+                return (
                   <Box
+                    key={item.text}
+                    onClick={() => handleNavigation(item.path)}
                     sx={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: "50%",
-                      bgcolor: location.pathname === item.path ? "#ffffff" : "#2f7dff",
-                      opacity: 1,
-                      transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "16px",
+                      padding: "14px 16px",
+                      cursor: "pointer",
+                      bgcolor: isActive ? "#3b9dff" : "transparent",
+                      color: isActive ? "#ffffff" : textColor,
+                      textDecoration: "none",
+                      fontSize: "16px",
+                      fontWeight: isActive ? 600 : 400,
+                      "&:hover": {
+                        bgcolor: isActive ? "#3b9dff" : darkMode ? "#333333" : "#f0f2f7",
+                      },
+                      userSelect: "none",
                     }}
-                  />
-                  <span>{item.text}</span>
-                </Box>
-              ))}
+                  >
+                    <IconComponent
+                      size={24}
+                      strokeWidth={2}
+                      style={{
+                        flexShrink: 0,
+                        color: isActive ? "#ffffff" : mutedColor,
+                      }}
+                    />
+                    <span style={{ lineHeight: "1.5" }}>{item.text}</span>
+                  </Box>
+                );
+              })}
             </Box>
           </Box>
-        )}
 
-        {/* Theme Toggle */}
-        <button
-          onClick={handleThemeToggle}
-          style={{
-            marginTop: "20px",
-            width: "100%",
-            border: `2px solid ${borderColor}`,
-            background: panelColor,
-            color: textColor,
-            padding: "12px 14px",
-            borderRadius: "12px",
-            cursor: "pointer",
-            fontSize: "15px",
-            fontWeight: 600,
-            transition: "all 0.2s",
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = "#2f7dff";
-            (e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode ? "#1d222b" : "#f0f2f7";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = borderColor;
-            (e.currentTarget as HTMLButtonElement).style.backgroundColor = panelColor;
+          {/* Divider */}
+          <Box
+            sx={{
+              height: "1px",
+              bgcolor: borderColor,
+              margin: "16px 16px",
+              opacity: 0.6,
+            }}
+          />
+
+          {/* System Navigation */}
+          <Box sx={{ marginBottom: "32px" }}>
+            <Box
+              sx={{
+                padding: "12px 16px",
+                marginBottom: "16px",
+                color: mutedColor,
+                fontSize: "12px",
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              SYSTEM
+            </Box>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: "0px" }}>
+              {systemItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                const IconComponent = item.icon;
+                return (
+                  <Box
+                    key={item.text}
+                    onClick={() => handleNavigation(item.path)}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "16px",
+                      padding: "14px 16px",
+                      cursor: "pointer",
+                      bgcolor: isActive ? "#3b9dff" : "transparent",
+                      color: isActive ? "#ffffff" : textColor,
+                      textDecoration: "none",
+                      fontSize: "16px",
+                      fontWeight: isActive ? 600 : 400,
+                      "&:hover": {
+                        bgcolor: isActive ? "#3b9dff" : darkMode ? "#333333" : "#f0f2f7",
+                      },
+                      userSelect: "none",
+                    }}
+                  >
+                    <IconComponent
+                      size={24}
+                      strokeWidth={2}
+                      style={{
+                        flexShrink: 0,
+                        color: isActive ? "#ffffff" : mutedColor,
+                      }}
+                    />
+                    <span style={{ lineHeight: "1.5" }}>{item.text}</span>
+                  </Box>
+                );
+              })}
+            </Box>
+          </Box>
+
+          {/* Admin Navigation - Only show for admins */}
+          {user?.role === "admin" && (
+            <Box sx={{ marginBottom: "32px" }}>
+              <Box
+                sx={{
+                  height: "1px",
+                  bgcolor: borderColor,
+                  margin: "16px 16px",
+                  opacity: 0.6,
+                }}
+              />
+              <Box
+                sx={{
+                  padding: "12px 16px",
+                  marginBottom: "16px",
+                  color: mutedColor,
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.5px",
+                }}
+              >
+                ADMIN
+              </Box>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: "0px" }}>
+                {adminItems.map((item) => {
+                  const isActive = location.pathname === item.path;
+                  const IconComponent = item.icon;
+                  return (
+                    <Box
+                      key={item.text}
+                      onClick={() => handleNavigation(item.path)}
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "16px",
+                        padding: "14px 16px",
+                        cursor: "pointer",
+                        bgcolor: isActive ? "#3b9dff" : "transparent",
+                        color: isActive ? "#ffffff" : textColor,
+                        textDecoration: "none",
+                        fontSize: "16px",
+                        fontWeight: isActive ? 600 : 400,
+                        "&:hover": {
+                          bgcolor: isActive ? "#3b9dff" : darkMode ? "#333333" : "#f0f2f7",
+                        },
+                        userSelect: "none",
+                      }}
+                    >
+                      <IconComponent
+                        size={24}
+                        strokeWidth={2}
+                        style={{
+                          flexShrink: 0,
+                          color: isActive ? "#ffffff" : mutedColor,
+                        }}
+                      />
+                      <span style={{ lineHeight: "1.5" }}>{item.text}</span>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
+          )}
+        </Box>
+
+        {/* Theme Toggle Section - Pinned to bottom */}
+        <Box
+          sx={{
+            borderTop: `1px solid ${borderColor}`,
+            paddingTop: "16px",
+            paddingBottom: "0px",
           }}
         >
-          {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
-        </button>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "12px",
+              padding: "16px",
+            }}
+          >
+            <Box
+              sx={{
+                fontSize: "16px",
+              }}
+            >
+              {darkMode ? "🌙" : "☀️"}
+            </Box>
+            <Box
+              onClick={handleThemeToggle}
+              sx={{
+                width: "48px",
+                height: "28px",
+                borderRadius: "14px",
+                background: darkMode ? "#3b9dff" : "#ccc",
+                cursor: "pointer",
+                position: "relative",
+                transition: "none",
+                "&::after": {
+                  content: '""',
+                  position: "absolute",
+                  width: "24px",
+                  height: "24px",
+                  borderRadius: "12px",
+                  background: "#ffffff",
+                  top: "2px",
+                  left: darkMode ? "22px" : "2px",
+                  transition: "none",
+                },
+              }}
+            />
+          </Box>
+          <Box
+            sx={{
+              textAlign: "center",
+              fontSize: "13px",
+              fontWeight: 600,
+              color: mutedColor,
+              padding: "0px 16px 16px 16px",
+            }}
+          >
+            {darkMode ? "Dark Mode" : "Light Mode"}
+          </Box>
+        </Box>
       </Box>
 
       {/* Topbar */}
