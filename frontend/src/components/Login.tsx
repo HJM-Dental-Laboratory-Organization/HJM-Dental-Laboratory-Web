@@ -230,7 +230,7 @@ const Login: React.FC = () => {
           </div>
 
           {/* Forgot Password Link */}
-          <div style={{ textAlign: "right" }}>
+          <div style={{ textAlign: "right", marginBottom: "8px" }}>
             <Link
               to="/forgot-password"
               style={{
@@ -263,8 +263,8 @@ const Login: React.FC = () => {
               border: "none",
               borderRadius: "10px",
               cursor: isLoading ? "not-allowed" : "pointer",
-              transition: "background-color 0.2s",
-              marginTop: "8px",
+              transition: "background-color 0.2s, transform 0.1s",
+              marginTop: "16px",
             }}
             onMouseEnter={(e) => {
               if (!isLoading) {
