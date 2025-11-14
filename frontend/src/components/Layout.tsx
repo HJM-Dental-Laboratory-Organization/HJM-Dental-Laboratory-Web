@@ -434,66 +434,13 @@ export default function Layout() {
           <Box sx={{ fontWeight: 700, letterSpacing: "0.3px", fontSize: "18px", minWidth: "150px" }}>
             {pageTitle[location.pathname] || "Dashboard"}
           </Box>
-          <Box
-            sx={{
-              position: "relative",
-              width: "380px",
-              maxWidth: "48vw",
-            }}
-            title="Press '/' to focus search. Searches current page data"
-          >
-            <input
-              type="search"
-              placeholder="Search current page... (press '/')"
-              className="topbar-search"
-              style={{
-                width: "100%",
-                padding: "12px 40px",
-                borderRadius: "999px",
-                border: `2px solid ${borderColor}`,
-                background: darkMode ? "#1d222b" : "#f5f6f8",
-                color: textColor,
-                outline: "none",
-                fontFamily: "inherit",
-                fontSize: "15px",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#2f7dff";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = borderColor;
-              }}
-            />
-            <span
-              style={{
-                position: "absolute",
-                left: "12px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                opacity: 0.7,
-                fontSize: "16px",
-              }}
-            >
-              🔎
-            </span>
-            <span
-              style={{
-                position: "absolute",
-                right: "10px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                fontSize: "12px",
-                color: mutedColor,
-                border: `1px solid ${borderColor}`,
-                borderRadius: "6px",
-                padding: "4px 8px",
-                fontWeight: 500,
-              }}
-            >
-              /
-            </span>
-          </Box>
+          <GlobalSearch
+            darkMode={darkMode}
+            borderColor={borderColor}
+            textColor={textColor}
+            mutedColor={mutedColor}
+            panelColor={panelColor}
+          />
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: "10px", position: "relative" }}>
           {/* Notifications Button */}
