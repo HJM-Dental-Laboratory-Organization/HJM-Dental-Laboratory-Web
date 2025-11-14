@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { globalSearch } from "../services/api";
 import { JobOrder, Clinic, Client } from "../types/api";
-import { Search, X } from "lucide-react";
 
 interface SearchResult {
   type: "case" | "clinic" | "client";
