@@ -132,10 +132,14 @@ const Login: React.FC = () => {
         <form
           onSubmit={handleSubmit}
           style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+          aria-label="Admin login form"
         >
           {/* Error Message */}
           {error && (
             <Box
+              id="form-error"
+              role="alert"
+              aria-live="polite"
               sx={{
                 padding: "12px 16px",
                 backgroundColor: "rgba(255, 77, 79, 0.1)",
@@ -152,6 +156,7 @@ const Login: React.FC = () => {
           {/* Email Input */}
           <div>
             <label
+              htmlFor="email-input"
               style={{
                 display: "block",
                 fontSize: "14px",
@@ -163,10 +168,15 @@ const Login: React.FC = () => {
               Email Address
             </label>
             <input
+              id="email-input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
+              required
+              aria-required="true"
+              aria-describedby={error ? "form-error" : undefined}
+              aria-invalid={error ? "true" : "false"}
               style={{
                 width: "100%",
                 padding: "12px 16px",
@@ -194,6 +204,7 @@ const Login: React.FC = () => {
           {/* Password Input */}
           <div>
             <label
+              htmlFor="password-input"
               style={{
                 display: "block",
                 fontSize: "14px",
@@ -205,10 +216,15 @@ const Login: React.FC = () => {
               Password
             </label>
             <input
+              id="password-input"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
+              required
+              aria-required="true"
+              aria-describedby={error ? "form-error" : undefined}
+              aria-invalid={error ? "true" : "false"}
               style={{
                 width: "100%",
                 padding: "12px 16px",
@@ -237,6 +253,7 @@ const Login: React.FC = () => {
           <div style={{ textAlign: "right", marginBottom: "8px" }}>
             <Link
               to="/forgot-password"
+              aria-label="Forgot your password?"
               style={{
                 fontSize: "14px",
                 color: "#2f7dff",
@@ -258,6 +275,8 @@ const Login: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
+            aria-busy={isLoading}
+            aria-label={isLoading ? "Signing in, please wait" : "Sign in to your account"}
             style={{
               padding: "14px 16px",
               fontSize: "16px",
