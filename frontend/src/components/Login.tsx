@@ -27,6 +27,9 @@ const Login: React.FC = () => {
     "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F6d2ed3d9f1b7402aa5d2e5a3165a8b0e?format=webp&width=800",
     "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F2698f6577f5e47599ef8d7c7d5d3eaee?format=webp&width=800",
     "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F4c8c9fad87be4f4392191ed9b6d5f8c0?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ff63440e2422f4fdd87a51952641bf53a?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F282c062180e64677899380081d86d6a1?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ffdb1991236eb4c078cb54f12d3f03684?format=webp&width=800",
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
