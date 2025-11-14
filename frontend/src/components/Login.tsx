@@ -289,6 +289,27 @@ const Login: React.FC = () => {
           </button>
         </form>
 
+        {/* Admin Disclaimer */}
+        <div
+          style={{
+            marginTop: "28px",
+            paddingTop: "16px",
+            borderTop: `1px solid ${borderColor}`,
+            textAlign: "center",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              fontSize: "12px",
+              color: mutedColor,
+              lineHeight: "1.4",
+            }}
+          >
+            Admin access only.<br />
+            Contact your administrator for credentials.
+          </p>
+        </div>
       </Box>
     </Box>
   );
