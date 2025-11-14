@@ -89,9 +89,9 @@ export const globalSearch = async (query: string): Promise<{
       api.get<ApiResponse<Client>>('/clients'),
     ]);
 
-    const jobOrders = jobOrdersRes.data.data || [];
-    const clinics = clinicsRes.data.data || [];
-    const clients = clientsRes.data.data || [];
+    const jobOrders = jobOrdersRes.data.value || [];
+    const clinics = clinicsRes.data.value || [];
+    const clients = clientsRes.data.value || [];
 
     // Filter based on query
     const filteredCases = jobOrders.filter(job => {
