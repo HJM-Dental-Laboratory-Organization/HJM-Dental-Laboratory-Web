@@ -283,29 +283,6 @@ const Login: React.FC = () => {
           </button>
         </form>
 
-        {/* Sign Up Link */}
-        <div style={{ marginTop: "24px", textAlign: "center" }}>
-          <p style={{ margin: 0, fontSize: "14px", color: mutedColor }}>
-            Don't have an account?{" "}
-            <Link
-              to="/register"
-              style={{
-                color: "#2f7dff",
-                textDecoration: "none",
-                fontWeight: 600,
-                transition: "opacity 0.2s",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.opacity = "0.8";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.opacity = "1";
-              }}
-            >
-              Sign up here
-            </Link>
-          </p>
-        </div>
       </Box>
     </Box>
   );
