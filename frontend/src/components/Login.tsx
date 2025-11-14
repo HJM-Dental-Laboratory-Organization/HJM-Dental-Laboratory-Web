@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Box } from "@mui/material";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import "./Login.css";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -18,6 +19,15 @@ const Login: React.FC = () => {
   const textColor = darkMode ? "#e7ecf3" : "#101319";
   const borderColor = darkMode ? "#2a2f3a" : "#d9dce3";
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
+
+  const slideImages = [
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F689e629700e64f1bb4fa3d480b77d5f2?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ff3e4ec80ea4741c88f68ceaa9aa77062?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ffb9f01de2d1e4ff3abfa9039392f7ea9?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F6d2ed3d9f1b7402aa5d2e5a3165a8b0e?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F2698f6577f5e47599ef8d7c7d5d3eaee?format=webp&width=800",
+    "https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F4c8c9fad87be4f4392191ed9b6d5f8c0?format=webp&width=800",
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,8 +57,36 @@ const Login: React.FC = () => {
         minHeight: "100dvh",
         bgcolor: bgColor,
         color: textColor,
+        position: "relative",
+        overflow: "hidden",
       }}
+      className={`login-page ${darkMode ? "login-page--dark" : "login-page--light"}`}
     >
+      {/* Slideshow Background */}
+      <div className="slideshow-container">
+        {slideImages.map((image, index) => (
+          <div
+            key={index}
+            className="slideshow-slide"
+            style={{
+              backgroundImage: `url(${image})`,
+              animationDelay: `${index * 6}s`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Blue Overlay */}
+      <div
+        className={`slideshow-overlay ${
+          darkMode ? "slideshow-overlay--dark" : "slideshow-overlay--light"
+        }`}
+      />
+
+      {/* Vignette Effect */}
+      <div className="slideshow-vignette" />
+
+      {/* Login Card */}
       <Box
         sx={{
           bgcolor: panelColor,
@@ -57,7 +95,11 @@ const Login: React.FC = () => {
           padding: "50px",
           width: "100%",
           maxWidth: "480px",
-          boxShadow: darkMode ? "0 10px 40px rgba(0,0,0,0.3)" : "0 10px 40px rgba(0,0,0,0.1)",
+          boxShadow: darkMode
+            ? "0 10px 40px rgba(0,0,0,0.3)"
+            : "0 10px 40px rgba(0,0,0,0.1)",
+          position: "relative",
+          zIndex: 10,
         }}
       >
         {/* Logo and Title */}
@@ -84,7 +126,10 @@ const Login: React.FC = () => {
         </Box>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+        >
           {/* Error Message */}
           {error && (
             <Box
@@ -220,12 +265,14 @@ const Login: React.FC = () => {
             }}
             onMouseEnter={(e) => {
               if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563d4";
+                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                  "#2563d4";
               }
             }}
             onMouseLeave={(e) => {
               if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2f7dff";
+                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                  "#2f7dff";
               }
             }}
           >
