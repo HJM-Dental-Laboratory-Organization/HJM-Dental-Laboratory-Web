@@ -11,6 +11,7 @@ const Register: React.FC = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -42,8 +43,12 @@ const Register: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await register(email, password, name);
-      navigate("/");
+      const result = await register(name, email, password, inviteCode);
+      if (result && (result as any).success) {
+        navigate('/');
+      } else {
+        setError((result as any).error || 'Registration failed. Please try again.');
+      }
     } catch (err) {
       setError("Registration failed. Please try again.");
     } finally {
@@ -308,6 +313,32 @@ const Register: React.FC = () => {
             {isLoading ? "Creating account..." : "Sign Up"}
           </button>
         </form>
+
+        {/* Invite Code Input */}
+        <div style={{ marginTop: 12 }}>
+          <label style={{ display: 'block', fontSize: '14px', fontWeight: 500, marginBottom: '8px', color: textColor }}>
+            Invitation Code
+          </label>
+          <input
+            type="text"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            placeholder="Optional invite code"
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              fontSize: '16px',
+              backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
+              border: `1px solid ${borderColor}`,
+              borderRadius: '10px',
+              color: textColor,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box',
+              outline: 'none',
+              transition: 'border-color 0.2s',
+            }}
+          />
+        </div>
 
         {/* Sign In Link */}
         <div style={{ marginTop: "24px", textAlign: "center" }}>

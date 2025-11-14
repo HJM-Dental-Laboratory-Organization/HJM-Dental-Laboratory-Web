@@ -12,6 +12,7 @@ const ForgotPassword: React.FC = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -31,15 +32,21 @@ const ForgotPassword: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await resetPassword(email);
-      setSuccess(true);
-      setEmail("");
+      const result = await resetPassword(email);
+      if (result && result.success) {
+        // Always show a neutral, non-disclosing message to the user.
+        setSuccess(true);
+        setEmail("");
+      } else {
+        setError(result?.error || 'Failed to process request. Please try again.');
+      }
     } catch (err) {
       setError("Failed to process request. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
+
 
   return (
     <Box
@@ -108,7 +115,7 @@ const ForgotPassword: React.FC = () => {
             </Box>
           )}
 
-          {/* Success Message */}
+          {/* Success Message (neutral) */}
           {success && (
             <Box
               sx={{
@@ -120,9 +127,11 @@ const ForgotPassword: React.FC = () => {
                 fontSize: "14px",
               }}
             >
-              Password reset instructions have been sent to your email. Please check your inbox.
+              If an account exists for the provided email address, a password reset link has been sent.
             </Box>
           )}
+
+          {/* No developer reset link displayed in UI - links are sent via email or logged to server console only. */}
 
           {/* Email Input */}
           <div>

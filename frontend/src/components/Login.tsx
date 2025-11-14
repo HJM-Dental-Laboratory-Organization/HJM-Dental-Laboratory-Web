@@ -42,8 +42,12 @@ const Login: React.FC = () => {
         setError("Please fill in all fields");
         return;
       }
-      await login(email, password);
-      navigate("/");
+      const result = await login(email, password);
+      if (result && (result as any).success) {
+        navigate('/');
+      } else {
+        setError((result as any).error || 'Login failed. Please try again.');
+      }
     } catch (err) {
       setError("Login failed. Please try again.");
     } finally {
@@ -328,6 +332,19 @@ const Login: React.FC = () => {
             Admin access only.<br />
             Contact your administrator for credentials.
           </p>
+          <div style={{ marginTop: 12 }}>
+            <Link
+              to="/register"
+              style={{
+                color: "#2f7dff",
+                textDecoration: "none",
+                fontWeight: 600,
+                fontSize: "13px",
+              }}
+            >
+              Create an account
+            </Link>
+          </div>
         </div>
       </Box>
     </Box>
