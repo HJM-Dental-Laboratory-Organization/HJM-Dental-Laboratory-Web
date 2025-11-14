@@ -313,11 +313,6 @@ export default function GlobalSearch({
                           : "transparent",
                         borderBottom: `1px solid ${borderColor}`,
                         transition: "background-color 0.15s",
-                        "&:hover": {
-                          backgroundColor: darkMode
-                            ? "#2a3545"
-                            : "#e8f4ff",
-                        },
                       }}
                       onMouseEnter={(e) => {
                         (e.currentTarget as HTMLElement).style.backgroundColor =
