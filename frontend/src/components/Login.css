@@ -21,7 +21,7 @@
   background-repeat: no-repeat;
   opacity: 0;
   filter: blur(2px);
-  animation: slide-fade 36s infinite;
+  animation: slide-fade 54s infinite;
 }
 
 /* Fade animation for slides */
