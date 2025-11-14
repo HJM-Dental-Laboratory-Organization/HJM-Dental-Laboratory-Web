@@ -272,14 +272,16 @@ const Login: React.FC = () => {
             }}
             onMouseEnter={(e) => {
               if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "#2563d4";
+                const btn = e.currentTarget as HTMLButtonElement;
+                btn.style.backgroundColor = "#2563d4";
+                btn.style.transform = "translateY(-2px)";
               }
             }}
             onMouseLeave={(e) => {
               if (!isLoading) {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "#2f7dff";
+                const btn = e.currentTarget as HTMLButtonElement;
+                btn.style.backgroundColor = "#2f7dff";
+                btn.style.transform = "translateY(0)";
               }
             }}
           >
