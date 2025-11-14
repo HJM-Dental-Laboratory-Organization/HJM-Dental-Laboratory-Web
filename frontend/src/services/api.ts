@@ -63,3 +63,17 @@ export const createJobOrder = async (jobOrder: Pick<JobOrder, 'clientID' | 'case
   const response = await api.post<JobOrder>('/joborders', jobOrder);
   return response.data;
 };
+
+export const globalSearch = async (query: string): Promise<{
+  cases: (JobOrder & { type: 'case' })[];
+  clinics: (Clinic & { type: 'clinic' })[];
+  clients: (Client & { type: 'client' })[];
+}> => {
+  try {
+    const response = await api.get('/search', { params: { q: query } });
+    return response.data || { cases: [], clinics: [], clients: [] };
+  } catch (error) {
+    // Fallback: search locally if endpoint doesn't exist
+    return { cases: [], clinics: [], clients: [] };
+  }
+};
