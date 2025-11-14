@@ -73,7 +73,7 @@ export const globalSearch = async (query: string): Promise<{
 
   try {
     // Try backend search endpoint first
-    const response = await api.get('/search', { params: { q: query } });
+    const response = await api.get('/search', { params: { q: lowerQuery } });
     if (response.data && response.data.cases) {
       return response.data;
     }
