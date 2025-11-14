@@ -9,6 +9,7 @@ import Layout from './components/Layout';
 import Login from './components/Login';
 import Register from './components/Register';
 import ForgotPassword from './components/ForgotPassword';
+import ResetPassword from './components/ResetPassword';
 import AdminRegister from './components/AdminRegister';
 import AcceptInvite from './components/AcceptInvite';
 import DashboardDB from './components/DashboardDB';
@@ -50,6 +51,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/invite" element={<AdminRegister />} />
             <Route path="/accept-invite" element={<AcceptInvite />} />
             <Route
