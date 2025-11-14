@@ -17,6 +17,36 @@ const api = axios.create({
   baseURL: getApiBaseUrl()
 });
 
+// Add JWT token to all requests
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('hjm_auth_token');
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Handle 401 errors globally
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Don't auto-redirect to login for auth endpoints (login/register/forgot)
+      const url = error.config?.url || '';
+      if (!url.includes('/auth/login') && !url.includes('/auth/register') && !url.includes('/auth/forgot-password')) {
+        localStorage.removeItem('hjm_auth_token');
+        localStorage.removeItem('hjm_user');
+        window.location.href = '/login';
+      }
+      // Otherwise let the caller handle the error (so login page doesn't reload on invalid creds)
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const getClients = async (): Promise<ApiResponse<Client>> => {
   const response = await api.get<ApiResponse<Client>>('/clients');
   return response.data;
@@ -128,3 +158,20 @@ export const globalSearch = async (query: string): Promise<{
     return { cases: [], clinics: [], clients: [] };
   }
 };
+
+// --- Auth API calls ---
+export const login = (email: string, password: string) =>
+  api.post('/auth/login', { email, password });
+
+export const register = (name: string, email: string, password: string, inviteCode: string) =>
+  api.post('/auth/register', { name, email, password, inviteCode });
+
+export const getCurrentUser = () => api.get('/auth/me');
+
+export const logout = () => api.post('/auth/logout');
+
+export const forgotPassword = (email: string) => api.post('/auth/forgot-password', { email });
+export const resetPassword = (token: string, password: string) =>
+  api.post('/auth/reset-password', { token, password });
+
+export default api;
