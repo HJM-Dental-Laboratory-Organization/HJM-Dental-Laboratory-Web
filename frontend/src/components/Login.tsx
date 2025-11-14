@@ -213,20 +213,22 @@ const Login: React.FC = () => {
                 width: "100%",
                 padding: "12px 16px",
                 fontSize: "16px",
-                backgroundColor: darkMode ? "#1d222b" : "#f5f6f8",
-                border: `1px solid ${borderColor}`,
+                backgroundColor: darkMode ? "#252d38" : "#f9fafb",
+                border: `1.5px solid ${borderColor}`,
                 borderRadius: "10px",
                 color: textColor,
                 fontFamily: "inherit",
                 boxSizing: "border-box",
                 outline: "none",
-                transition: "border-color 0.2s",
+                transition: "border-color 0.2s, background-color 0.2s",
               }}
               onFocus={(e) => {
                 e.currentTarget.style.borderColor = "#2f7dff";
+                e.currentTarget.style.backgroundColor = darkMode ? "#2d3543" : "#ffffff";
               }}
               onBlur={(e) => {
                 e.currentTarget.style.borderColor = borderColor;
+                e.currentTarget.style.backgroundColor = darkMode ? "#252d38" : "#f9fafb";
               }}
             />
           </div>
