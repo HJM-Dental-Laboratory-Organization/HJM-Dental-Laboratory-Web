@@ -83,11 +83,6 @@
 }
 
 /* Responsive Design */
-@media (max-width: 600px) {
-  .slideshow-slide {
-    filter: blur(2px);
-  }
-}
 
 @media (max-width: 480px) {
   .slideshow-slide {
