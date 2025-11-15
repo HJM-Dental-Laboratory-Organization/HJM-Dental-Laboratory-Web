@@ -775,43 +775,43 @@ const DashboardIn: React.FC = () => {
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginTop: "24px" }}>
+          <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "14px", marginTop: "28px", padding: "14px", backgroundColor: darkMode ? "#1d222b" : "#f1f4f9", borderRadius: "8px", border: `1px solid ${borderColor}` }}>
             <button
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
               style={{
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: `1px solid ${borderColor}`,
-                background: currentPage === 1 ? panel2Color : panelColor,
-                color: textColor,
+                padding: "10px 18px",
+                borderRadius: "6px",
+                border: `2px solid ${borderColor}`,
+                background: currentPage === 1 ? panel2Color : "#2f7dff",
+                color: currentPage === 1 ? mutedColor : "#fff",
                 cursor: currentPage === 1 ? "not-allowed" : "pointer",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 opacity: currentPage === 1 ? 0.5 : 1,
               }}
             >
-              ← Previous
+              ← Previous Page
             </button>
-            <div style={{ fontSize: "13px", color: mutedColor, fontWeight: 600 }}>
+            <div style={{ fontSize: "15px", color: textColor, fontWeight: 700, minWidth: "140px", textAlign: "center" }}>
               Page {currentPage} of {totalPages}
             </div>
             <button
               onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
               style={{
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: `1px solid ${borderColor}`,
-                background: currentPage === totalPages ? panel2Color : panelColor,
-                color: textColor,
+                padding: "10px 18px",
+                borderRadius: "6px",
+                border: `2px solid ${borderColor}`,
+                background: currentPage === totalPages ? panel2Color : "#2f7dff",
+                color: currentPage === totalPages ? mutedColor : "#fff",
                 cursor: currentPage === totalPages ? "not-allowed" : "pointer",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 opacity: currentPage === totalPages ? 0.5 : 1,
               }}
             >
-              Next →
+              Next Page →
             </button>
           </Box>
         )}
