@@ -302,7 +302,11 @@ export default function GlobalSearch({
                     <div
                       key={`${result.type}-${result.id}`}
                       onClick={() => handleSelect(result)}
-                      onMouseEnter={() => setSelectedIndex(globalIndex)}
+                      onMouseEnter={(e) => {
+                        setSelectedIndex(globalIndex);
+                        (e.currentTarget as HTMLElement).style.backgroundColor =
+                          darkMode ? "#2a3545" : "#e8f4ff";
+                      }}
                       style={{
                         padding: "12px 16px",
                         cursor: "pointer",
@@ -313,10 +317,6 @@ export default function GlobalSearch({
                           : "transparent",
                         borderBottom: `1px solid ${borderColor}`,
                         transition: "background-color 0.15s",
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.backgroundColor =
-                          darkMode ? "#2a3545" : "#e8f4ff";
                       }}
                       onMouseLeave={(e) => {
                         (e.currentTarget as HTMLElement).style.backgroundColor =
