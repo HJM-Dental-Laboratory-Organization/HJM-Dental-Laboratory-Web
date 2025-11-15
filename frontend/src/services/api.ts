@@ -89,6 +89,12 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
   return response.data;
 };
 
+export const getUsers = async () => {
+  const response = await api.get('/users');
+  // response.data expected: { success: true, data: [...] }
+  return response.data;
+};
+
 export const createJobOrder = async (jobOrder: Pick<JobOrder, 'clientID' | 'caseID' | 'technicianID' | 'patientName' | 'timeAdded' | 'dateAdded' | 'jobOrderStatus' | 'jobOrderDescription' | 'jobOrderQuantity' | 'dueDate' | 'completionDate' | 'note' | 'remarks'>): Promise<JobOrder> => {
   const response = await api.post<JobOrder>('/joborders', jobOrder);
   return response.data;
