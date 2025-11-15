@@ -402,197 +402,247 @@ const DashboardIn: React.FC = () => {
                   alignItems: "flex-start",
                 }}
               >
-                {/* Left Column */}
-                <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {[
-                    { label: "Case", field: "cases" },
-                    { label: "Code", field: "code", required: true },
-                    { label: "Patient", field: "patient", required: true },
-                    { label: "Time", field: "timeIn", type: "time", required: true },
-                    { label: "Date", field: "dateIn", type: "date", required: true },
-                    { label: "Status", field: "status", type: "select", options: ["New", "In Progress", "Ready", "Completed"] },
-                  ].map((item) => (
-                    <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600 }}>
-                        {item.label}
-                      </label>
-                      {item.type === "select" ? (
-                        <select
-                          value={order[item.field as keyof JobOrder] as string}
-                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
-                          style={{
-                            padding: "4px 6px",
-                            borderRadius: "4px",
-                            border: `1px solid ${borderColor}`,
-                            backgroundColor: item.field === "status" ? getStatusColor(order[item.field as keyof JobOrder] as string) : panelColor,
-                            color: item.field === "status" ? "#ffffff" : textColor,
-                            fontSize: "12px",
-                            outline: "none",
-                            fontFamily: "inherit",
-                            fontWeight: item.field === "status" ? 600 : 400,
-                            appearance: "none",
-                            WebkitAppearance: "none",
-                            MozAppearance: "none",
-                            paddingRight: "18px",
-                            backgroundImage: item.field === "status" ? `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")` : "none",
-                            backgroundRepeat: "no-repeat",
-                            backgroundPosition: "right 4px center",
-                            backgroundSize: "14px",
-                          }}
-                        >
-                          {(item.options || []).map((opt) => (
-                            <option key={opt} value={opt} style={{ background: panelColor, color: textColor }}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
+                {/* Main Form Area - Elderly Friendly */}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {/* Row 1: Code, Patient, Status */}
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+                    {[
+                      { label: "Code", field: "code", required: true },
+                      { label: "Patient Name", field: "patient", required: true },
+                      { label: "Status", field: "status", type: "select", options: ["New", "In Progress", "Ready", "Completed"] },
+                    ].map((item) => (
+                      <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                        <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
+                          {item.label}
+                          {item.required && <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>*</span>}
+                        </label>
+                        {item.type === "select" ? (
+                          <select
+                            value={order[item.field as keyof JobOrder] as string}
+                            onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
+                            style={{
+                              padding: "10px 12px",
+                              borderRadius: "6px",
+                              border: `2px solid ${borderColor}`,
+                              backgroundColor: item.field === "status" ? getStatusColor(order[item.field as keyof JobOrder] as string) : panelColor,
+                              color: item.field === "status" ? "#ffffff" : textColor,
+                              fontSize: "14px",
+                              fontWeight: item.field === "status" ? 600 : 400,
+                              outline: "none",
+                              fontFamily: "inherit",
+                              cursor: "pointer",
+                              appearance: "none",
+                              WebkitAppearance: "none",
+                              MozAppearance: "none",
+                              paddingRight: "28px",
+                              backgroundImage: item.field === "status" ? `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")` : "none",
+                              backgroundRepeat: "no-repeat",
+                              backgroundPosition: "right 8px center",
+                              backgroundSize: "18px",
+                            }}
+                          >
+                            {(item.options || []).map((opt) => (
+                              <option key={opt} value={opt} style={{ background: panelColor, color: textColor }}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={item.type || "text"}
+                            value={order[item.field as keyof JobOrder] as string}
+                            onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
+                            style={{
+                              padding: "10px 12px",
+                              borderRadius: "6px",
+                              border: `2px solid ${borderColor}`,
+                              background: panelColor,
+                              color: textColor,
+                              fontSize: "14px",
+                              outline: "none",
+                              fontFamily: "inherit",
+                            }}
+                          />
+                        )}
+                      </Box>
+                    ))}
+                  </Box>
+
+                  {/* Row 2: Case, Contact #, Doctor */}
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+                    {[
+                      { label: "Case Type", field: "cases" },
+                      { label: "Contact #", field: "contactNumber", type: "tel", required: true },
+                      { label: "Doctor / Dentist", field: "drNum" },
+                    ].map((item) => (
+                      <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                        <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
+                          {item.label}
+                          {item.required && <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>*</span>}
+                        </label>
                         <input
                           type={item.type || "text"}
                           value={order[item.field as keyof JobOrder] as string}
                           onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
                           style={{
-                            padding: "4px 6px",
-                            borderRadius: "4px",
-                            border: `1px solid ${borderColor}`,
+                            padding: "10px 12px",
+                            borderRadius: "6px",
+                            border: `2px solid ${borderColor}`,
                             background: panelColor,
                             color: textColor,
-                            fontSize: "12px",
+                            fontSize: "14px",
                             outline: "none",
                             fontFamily: "inherit",
                           }}
                         />
-                      )}
-                    </Box>
-                  ))}
-                </Box>
+                      </Box>
+                    ))}
+                  </Box>
 
-                {/* Middle Column */}
-                <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {[
-                    { label: "Description", field: "note" },
-                    { label: "Due Date", field: "dueDate", type: "date" },
-                    { label: "Due Time", field: "dueTime", type: "time" },
-                    { label: "Contact #", field: "contactNumber", type: "tel", required: true },
-                    { label: "Doctor", field: "drNum" },
-                    { label: "Unit/Shade", field: "unitsShade", type: "select", options: ["A1", "A2", "A3", "A4", "B1", "B2", "C1", "C2", "D2", "D3", "D4"] },
-                  ].map((item) => (
-                    <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600 }}>
-                        {item.label}
-                        {item.required && <span style={{ color: "#ff4d4f" }}>*</span>}
-                      </label>
-                      {item.type === "select" ? (
-                        <select
-                          value={order[item.field as keyof JobOrder] as string}
-                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
-                          style={{
-                            padding: "4px 6px",
-                            borderRadius: "4px",
-                            border: `1px solid ${borderColor}`,
-                            backgroundColor: panelColor,
-                            color: textColor,
-                            fontSize: "12px",
-                            outline: "none",
-                            fontFamily: "inherit",
-                          }}
-                        >
-                          {(item.options || []).map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
+                  {/* Row 3: Dates */}
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "14px" }}>
+                    {[
+                      { label: "Date In", field: "dateIn", type: "date", required: true },
+                      { label: "Time In", field: "timeIn", type: "time", required: true },
+                      { label: "Due Date", field: "dueDate", type: "date" },
+                      { label: "Due Time", field: "dueTime", type: "time" },
+                    ].map((item) => (
+                      <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                        <label style={{ fontSize: "13px", fontWeight: 700, color: textColor }}>
+                          {item.label}
+                          {item.required && <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>*</span>}
+                        </label>
                         <input
-                          type={item.type || "text"}
+                          type={item.type}
                           value={order[item.field as keyof JobOrder] as string}
                           onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
                           style={{
-                            padding: "4px 6px",
-                            borderRadius: "4px",
-                            border: `1px solid ${borderColor}`,
+                            padding: "10px 12px",
+                            borderRadius: "6px",
+                            border: `2px solid ${borderColor}`,
                             background: panelColor,
                             color: textColor,
-                            fontSize: "12px",
+                            fontSize: "14px",
                             outline: "none",
                             fontFamily: "inherit",
                           }}
                         />
-                      )}
-                    </Box>
-                  ))}
+                      </Box>
+                    ))}
+                  </Box>
 
-                  {/* Checkboxes Section */}
-                  <Box sx={{ marginTop: "4px", paddingTop: "8px", borderTop: `1px solid ${borderColor}` }}>
-                    <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
-                      Remarks
+                  {/* Row 4: Unit/Shade */}
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
+                      Unit / Shade
+                    </label>
+                    <select
+                      value={order.unitsShade}
+                      onChange={(e) => handleInputChange(actualIdx, "unitsShade", e.target.value)}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: "6px",
+                        border: `2px solid ${borderColor}`,
+                        backgroundColor: panelColor,
+                        color: textColor,
+                        fontSize: "14px",
+                        outline: "none",
+                        fontFamily: "inherit",
+                        cursor: "pointer",
+                        appearance: "none",
+                        WebkitAppearance: "none",
+                        MozAppearance: "none",
+                        paddingRight: "28px",
+                        backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "right 8px center",
+                        backgroundSize: "18px",
+                      }}
+                    >
+                      <option value="">Select Shade</option>
+                      {["A1", "A2", "A3", "A4", "B1", "B2", "C1", "C2", "D2", "D3", "D4"].map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </Box>
+
+                  {/* Description */}
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
+                      Description / Remarks
                     </label>
                     <textarea
                       value={order.remarks}
                       onChange={(e) => handleInputChange(actualIdx, "remarks", e.target.value)}
                       style={{
-                        padding: "4px 6px",
-                        borderRadius: "4px",
-                        border: `1px solid ${borderColor}`,
+                        padding: "10px 12px",
+                        borderRadius: "6px",
+                        border: `2px solid ${borderColor}`,
                         background: panelColor,
                         color: textColor,
-                        fontSize: "12px",
+                        fontSize: "14px",
                         outline: "none",
                         fontFamily: "inherit",
                         width: "100%",
-                        minHeight: "50px",
+                        minHeight: "70px",
                         resize: "vertical",
-                        marginBottom: "8px",
                       }}
+                      placeholder="Enter case description and remarks..."
                     />
+                  </Box>
+
+                  {/* Additional Notes */}
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
+                      Additional Notes
+                    </label>
+                    <textarea
+                      value={order.note}
+                      onChange={(e) => handleInputChange(actualIdx, "note", e.target.value)}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: "6px",
+                        border: `2px solid ${borderColor}`,
+                        background: panelColor,
+                        color: textColor,
+                        fontSize: "14px",
+                        outline: "none",
+                        fontFamily: "inherit",
+                        width: "100%",
+                        minHeight: "60px",
+                        resize: "vertical",
+                      }}
+                      placeholder="Additional notes and special instructions..."
+                    />
+                  </Box>
+
+                  {/* Checkboxes - Material Options */}
+                  <Box sx={{ display: "flex", gap: "20px", padding: "14px", backgroundColor: darkMode ? "#0f1115" : "#f9fafb", borderRadius: "6px", flexWrap: "wrap" }}>
                     {[
-                      { label: "Porcelain", field: "porcelain", type: "checkbox" },
-                      { label: "Bite Wax", field: "biteWax", type: "checkbox" },
-                      { label: "Shade Guide", field: "shadeGuide", type: "checkbox" },
+                      { label: "Porcelain", field: "porcelain" },
+                      { label: "Bite Wax", field: "biteWax" },
+                      { label: "Shade Guide", field: "shadeGuide" },
+                      { label: "Articulator", field: "articulator" },
                     ].map((item) => (
-                      <Box key={item.field} sx={{ display: "flex", alignItems: item.type === "checkbox" ? "center" : "flex-start", gap: "6px", marginBottom: "6px" }}>
-                        {item.type === "checkbox" ? (
-                          <>
-                            <input
-                              type="checkbox"
-                              checked={order[item.field as keyof JobOrder] as boolean}
-                              onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked ? "true" : "false")}
-                              style={{
-                                cursor: "pointer",
-                                width: "14px",
-                                height: "14px",
-                                accentColor: "#2f7dff",
-                                flexShrink: 0,
-                              }}
-                            />
-                            <label style={{ fontSize: "11px", color: textColor, cursor: "pointer" }}>
-                              {item.label}
-                            </label>
-                          </>
-                        ) : (
-                          <>
-                            <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600, minWidth: "60px" }}>
-                              {item.label}
-                            </label>
-                            <input
-                              type="text"
-                              value={order[item.field as keyof JobOrder] as string}
-                              onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
-                              style={{
-                                padding: "4px 6px",
-                                borderRadius: "4px",
-                                border: `1px solid ${borderColor}`,
-                                background: panelColor,
-                                color: textColor,
-                                fontSize: "12px",
-                                outline: "none",
-                                fontFamily: "inherit",
-                                flex: 1,
-                              }}
-                            />
-                          </>
-                        )}
+                      <Box key={item.field} sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <input
+                          type="checkbox"
+                          id={`check-${actualIdx}-${item.field}`}
+                          checked={order[item.field as keyof JobOrder] as boolean}
+                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked ? "true" : "false")}
+                          style={{
+                            cursor: "pointer",
+                            width: "22px",
+                            height: "22px",
+                            accentColor: "#2f7dff",
+                            flexShrink: 0,
+                          }}
+                        />
+                        <label htmlFor={`check-${actualIdx}-${item.field}`} style={{ fontSize: "14px", fontWeight: 600, color: textColor, cursor: "pointer" }}>
+                          {item.label}
+                        </label>
                       </Box>
                     ))}
                   </Box>
