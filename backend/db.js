@@ -15,19 +15,30 @@ function hashTokenValue(token) {
 const dataDir = path.join(__dirname, 'data');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
-const filePath = path.join(dataDir, 'db.json');
+const collectionFiles = {
+  users: path.join(dataDir, 'users.json'),
+  invitations: path.join(dataDir, 'invitations.json'),
+  clients: path.join(dataDir, 'clients.json'),
+  clinics: path.join(dataDir, 'clinics.json'),
+  joborders: path.join(dataDir, 'joborders.json'),
+  payments: path.join(dataDir, 'payments.json'),
+  passwordResets: path.join(dataDir, 'passwordResets.json')
+};
 
-function read() {
+function readCollection(name) {
+  const p = collectionFiles[name];
   try {
-    const raw = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(raw);
+    if (!fs.existsSync(p)) return [];
+    const raw = fs.readFileSync(p, 'utf8');
+    return JSON.parse(raw) || [];
   } catch (e) {
-    return { users: [], invitations: [], clients: [], clinics: [], joborders: [], payments: [] };
+    return [];
   }
 }
 
-function write(data) {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+function writeCollection(name, arr) {
+  const p = collectionFiles[name];
+  fs.writeFileSync(p, JSON.stringify(arr || [], null, 2), 'utf8');
 }
 
 function getNextId(arr, idField = 'id') {
@@ -35,81 +46,89 @@ function getNextId(arr, idField = 'id') {
   return Math.max(...arr.map(item => item[idField] || 0)) + 1;
 }
 
+// Migration: if legacy db.json exists, split it into per-collection files
+const legacyFile = path.join(dataDir, 'db.json');
+if (fs.existsSync(legacyFile)) {
+  try {
+    const legacy = JSON.parse(fs.readFileSync(legacyFile, 'utf8') || '{}');
+    // For each known collection, write to its file if not already present
+    Object.keys(collectionFiles).forEach(col => {
+      const target = collectionFiles[col];
+      if (!fs.existsSync(target)) {
+        const val = legacy[col] || [];
+        fs.writeFileSync(target, JSON.stringify(val, null, 2), 'utf8');
+      }
+    });
+    // Keep legacy file as backup (do not delete)
+  } catch (e) {
+    // ignore parse errors
+  }
+}
+
 module.exports = {
   // User helpers
   getUsers() {
-    return read().users || [];
+    return readCollection('users') || [];
   },
   addUser(user) {
-    const data = read();
-    data.users = data.users || [];
-    data.users.push(user);
-    write(data);
+    const users = readCollection('users') || [];
+    users.push(user);
+    writeCollection('users', users);
     return user;
   },
   findUserByEmail(email) {
-    const data = read();
-    return (data.users || []).find(u => u.email === email);
+    const users = readCollection('users') || [];
+    return (users || []).find(u => u.email === email);
   },
   updateUserPassword(email, hashedPassword) {
-    const data = read();
-    data.users = data.users || [];
-    const idx = data.users.findIndex(u => u.email === email);
+    const users = readCollection('users') || [];
+    const idx = users.findIndex(u => u.email === email);
     if (idx === -1) return null;
-    data.users[idx].password = hashedPassword;
-    write(data);
-    return data.users[idx];
+    users[idx].password = hashedPassword;
+    writeCollection('users', users);
+    return users[idx];
   },
 
   // Invitation helpers
   getInvitations() {
-    return read().invitations || [];
+    return readCollection('invitations') || [];
   },
   addInvitation(inv) {
-    const data = read();
-    data.invitations = data.invitations || [];
-    data.invitations.push(inv);
-    write(data);
+    const invitations = readCollection('invitations') || [];
+    invitations.push(inv);
+    writeCollection('invitations', invitations);
     return inv;
   },
   updateInvitation(code, patch) {
-    const data = read();
-    data.invitations = data.invitations || [];
-    const idx = data.invitations.findIndex(i => i.code === code);
+    const invitations = readCollection('invitations') || [];
+    const idx = invitations.findIndex(i => i.code === code);
     if (idx === -1) return null;
-    data.invitations[idx] = { ...data.invitations[idx], ...patch };
-    write(data);
-    return data.invitations[idx];
+    invitations[idx] = { ...invitations[idx], ...patch };
+    writeCollection('invitations', invitations);
+    return invitations[idx];
   },
 
   // Password reset helpers
   getPasswordResets() {
-    return read().passwordResets || [];
+    return readCollection('passwordResets') || [];
   },
   // Store only a hash of the token to prevent token leakage if DB is compromised.
   // The public API accepts the raw token and hashes it internally.
   addPasswordReset(reset) {
-    const data = read();
-    data.passwordResets = data.passwordResets || [];
-
-    // Expect reset to include: token (raw), email, expiresAt
+    const resets = readCollection('passwordResets') || [];
     const token = reset.token || '';
     const tokenHash = hashTokenValue(token);
-
-    // Enforce a single outstanding reset token per email: remove any existing entries for the same email
-    data.passwordResets = (data.passwordResets || []).filter(r => (r.email || '').toLowerCase() !== (reset.email || '').toLowerCase());
-
+    const filtered = (resets || []).filter(r => (r.email || '').toLowerCase() !== (reset.email || '').toLowerCase());
     const entry = { tokenHash, email: reset.email, expiresAt: reset.expiresAt, createdAt: reset.createdAt || Date.now() };
-    data.passwordResets.push(entry);
-    write(data);
+    filtered.push(entry);
+    writeCollection('passwordResets', filtered);
     return entry;
   },
   // find by raw token (hashes before comparing)
   findPasswordReset(token) {
-    const data = read();
+    const resets = readCollection('passwordResets') || [];
     const tokenHash = hashTokenValue(token);
-    // Support legacy records that may have stored the raw `token` property
-    return (data.passwordResets || []).find(r => {
+    return (resets || []).find(r => {
       if (r.tokenHash && r.tokenHash === tokenHash) return true;
       if (r.token && r.token === token) return true; // legacy
       return false;
@@ -117,71 +136,81 @@ module.exports = {
   },
   // remove by raw token (hashes before comparing)
   removePasswordReset(token) {
-    const data = read();
-    data.passwordResets = data.passwordResets || [];
+    const resets = readCollection('passwordResets') || [];
     const tokenHash = hashTokenValue(token);
-    data.passwordResets = data.passwordResets.filter(r => {
+    const filtered = (resets || []).filter(r => {
       if (r.tokenHash && r.tokenHash === tokenHash) return false;
       if (r.token && r.token === token) return false; // legacy
       return true;
     });
-    write(data);
+    writeCollection('passwordResets', filtered);
   },
 
   getClients() {
-    return read().clients;
+    return readCollection('clients');
   },
   addClient(client) {
-    const data = read();
-    const clientID = getNextId(data.clients, 'clientID');
+    const clients = readCollection('clients') || [];
+    const clientID = getNextId(clients, 'clientID');
     const newClient = { clientID, created_at: new Date().toISOString(), ...client };
-    data.clients.push(newClient);
-    write(data);
+    clients.push(newClient);
+    writeCollection('clients', clients);
     return newClient;
   },
   getClinics() {
-    return read().clinics;
+    return readCollection('clinics');
   },
   addClinic(clinic) {
-    const data = read();
-    const clinicID = getNextId(data.clinics, 'clinicID');
+    const clinics = readCollection('clinics') || [];
+    const clinicID = getNextId(clinics, 'clinicID');
     const newClinic = { clinicID, clinicName: clinic.name, clinicAddress: clinic.address };
-    data.clinics.push(newClinic);
-    write(data);
+    clinics.push(newClinic);
+    writeCollection('clinics', clinics);
     return newClinic;
   },
   updateClinic(id, clinic) {
-    const data = read();
-    const index = data.clinics.findIndex(c => c.clinicID === parseInt(id));
+    const clinics = readCollection('clinics') || [];
+    const index = clinics.findIndex(c => c.clinicID === parseInt(id));
     if (index !== -1) {
-      data.clinics[index] = { ...data.clinics[index], clinicName: clinic.name, clinicAddress: clinic.address };
-      write(data);
-      return data.clinics[index];
+      clinics[index] = { ...clinics[index], clinicName: clinic.name, clinicAddress: clinic.address };
+      writeCollection('clinics', clinics);
+      return clinics[index];
     }
     return null;
   },
   getJobOrders() {
-    return read().joborders;
+    return readCollection('joborders');
   },
   addJobOrder(order) {
-    const data = read();
-    const jobOrderID = getNextId(data.joborders, 'jobOrderID');
+    const joborders = readCollection('joborders') || [];
+    const jobOrderID = getNextId(joborders, 'jobOrderID');
     const newOrder = { jobOrderID, ...order };
-    data.joborders.push(newOrder);
-    write(data);
+    joborders.push(newOrder);
+    writeCollection('joborders', joborders);
     return newOrder;
   },
   getRecentJobOrders(limit = 5) {
-    const data = read();
-    return data.joborders.slice(-limit).reverse();
+    const joborders = readCollection('joborders') || [];
+    return joborders.slice(-limit).reverse();
   },
   getDashboardStats() {
-    const data = read();
+    const clients = readCollection('clients') || [];
+    const clinics = readCollection('clinics') || [];
+    const joborders = readCollection('joborders') || [];
     return {
-      totalClients: data.clients.length,
-      totalClinics: data.clinics.length,
-      activeOrders: data.joborders.filter(j => ['new', 'in-progress'].includes(j.jobOrderStatus)).length
+      totalClients: clients.length,
+      totalClinics: clinics.length,
+      activeOrders: joborders.filter(j => ['new', 'in-progress'].includes(j.jobOrderStatus)).length
     };
   },
-  ensure(data) { write(data); }
+  ensure(data) {
+    // Writes provided collections to files where present
+    if (data.users) writeCollection('users', data.users);
+    if (data.invitations) writeCollection('invitations', data.invitations);
+    if (data.clients) writeCollection('clients', data.clients);
+    if (data.clinics) writeCollection('clinics', data.clinics);
+    if (data.joborders) writeCollection('joborders', data.joborders);
+    if (data.payments) writeCollection('payments', data.payments);
+    if (data.passwordResets) writeCollection('passwordResets', data.passwordResets);
+  }
 };
