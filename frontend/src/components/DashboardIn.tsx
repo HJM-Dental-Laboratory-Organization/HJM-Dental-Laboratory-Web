@@ -522,8 +522,28 @@ const DashboardIn: React.FC = () => {
 
                   {/* Checkboxes Section */}
                   <Box sx={{ marginTop: "4px", paddingTop: "8px", borderTop: `1px solid ${borderColor}` }}>
+                    <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600, display: "block", marginBottom: "4px" }}>
+                      Remarks
+                    </label>
+                    <textarea
+                      value={order.remarks}
+                      onChange={(e) => handleInputChange(actualIdx, "remarks", e.target.value)}
+                      style={{
+                        padding: "4px 6px",
+                        borderRadius: "4px",
+                        border: `1px solid ${borderColor}`,
+                        background: panelColor,
+                        color: textColor,
+                        fontSize: "12px",
+                        outline: "none",
+                        fontFamily: "inherit",
+                        width: "100%",
+                        minHeight: "50px",
+                        resize: "vertical",
+                        marginBottom: "8px",
+                      }}
+                    />
                     {[
-                      { label: "Remarks", field: "remarks" },
                       { label: "Porcelain", field: "porcelain", type: "checkbox" },
                       { label: "Bite Wax", field: "biteWax", type: "checkbox" },
                       { label: "Shade Guide", field: "shadeGuide", type: "checkbox" },
