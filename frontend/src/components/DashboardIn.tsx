@@ -643,11 +643,15 @@ const DashboardIn: React.FC = () => {
                     {order.fileName && (
                       <div
                         style={{
-                          marginTop: "6px",
-                          fontSize: "13px",
+                          marginTop: "4px",
+                          fontSize: "10px",
                           color: textColor,
                           wordBreak: "break-all",
+                          maxHeight: "40px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
+                        title={order.fileName}
                       >
                         {order.fileName}
                       </div>
