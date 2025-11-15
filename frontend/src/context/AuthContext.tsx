@@ -46,10 +46,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const response = await registerApi(name, email, password, inviteCode);
-      const { token, user } = response.data;
-      localStorage.setItem('hjm_auth_token', token);
-      localStorage.setItem('hjm_user', JSON.stringify(user));
-      setUser(user);
+      // Do not auto-login after registration. Require explicit login flow.
+      // The API may return a token, but we ignore it here so users are redirected
+      // to the login screen and must sign in manually.
+      // const { token, user } = response.data;
+      // localStorage.setItem('hjm_auth_token', token);
+      // localStorage.setItem('hjm_user', JSON.stringify(user));
+      // setUser(user);
       return { success: true };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Registration failed';
@@ -65,11 +68,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Derive a display name from the email if not provided
       const localPart = email.split('@')[0] || email;
       const name = localPart;
-      const response = await registerApi(name, email, password, inviteCode);
-      const { token, user } = response.data;
-      localStorage.setItem('hjm_auth_token', token);
-      localStorage.setItem('hjm_user', JSON.stringify(user));
-      setUser(user);
+      // Register but do not auto-login. Redirect to login screen instead.
+      await registerApi(name, email, password, inviteCode);
       return { success: true };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Failed to accept invite';
