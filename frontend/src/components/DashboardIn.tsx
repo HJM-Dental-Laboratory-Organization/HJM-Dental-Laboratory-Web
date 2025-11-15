@@ -1,6 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Box, Tooltip, Snackbar, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
+import * as api from "../services/api";
+import { Client } from "../types/api";
 
 interface JobOrder {
   code: string;
@@ -46,12 +48,29 @@ const DashboardIn: React.FC = () => {
       articulator: false,
     },
   ]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [selectedDentistId, setSelectedDentistId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const recordsPerPage = 5;
   const [dragOver, setDragOver] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const fileInputRef = useRef<HTMLInputElement[]>([]);
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const response = await api.getClients();
+        setClients(response.value || []);
+        if (response.value && response.value.length > 0) {
+          setSelectedDentistId(response.value[0].clientID);
+        }
+      } catch (error) {
+        console.error("Failed to fetch clients:", error);
+      }
+    };
+    fetchClients();
+  }, []);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -165,8 +184,17 @@ const DashboardIn: React.FC = () => {
     setSnackbar({ ...snackbar, open: false });
   };
 
-  const totalPages = Math.ceil(jobOrders.length / recordsPerPage);
-  const paginatedOrders = jobOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
+  const getSelectedDentist = (): Client | undefined => {
+    return clients.find((client) => client.clientID === selectedDentistId);
+  };
+
+  const selectedDentist = getSelectedDentist();
+  const filteredOrders = selectedDentistId
+    ? jobOrders.filter((order) => order.contactNumber === selectedDentist?.contactInfo || order.drNum === selectedDentist?.clientName)
+    : jobOrders;
+
+  const totalPages = Math.ceil(filteredOrders.length / recordsPerPage);
+  const paginatedOrders = filteredOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
@@ -176,6 +204,7 @@ const DashboardIn: React.FC = () => {
           display: "flex",
           gap: "16px",
           marginBottom: "16px",
+          flexWrap: "wrap",
         }}
       >
         <Box
@@ -199,7 +228,7 @@ const DashboardIn: React.FC = () => {
               <Box>
                 <div style={{ fontSize: "13px", color: mutedColor }}>In-Cases</div>
                 <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700, display: "block", marginTop: "2px" }}>
-                  {jobOrders.length}
+                  {filteredOrders.length}
                 </b>
               </Box>
               <Box>
@@ -242,6 +271,81 @@ const DashboardIn: React.FC = () => {
         </Box>
       </Box>
 
+      {/* Dentist Filter Bar */}
+      <Box
+        sx={{
+          bgcolor: panel2Color,
+          border: `1px solid ${borderColor}`,
+          borderRadius: "14px",
+          padding: "14px 20px",
+          display: "flex",
+          alignItems: "center",
+          gap: "14px",
+          marginBottom: "16px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ fontSize: "13px", fontWeight: 600, color: mutedColor, whiteSpace: "nowrap" }}>
+          Dentist:
+        </div>
+        <select
+          value={selectedDentistId || ""}
+          onChange={(e) => {
+            const id = parseInt(e.target.value);
+            setSelectedDentistId(id);
+            setCurrentPage(1);
+          }}
+          style={{
+            padding: "8px 12px",
+            borderRadius: "8px",
+            border: `1px solid ${borderColor}`,
+            backgroundColor: panelColor,
+            color: textColor,
+            fontSize: "13px",
+            fontWeight: 500,
+            outline: "none",
+            cursor: "pointer",
+            appearance: "none",
+            WebkitAppearance: "none",
+            MozAppearance: "none",
+            paddingRight: "24px",
+            backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${darkMode ? 'e7ecf3' : '101319'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "right 8px center",
+            backgroundSize: "16px",
+            minWidth: "160px",
+          }}
+        >
+          <option value="">-- Select a Dentist --</option>
+          {clients.map((client) => (
+            <option key={client.clientID} value={client.clientID}>
+              {client.clientName}
+            </option>
+          ))}
+        </select>
+        {selectedDentist && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              marginLeft: "auto",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              backgroundColor: darkMode ? "#0f1115" : "#f9fafb",
+              border: `1px solid ${borderColor}`,
+            }}
+          >
+            <span style={{ fontSize: "12px", color: mutedColor, fontWeight: 500 }}>
+              Contact:
+            </span>
+            <span style={{ fontSize: "13px", color: textColor, fontWeight: 700, letterSpacing: "0.3px" }}>
+              {selectedDentist.contactInfo || "N/A"}
+            </span>
+          </Box>
+        )}
+      </Box>
+
       {/* Job Order Section */}
       <Box sx={{ marginTop: "16px" }}>
         {/* Top Navigation Bar - Elderly Friendly */}
@@ -276,7 +380,7 @@ const DashboardIn: React.FC = () => {
             ← Previous
           </button>
           <div style={{ fontSize: "15px", color: textColor, fontWeight: 700, minWidth: "180px", textAlign: "center" }}>
-            Record {Math.min((currentPage - 1) * recordsPerPage + 1, jobOrders.length)} of {jobOrders.length}
+            Record {Math.min((currentPage - 1) * recordsPerPage + 1, filteredOrders.length)} of {filteredOrders.length}
           </div>
           <button
             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
@@ -390,7 +494,27 @@ const DashboardIn: React.FC = () => {
 
         {/* Job Order Cards */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {paginatedOrders.map((order, displayIdx) => {
+          {filteredOrders.length === 0 ? (
+            <Box
+              sx={{
+                bgcolor: panel2Color,
+                border: `2px dashed ${borderColor}`,
+                borderRadius: "12px",
+                padding: "40px 20px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontSize: "16px", fontWeight: 600, color: textColor, marginBottom: "8px" }}>
+                No cases found
+              </div>
+              <div style={{ fontSize: "14px", color: mutedColor }}>
+                {selectedDentist
+                  ? `No cases for ${selectedDentist.clientName}`
+                  : "Select a dentist to view their cases"}
+              </div>
+            </Box>
+          ) : (
+            paginatedOrders.map((order, displayIdx) => {
             const actualIdx = (currentPage - 1) * recordsPerPage + displayIdx;
             return (
               <Box
@@ -472,12 +596,10 @@ const DashboardIn: React.FC = () => {
                     ))}
                   </Box>
 
-                  {/* Row 2: Case, Contact #, Doctor */}
-                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+                  {/* Row 2: Case Type */}
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr", gap: "14px" }}>
                     {[
                       { label: "Case Type", field: "cases" },
-                      { label: "Contact #", field: "contactNumber", type: "tel", required: true },
-                      { label: "Doctor / Dentist", field: "drNum" },
                     ].map((item) => (
                       <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                         <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
@@ -535,42 +657,6 @@ const DashboardIn: React.FC = () => {
                     ))}
                   </Box>
 
-                  {/* Row 4: Unit/Shade */}
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
-                      Unit / Shade
-                    </label>
-                    <select
-                      value={order.unitsShade}
-                      onChange={(e) => handleInputChange(actualIdx, "unitsShade", e.target.value)}
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: "6px",
-                        border: `2px solid ${borderColor}`,
-                        backgroundColor: panelColor,
-                        color: textColor,
-                        fontSize: "14px",
-                        outline: "none",
-                        fontFamily: "inherit",
-                        cursor: "pointer",
-                        appearance: "none",
-                        WebkitAppearance: "none",
-                        MozAppearance: "none",
-                        paddingRight: "28px",
-                        backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
-                        backgroundRepeat: "no-repeat",
-                        backgroundPosition: "right 8px center",
-                        backgroundSize: "18px",
-                      }}
-                    >
-                      <option value="">Select Shade</option>
-                      {["A1", "A2", "A3", "A4", "B1", "B2", "C1", "C2", "D2", "D3", "D4"].map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </Box>
 
                   {/* Description */}
                   <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -634,8 +720,8 @@ const DashboardIn: React.FC = () => {
                         <input
                           type="checkbox"
                           id={`check-${actualIdx}-${item.field}`}
-                          checked={order[item.field as keyof JobOrder] as boolean}
-                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked ? "true" : "false")}
+                          checked={order[item.field as keyof JobOrder] === true}
+                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked)}
                           style={{
                             cursor: "pointer",
                             width: "22px",
@@ -770,11 +856,12 @@ const DashboardIn: React.FC = () => {
                 </Box>
               </Box>
             );
-          })}
+          })
+          )}
         </Box>
 
         {/* Pagination Controls */}
-        {totalPages > 1 && (
+        {totalPages > 1 && filteredOrders.length > 0 && (
           <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "14px", marginTop: "28px", padding: "14px", backgroundColor: darkMode ? "#1d222b" : "#f1f4f9", borderRadius: "8px", border: `1px solid ${borderColor}` }}>
             <button
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
