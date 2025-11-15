@@ -457,16 +457,24 @@ const DashboardIn: React.FC = () => {
                                 padding: "6px 10px",
                                 borderRadius: "6px",
                                 border: `1px solid ${borderColor}`,
-                                background: item.field === "status" ? getStatusColor(order[item.field as keyof JobOrder] as string) : panelColor,
+                                backgroundColor: item.field === "status" ? getStatusColor(order[item.field as keyof JobOrder] as string) : panelColor,
                                 color: item.field === "status" ? "#ffffff" : textColor,
                                 fontSize: "13px",
                                 outline: "none",
                                 fontFamily: "inherit",
                                 fontWeight: item.field === "status" ? 600 : 400,
+                                appearance: "none",
+                                WebkitAppearance: "none",
+                                MozAppearance: "none",
+                                paddingRight: "24px",
+                                backgroundImage: item.field === "status" ? `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")` : "none",
+                                backgroundRepeat: "no-repeat",
+                                backgroundPosition: "right 6px center",
+                                backgroundSize: "16px",
                               }}
                             >
                               {(item.options || []).map((opt) => (
-                                <option key={opt} value={opt}>
+                                <option key={opt} value={opt} style={{ background: panelColor, color: textColor }}>
                                   {opt}
                                 </option>
                               ))}
