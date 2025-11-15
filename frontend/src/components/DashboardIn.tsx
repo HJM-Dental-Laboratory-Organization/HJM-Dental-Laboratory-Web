@@ -575,14 +575,13 @@ const DashboardIn: React.FC = () => {
                   </Box>
                 </Box>
 
-                {/* File Upload Area */}
+                {/* Right Column - File Upload Area */}
                 <Box
                   sx={{
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "flex-start",
-                    minWidth: "160px",
                   }}
                 >
                   <Box
