@@ -18,12 +18,13 @@ import {
   Assignment as JobOrderIcon,
   Error as ErrorIcon 
 } from '@mui/icons-material';
-import { getDashboardStats, getRecentJobOrders } from '../services/api';
+import { getDashboardStats, getRecentJobOrders, getUsers } from '../services/api';
 import type { DashboardStats, JobOrder } from '../types/api';
 
 export function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<JobOrder[]>([]);
+  const [usersCount, setUsersCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,12 +33,15 @@ export function Dashboard() {
       try {
         setLoading(true);
         setError(null);
-        const [statsData, ordersData] = await Promise.all([
+        const [statsData, ordersData, usersRes] = await Promise.all([
           getDashboardStats(),
-          getRecentJobOrders(5)
+          getRecentJobOrders(5),
+          getUsers()
         ]);
         setStats(statsData);
         setRecentOrders(ordersData);
+        // getUsers returns { success: true, data: [...] } or similar
+        setUsersCount(Array.isArray(usersRes?.data) ? usersRes.data.length : null);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
       } finally {
@@ -73,6 +77,27 @@ export function Dashboard() {
 
       {/* Quick stats */}
       <Box sx={{ mb: 3, display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+        <Box sx={{ flex: '1 1 100%', maxWidth: { xs: '100%', sm: '48%', md: '24%' } }}>
+          <Card
+            sx={{
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              bgcolor: 'info.main',
+              color: 'info.contrastText',
+            }}
+          >
+            <CardContent>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <PeopleIcon sx={{ fontSize: 48 }} />
+                <Box sx={{ textAlign: 'right' }}>
+                  <Typography variant="h3">{usersCount ?? '—'}</Typography>
+                  <Typography>Users</Typography>
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
         <Box sx={{ flex: '1 1 100%', maxWidth: { xs: '100%', sm: '48%', md: '32%' } }}>
           <Card
             sx={{
