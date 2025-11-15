@@ -61,7 +61,7 @@ const DashboardIn: React.FC = () => {
   const tableRowBg = darkMode ? "#171a21" : "#ffffff";
   const tableRowAltBg = darkMode ? "#0f1115" : "#f1f4f9";
 
-  const handleInputChange = (index: number, field: keyof JobOrder, value: string) => {
+  const handleInputChange = (index: number, field: keyof JobOrder, value: string | boolean) => {
     const updated = [...jobOrders];
     updated[index] = { ...updated[index], [field]: value };
     setJobOrders(updated);
