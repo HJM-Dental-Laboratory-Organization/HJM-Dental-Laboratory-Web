@@ -244,52 +244,56 @@ const DashboardIn: React.FC = () => {
 
       {/* Job Order Section */}
       <Box sx={{ marginTop: "16px" }}>
-        {/* Top Navigation Bar */}
+        {/* Top Navigation Bar - Elderly Friendly */}
         <Box
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: "8px",
-            marginBottom: "16px",
+            gap: "12px",
+            marginBottom: "20px",
             flexWrap: "wrap",
+            backgroundColor: darkMode ? "#1d222b" : "#f1f4f9",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            border: `1px solid ${borderColor}`,
           }}
         >
           <button
             onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
             disabled={currentPage === 1}
             style={{
-              padding: "8px 12px",
+              padding: "10px 16px",
               borderRadius: "6px",
-              border: `1px solid ${borderColor}`,
-              background: currentPage === 1 ? panel2Color : panelColor,
-              color: textColor,
+              border: `2px solid ${borderColor}`,
+              background: currentPage === 1 ? panel2Color : "#2f7dff",
+              color: currentPage === 1 ? mutedColor : "#fff",
               cursor: currentPage === 1 ? "not-allowed" : "pointer",
-              fontSize: "12px",
-              fontWeight: 600,
+              fontSize: "13px",
+              fontWeight: 700,
               opacity: currentPage === 1 ? 0.5 : 1,
             }}
           >
-            ← Previous Record
+            ← Previous
           </button>
-          <div style={{ fontSize: "12px", color: mutedColor, fontWeight: 600 }}>
+          <div style={{ fontSize: "15px", color: textColor, fontWeight: 700, minWidth: "180px", textAlign: "center" }}>
             Record {Math.min((currentPage - 1) * recordsPerPage + 1, jobOrders.length)} of {jobOrders.length}
           </div>
           <button
             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage === totalPages}
             style={{
-              padding: "8px 12px",
+              padding: "10px 16px",
               borderRadius: "6px",
-              border: `1px solid ${borderColor}`,
-              background: currentPage === totalPages ? panel2Color : panelColor,
-              color: textColor,
+              border: `2px solid ${borderColor}`,
+              background: currentPage === totalPages ? panel2Color : "#2f7dff",
+              color: currentPage === totalPages ? mutedColor : "#fff",
               cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-              fontSize: "12px",
-              fontWeight: 600,
+              fontSize: "13px",
+              fontWeight: 700,
               opacity: currentPage === totalPages ? 0.5 : 1,
             }}
           >
-            Next Record →
+            Next →
           </button>
         </Box>
 
