@@ -160,7 +160,7 @@ export default function Layout() {
             />
           </Box>
           <Box sx={{ fontSize: "15px", fontWeight: 600, color: textColor, letterSpacing: "0.4px" }}>
-            HJM Clinic
+            Dental Management System
           </Box>
         </Box>
 
