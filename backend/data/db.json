@@ -1,4 +1,32 @@
 {
+  "users": [
+    {
+      "id": "user_admin",
+      "name": "Administrator",
+      "email": "admin@hjmclinic.com",
+      "password": "$2a$10$7S/kZ7OiSQ7YtJAwAdNjkOTPVgOhxR7zuQrOB7qMkU21nzQ4ayLkS",
+      "role": "admin",
+      "createdAt": "2025-11-14T09:08:46.629Z"
+    },
+    {
+      "id": "user_admin_2",
+      "name": "Joshua Serohijos",
+      "email": "tstapxdl@gmail.com",
+      "password": "$2a$10$COn5kQAvqXXJFy7etLoqfOqBPBFGMpI7qmrrQpFbUXCJ9G4nUdhm.",
+      "role": "admin",
+      "createdAt": "2025-11-14T09:28:00.842Z"
+    }
+  ],
+  "invitations": [
+    {
+      "code": "invite_20251114_tstapxdl",
+      "email": "tstapxdl@gmail.com",
+      "name": "tstapxdl",
+      "createdAt": "2025-11-14T00:00:00.000Z",
+      "expiresAt": "2025-11-21T00:00:00.000Z",
+      "status": "accepted"
+    }
+  ],
   "clients": [
     {
       "clientID": 1,
@@ -95,5 +123,6 @@
       "jobOrderPrice": 3500
     }
   ],
-  "payments": []
+  "payments": [],
+  "passwordResets": []
 }
