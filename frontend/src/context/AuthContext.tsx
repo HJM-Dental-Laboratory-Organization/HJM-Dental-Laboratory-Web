@@ -14,6 +14,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (name: string, email: string, password: string, inviteCode: string) => Promise<{ success: boolean; error?: string }>;
+  acceptInvite: (inviteCode: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void> | void;
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string; data?: any }>;
 }
@@ -52,6 +53,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Registration failed';
+      return { success: false, error: errorMessage };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const acceptInvite = async (inviteCode: string, email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      // Derive a display name from the email if not provided
+      const localPart = email.split('@')[0] || email;
+      const name = localPart;
+      const response = await registerApi(name, email, password, inviteCode);
+      const { token, user } = response.data;
+      localStorage.setItem('hjm_auth_token', token);
+      localStorage.setItem('hjm_user', JSON.stringify(user));
+      setUser(user);
+      return { success: true };
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.error || 'Failed to accept invite';
       return { success: false, error: errorMessage };
     } finally {
       setIsLoading(false);
@@ -102,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout, resetPassword }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout, resetPassword, acceptInvite }}>
       {children}
     </AuthContext.Provider>
   );
