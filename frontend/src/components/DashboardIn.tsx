@@ -595,13 +595,14 @@ const DashboardIn: React.FC = () => {
                   </Box>
                 </Box>
 
-                {/* Right Column - File Upload Area */}
+                {/* Right Column - File Upload Area and EncodedBy */}
                 <Box
                   sx={{
                     display: "flex",
                     flexDirection: "column",
-                    alignItems: "center",
+                    alignItems: "stretch",
                     justifyContent: "flex-start",
+                    gap: "8px",
                   }}
                 >
                   <Box
@@ -618,7 +619,6 @@ const DashboardIn: React.FC = () => {
                       fontSize: "11px",
                       cursor: "pointer",
                       transition: "border-color 0.2s, background 0.2s",
-                      marginBottom: "8px",
                       position: "relative",
                       width: "100%",
                       bgcolor: dragOver ? panel2Color : panelColor,
@@ -676,6 +676,25 @@ const DashboardIn: React.FC = () => {
                         {order.fileName}
                       </div>
                     )}
+                  </Box>
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                    <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600 }}>
+                      Encoded By
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Staff name"
+                      style={{
+                        padding: "4px 6px",
+                        borderRadius: "4px",
+                        border: `1px solid ${borderColor}`,
+                        background: panelColor,
+                        color: textColor,
+                        fontSize: "12px",
+                        outline: "none",
+                        fontFamily: "inherit",
+                      }}
+                    />
                   </Box>
                 </Box>
               </Box>
