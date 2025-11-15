@@ -496,7 +496,27 @@ const DashboardIn: React.FC = () => {
 
         {/* Job Order Cards */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {paginatedOrders.map((order, displayIdx) => {
+          {filteredOrders.length === 0 ? (
+            <Box
+              sx={{
+                bgcolor: panel2Color,
+                border: `2px dashed ${borderColor}`,
+                borderRadius: "12px",
+                padding: "40px 20px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontSize: "16px", fontWeight: 600, color: textColor, marginBottom: "8px" }}>
+                No cases found
+              </div>
+              <div style={{ fontSize: "14px", color: mutedColor }}>
+                {selectedDentist
+                  ? `No cases for ${selectedDentist.clientName}`
+                  : "Select a dentist to view their cases"}
+              </div>
+            </Box>
+          ) : (
+            paginatedOrders.map((order, displayIdx) => {
             const actualIdx = (currentPage - 1) * recordsPerPage + displayIdx;
             return (
               <Box
@@ -876,7 +896,8 @@ const DashboardIn: React.FC = () => {
                 </Box>
               </Box>
             );
-          })}
+          })
+          )}
         </Box>
 
         {/* Pagination Controls */}
