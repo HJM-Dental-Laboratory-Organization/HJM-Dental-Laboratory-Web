@@ -592,10 +592,10 @@ const DashboardIn: React.FC = () => {
                     sx={{
                       border: `2px dashed #2f7dff`,
                       background: panelColor,
-                      borderRadius: "10px",
-                      padding: "24px 18px",
+                      borderRadius: "8px",
+                      padding: "12px 10px",
                       textAlign: "center",
-                      fontSize: "14px",
+                      fontSize: "11px",
                       cursor: "pointer",
                       transition: "border-color 0.2s, background 0.2s",
                       marginBottom: "8px",
@@ -614,19 +614,20 @@ const DashboardIn: React.FC = () => {
                         color: "#fff",
                         border: "none",
                         borderRadius: "50%",
-                        width: "32px",
-                        height: "32px",
-                        fontSize: "22px",
-                        lineHeight: "32px",
+                        width: "24px",
+                        height: "24px",
+                        fontSize: "16px",
+                        lineHeight: "24px",
                         textAlign: "center",
                         cursor: "pointer",
-                        marginBottom: "8px",
-                        marginTop: "4px",
+                        marginBottom: "4px",
+                        marginTop: "2px",
+                        padding: 0,
                       }}
                     >
                       +
                     </button>
-                    <div>Drag & drop file here<br />or click +</div>
+                    <div style={{ fontSize: "10px" }}>Upload<br />Attachment</div>
                     <input
                       ref={(el) => {
                         if (el) fileInputRef.current[actualIdx] = el;
