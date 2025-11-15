@@ -382,7 +382,7 @@ const DashboardIn: React.FC = () => {
             ← Previous
           </button>
           <div style={{ fontSize: "15px", color: textColor, fontWeight: 700, minWidth: "180px", textAlign: "center" }}>
-            Record {Math.min((currentPage - 1) * recordsPerPage + 1, jobOrders.length)} of {jobOrders.length}
+            Record {Math.min((currentPage - 1) * recordsPerPage + 1, filteredOrders.length)} of {filteredOrders.length}
           </div>
           <button
             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
