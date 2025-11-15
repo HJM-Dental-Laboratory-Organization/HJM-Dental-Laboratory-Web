@@ -132,13 +132,10 @@ const DashboardIn: React.FC = () => {
     }
   };
 
-  const totalPages = Math.ceil(jobOrders.length / recordsPerPage);
-  const paginatedOrders = jobOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
-
   const handleSaveRecord = async () => {
     const currentRecord = jobOrders[jobOrders.length - 1];
     if (!isFormValid(currentRecord)) {
-      setSnackbar({ open: true, message: "Please fill in all required fields", severity: "error" });
+      setSnackbar({ open: true, message: "Please fill in all required fields (Code, Patient, Contact #, Date-In, Time-In)", severity: "error" });
       return;
     }
     setIsLoading(true);
@@ -155,6 +152,9 @@ const DashboardIn: React.FC = () => {
   const handleCloseSnackbar = () => {
     setSnackbar({ ...snackbar, open: false });
   };
+
+  const totalPages = Math.ceil(jobOrders.length / recordsPerPage);
+  const paginatedOrders = jobOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
@@ -187,7 +187,7 @@ const DashboardIn: React.FC = () => {
               <Box>
                 <div style={{ fontSize: "13px", color: mutedColor }}>In-Cases</div>
                 <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700, display: "block", marginTop: "2px" }}>
-                  20
+                  {jobOrders.length}
                 </b>
               </Box>
               <Box>
@@ -262,7 +262,7 @@ const DashboardIn: React.FC = () => {
             }}
           />
           <Box sx={{ display: "flex", gap: "8px" }}>
-            <Tooltip title={isFormValid(jobOrders[jobOrders.length - 1]) ? "Save this record" : "Fill in Code, Patient, Date-In, and Time-In first"}>
+            <Tooltip title={isFormValid(jobOrders[jobOrders.length - 1]) ? "Save this record" : "Fill in Code, Patient, Contact #, Date-In, and Time-In first"}>
               <button
                 onClick={handleSaveRecord}
                 disabled={isLoading || !isFormValid(jobOrders[jobOrders.length - 1])}
@@ -325,144 +325,219 @@ const DashboardIn: React.FC = () => {
 
         {/* Job Order Cards */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {jobOrders.map((order, idx) => (
-            <Box
-              key={idx}
-              sx={{
-                bgcolor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: "14px",
-                padding: "16px",
-                display: "flex",
-                gap: "24px",
-                alignItems: "flex-start",
-              }}
-            >
-              {/* Form Fields */}
+          {paginatedOrders.map((order, displayIdx) => {
+            const actualIdx = (currentPage - 1) * recordsPerPage + displayIdx;
+            return (
               <Box
+                key={actualIdx}
                 sx={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: "12px 18px",
-                  flex: 1,
-                }}
-              >
-                {[
-                  { label: "Code", field: "code" },
-                  { label: "Patient", field: "patient" },
-                  { label: "Date-In", field: "dateIn", type: "date" },
-                  { label: "Time-In", field: "timeIn", type: "time" },
-                  { label: "Units/Shade", field: "unitsShade" },
-                  { label: "Cases", field: "cases" },
-                  { label: "Remarks", field: "remarks" },
-                  { label: "Note", field: "note" },
-                  { label: "DR #", field: "drNum" },
-                ].map((item) => (
-                  <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                    <label style={{ fontSize: "12px", color: mutedColor, marginBottom: "2px" }}>
-                      {item.label}
-                    </label>
-                    <input
-                      type={item.type || "text"}
-                      value={order[item.field as keyof JobOrder] as string}
-                      onChange={(e) => handleInputChange(idx, item.field as keyof JobOrder, e.target.value)}
-                      style={{
-                        padding: "6px 10px",
-                        borderRadius: "6px",
-                        border: `1px solid ${borderColor}`,
-                        background: panelColor,
-                        color: textColor,
-                        fontSize: "13px",
-                        outline: "none",
-                        fontFamily: "inherit",
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Box>
-
-              {/* File Upload Area */}
-              <Box
-                sx={{
+                  bgcolor: panel2Color,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "14px",
+                  padding: "16px",
                   display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                  minWidth: "160px",
+                  gap: "24px",
+                  alignItems: "flex-start",
                 }}
               >
+                {/* Form Fields */}
                 <Box
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={(e) => handleDrop(idx, e)}
-                  onClick={() => handleFileClick(idx)}
                   sx={{
-                    border: `2px dashed #2f7dff`,
-                    background: panelColor,
-                    borderRadius: "10px",
-                    padding: "24px 18px",
-                    textAlign: "center",
-                    fontSize: "14px",
-                    cursor: "pointer",
-                    transition: "border-color 0.2s, background 0.2s",
-                    marginBottom: "8px",
-                    position: "relative",
-                    width: "100%",
-                    bgcolor: dragOver ? panel2Color : panelColor,
-                    borderColor: dragOver ? "#39d98a" : "#2f7dff",
-                    color: dragOver ? "#39d98a" : mutedColor,
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: "12px 18px",
+                    flex: 1,
                   }}
                 >
-                  <button
-                    type="button"
-                    style={{
-                      display: "inline-block",
-                      background: "#2f7dff",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "50%",
-                      width: "32px",
-                      height: "32px",
-                      fontSize: "22px",
-                      lineHeight: "32px",
+                  {[
+                    { label: "Code", field: "code", required: true },
+                    { label: "Patient", field: "patient", required: true },
+                    { label: "Contact #", field: "contactNumber", type: "tel", required: true },
+                    { label: "Date-In", field: "dateIn", type: "date", required: true },
+                    { label: "Due Date", field: "dueDate", type: "date" },
+                    { label: "Doctor", field: "drNum" },
+                    { label: "Time-In", field: "timeIn", type: "time", required: true },
+                    { label: "Due Time", field: "dueTime", type: "time" },
+                    { label: "Status", field: "status", type: "select", options: ["New", "In Progress", "Ready", "Completed"] },
+                    { label: "Unit/Shade", field: "unitsShade", type: "select", options: ["A1", "A2", "A3", "A4", "B1", "B2", "C1", "C2", "D2", "D3", "D4"] },
+                    { label: "Case", field: "cases" },
+                    { label: "Remarks", field: "remarks" },
+                    { label: "Note", field: "note" },
+                  ].map((item) => (
+                    <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <label style={{ fontSize: "12px", color: mutedColor, marginBottom: "2px" }}>
+                        {item.label}
+                        {item.required && <span style={{ color: "#ff4d4f" }}>*</span>}
+                      </label>
+                      {item.type === "select" ? (
+                        <select
+                          value={order[item.field as keyof JobOrder] as string}
+                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            border: `1px solid ${borderColor}`,
+                            background: item.field === "status" ? getStatusColor(order[item.field as keyof JobOrder] as string) : panelColor,
+                            color: item.field === "status" ? "#ffffff" : textColor,
+                            fontSize: "13px",
+                            outline: "none",
+                            fontFamily: "inherit",
+                            fontWeight: item.field === "status" ? 600 : 400,
+                          }}
+                        >
+                          {(item.options || []).map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={item.type || "text"}
+                          value={order[item.field as keyof JobOrder] as string}
+                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.value)}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            border: `1px solid ${borderColor}`,
+                            background: panelColor,
+                            color: textColor,
+                            fontSize: "13px",
+                            outline: "none",
+                            fontFamily: "inherit",
+                          }}
+                        />
+                      )}
+                    </Box>
+                  ))}
+                </Box>
+
+                {/* File Upload Area */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                    minWidth: "160px",
+                  }}
+                >
+                  <Box
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(actualIdx, e)}
+                    onClick={() => handleFileClick(actualIdx)}
+                    sx={{
+                      border: `2px dashed #2f7dff`,
+                      background: panelColor,
+                      borderRadius: "10px",
+                      padding: "24px 18px",
                       textAlign: "center",
+                      fontSize: "14px",
                       cursor: "pointer",
+                      transition: "border-color 0.2s, background 0.2s",
                       marginBottom: "8px",
-                      marginTop: "4px",
+                      position: "relative",
+                      width: "100%",
+                      bgcolor: dragOver ? panel2Color : panelColor,
+                      borderColor: dragOver ? "#39d98a" : "#2f7dff",
+                      color: dragOver ? "#39d98a" : mutedColor,
                     }}
                   >
-                    +
-                  </button>
-                  <div>Drag & drop file here<br />or click +</div>
-                  <input
-                    ref={(el) => {
-                      if (el) fileInputRef.current[idx] = el;
-                    }}
-                    type="file"
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        handleFileChange(idx, e.target.files[0]);
-                      }
-                    }}
-                  />
-                  {order.fileName && (
-                    <div
+                    <button
+                      type="button"
                       style={{
-                        marginTop: "6px",
-                        fontSize: "13px",
-                        color: textColor,
-                        wordBreak: "break-all",
+                        display: "inline-block",
+                        background: "#2f7dff",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: "50%",
+                        width: "32px",
+                        height: "32px",
+                        fontSize: "22px",
+                        lineHeight: "32px",
+                        textAlign: "center",
+                        cursor: "pointer",
+                        marginBottom: "8px",
+                        marginTop: "4px",
                       }}
                     >
-                      {order.fileName}
-                    </div>
-                  )}
+                      +
+                    </button>
+                    <div>Drag & drop file here<br />or click +</div>
+                    <input
+                      ref={(el) => {
+                        if (el) fileInputRef.current[actualIdx] = el;
+                      }}
+                      type="file"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          handleFileChange(actualIdx, e.target.files[0]);
+                        }
+                      }}
+                    />
+                    {order.fileName && (
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          fontSize: "13px",
+                          color: textColor,
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        {order.fileName}
+                      </div>
+                    )}
+                  </Box>
                 </Box>
               </Box>
-            </Box>
-          ))}
+            );
+          })}
         </Box>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginTop: "24px" }}>
+            <button
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: `1px solid ${borderColor}`,
+                background: currentPage === 1 ? panel2Color : panelColor,
+                color: textColor,
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                opacity: currentPage === 1 ? 0.5 : 1,
+              }}
+            >
+              ← Previous
+            </button>
+            <div style={{ fontSize: "13px", color: mutedColor, fontWeight: 600 }}>
+              Page {currentPage} of {totalPages}
+            </div>
+            <button
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                border: `1px solid ${borderColor}`,
+                background: currentPage === totalPages ? panel2Color : panelColor,
+                color: textColor,
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+                opacity: currentPage === totalPages ? 0.5 : 1,
+              }}
+            >
+              Next →
+            </button>
+          </Box>
+        )}
       </Box>
 
       <Box sx={{ marginTop: "16px", color: mutedColor, fontSize: "12px", textAlign: "center" }}>
