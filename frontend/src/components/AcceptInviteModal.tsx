@@ -57,7 +57,7 @@ const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({ inviteCode, onClo
 
     setIsLoading(true);
     try {
-      await acceptInvite(inviteCode, password);
+      await acceptInvite(inviteCode, email, password);
       setSuccess(true);
     } catch (err) {
       setError((err as Error).message || "Failed to accept invitation. Please try again.");
