@@ -1,0 +1,46 @@
+{
+  "users": [
+    { "id": "user_admin", "name": "Administrator", "role": "admin" },
+    { "id": "user_ops", "name": "Operations", "role": "staff" },
+    { "id": "user_dr", "name": "Dr. Hush", "role": "dentist" },
+    { "id": "user_dr2", "name": "Dr. Rivera", "role": "dentist" },
+    { "id": "user_tech1", "name": "Tech Maria", "role": "staff" }
+  ],
+  "activity_logs": [
+    { "id": 101, "case_id": 1800, "user_id": "user_admin", "action_type": "case_updated", "message": "Case #1800 has been updated", "status": "OK", "created_at": "2025-11-15T10:23:00Z" },
+    { "id": 102, "case_id": 1200, "user_id": "user_admin", "action_type": "status_changed", "message": "Case #1200 will proceed to out-cases", "status": "OK", "created_at": "2025-11-15T10:15:00Z" },
+    { "id": 103, "case_id": 1250, "user_id": "user_admin", "action_type": "case_created", "message": "Case #1250 has just been saved", "status": "OK", "created_at": "2025-11-15T09:49:00Z" },
+    { "id": 104, "case_id": 1213, "user_id": "user_ops", "action_type": "courier_assigned", "message": "Courier assigned for #1213", "status": "Pending", "created_at": "2025-11-15T09:42:00Z" },
+    { "id": 105, "case_id": 1009, "user_id": "user_tech1", "action_type": "case_updated", "message": "Lab notes added to case #1009", "status": "OK", "created_at": "2025-11-15T08:30:00Z" },
+    { "id": 106, "case_id": 1012, "user_id": "user_dr2", "action_type": "case_created", "message": "New case #1012 created by Dr. Rivera", "status": "OK", "created_at": "2025-11-14T16:20:00Z" },
+    { "id": 107, "case_id": 1005, "user_id": "user_ops", "action_type": "status_changed", "message": "Case #1005 moved to ready-for-pickup", "status": "OK", "created_at": "2025-11-14T11:05:00Z" },
+    { "id": 108, "case_id": 1003, "user_id": "user_tech1", "action_type": "courier_assigned", "message": "Courier assigned for #1003", "status": "Pending", "created_at": "2025-11-13T15:10:00Z" },
+    { "id": 109, "case_id": 1001, "user_id": "user_admin", "action_type": "case_updated", "message": "Case #1001 price updated", "status": "Alert", "created_at": "2025-11-12T09:00:00Z" },
+    { "id": 110, "case_id": 1007, "user_id": "user_dr", "action_type": "case_created", "message": "Walk-in case #1007 added", "status": "OK", "created_at": "2025-11-11T10:30:00Z" }
+  ],
+  "notifications": [
+    { "id": 201, "user_id": "user_dr", "case_id": 1001, "item_number": "0015", "message": "Item #0015 received from Cavite branch", "details": "Mr. Sero", "status": "accepted", "is_read": false, "reason": null, "actor_id": "user_ops", "created_at": "2025-11-15T09:30:00Z" },
+    { "id": 202, "user_id": "user_dr", "case_id": 1213, "item_number": "01213", "message": "Item #01213 delivered to Hontiveros Dental Clinic — DECLINED — Returning the item", "details": "Dr. Delasa", "status": "declined", "is_read": true, "reason": "Patient requested modifications", "actor_id": "user_dr", "created_at": "2025-11-15T09:15:00Z" },
+    { "id": 203, "user_id": "user_dr", "case_id": 1223, "item_number": "01223", "message": "Item #01223 delivered — ACCEPTED", "details": "Dr. Hush", "status": "accepted", "is_read": false, "reason": null, "actor_id": "user_dr", "created_at": "2025-11-15T09:00:00Z" },
+    { "id": 204, "user_id": "user_ops", "case_id": null, "item_number": null, "message": "Pickup window set to 3–5 PM — PENDING", "details": "EG Oshu", "status": "pending", "is_read": false, "reason": null, "actor_id": "user_ops", "created_at": "2025-11-15T08:45:00Z" },
+    { "id": 205, "user_id": "user_dr2", "case_id": 1015, "item_number": "0099", "message": "Item #0099 ready for pickup — ACCEPTED", "details": "Clinic delivery", "status": "accepted", "is_read": false, "reason": null, "actor_id": "user_ops", "created_at": "2025-11-14T14:10:00Z" },
+    { "id": 206, "user_id": "user_dr", "case_id": 1009, "item_number": "0087", "message": "Item #0087 quality check failed — DECLINED", "details": "Tech inspection", "status": "declined", "is_read": false, "reason": "Shade mismatch", "actor_id": "user_tech1", "created_at": "2025-11-13T09:40:00Z" }
+  ],
+  "cases": [
+    { "id": 1001, "case_number": "1001", "user_id": "user_dr", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-06T08:00:00Z" },
+    { "id": 1002, "case_number": "1002", "user_id": "user_dr", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-07T08:00:00Z" },
+    { "id": 1003, "case_number": "1003", "user_id": "user_dr", "technician_id": "user_tech1", "status": "pending",  "created_at": "2025-11-07T10:00:00Z" },
+    { "id": 1004, "case_number": "1004", "user_id": "user_dr2", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-08T08:00:00Z" },
+    { "id": 1005, "case_number": "1005", "user_id": "user_dr2", "technician_id": "user_ops", "status": "accepted", "created_at": "2025-11-09T08:00:00Z" },
+    { "id": 1006, "case_number": "1006", "user_id": "user_dr", "technician_id": "user_ops", "status": "accepted", "created_at": "2025-11-10T08:00:00Z" },
+    { "id": 1007, "case_number": "1007", "user_id": "user_dr", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-11T08:00:00Z" },
+    { "id": 1008, "case_number": "1008", "user_id": "user_dr2", "technician_id": "user_ops", "status": "pending", "created_at": "2025-11-12T08:00:00Z" },
+    { "id": 1009, "case_number": "1009", "user_id": "user_dr", "technician_id": "user_tech1", "status": "declined", "created_at": "2025-11-13T08:00:00Z" },
+    { "id": 1010, "case_number": "1010", "user_id": "user_dr", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-13T10:00:00Z" },
+    { "id": 1011, "case_number": "1011", "user_id": "user_dr2", "technician_id": "user_ops", "status": "pending", "created_at": "2025-11-14T08:00:00Z" },
+    { "id": 1012, "case_number": "1012", "user_id": "user_dr2", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-14T16:20:00Z" },
+    { "id": 1013, "case_number": "1013", "user_id": "user_dr", "technician_id": "user_ops", "status": "accepted", "created_at": "2025-11-15T08:00:00Z" },
+    { "id": 1014, "case_number": "1014", "user_id": "user_dr", "technician_id": "user_tech1", "status": "accepted", "created_at": "2025-11-15T09:00:00Z" },
+    { "id": 1015, "case_number": "1015", "user_id": "user_dr2", "technician_id": "user_ops", "status": "accepted", "created_at": "2025-11-14T14:00:00Z" }
+  ]
+}
