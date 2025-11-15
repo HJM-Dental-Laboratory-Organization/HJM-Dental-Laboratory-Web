@@ -277,18 +277,16 @@ const DashboardIn: React.FC = () => {
           bgcolor: panel2Color,
           border: `1px solid ${borderColor}`,
           borderRadius: "14px",
-          padding: "14px 24px",
+          padding: "14px 20px",
           display: "flex",
           alignItems: "center",
-          gap: "16px",
+          gap: "14px",
           marginBottom: "16px",
           flexWrap: "wrap",
-          backgroundColor: "linear-gradient(135deg, #6b5b95 0%, #5a4a7f 100%)",
-          borderColor: "#7d6aa8",
         }}
       >
-        <div style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", whiteSpace: "nowrap" }}>
-          Filter by Dentist:
+        <div style={{ fontSize: "13px", fontWeight: 600, color: mutedColor, whiteSpace: "nowrap" }}>
+          Dentist:
         </div>
         <select
           value={selectedDentistId || ""}
@@ -298,24 +296,24 @@ const DashboardIn: React.FC = () => {
             setCurrentPage(1);
           }}
           style={{
-            padding: "10px 14px",
+            padding: "8px 12px",
             borderRadius: "8px",
-            border: `2px solid #ffffff`,
-            backgroundColor: "#ffffff",
-            color: "#101319",
-            fontSize: "14px",
-            fontWeight: 600,
+            border: `1px solid ${borderColor}`,
+            backgroundColor: panelColor,
+            color: textColor,
+            fontSize: "13px",
+            fontWeight: 500,
             outline: "none",
             cursor: "pointer",
             appearance: "none",
             WebkitAppearance: "none",
             MozAppearance: "none",
-            paddingRight: "28px",
-            backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101319' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
+            paddingRight: "24px",
+            backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${darkMode ? 'e7ecf3' : '101319'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
             backgroundRepeat: "no-repeat",
             backgroundPosition: "right 8px center",
-            backgroundSize: "18px",
-            minWidth: "200px",
+            backgroundSize: "16px",
+            minWidth: "160px",
           }}
         >
           <option value="">-- Select a Dentist --</option>
@@ -330,18 +328,18 @@ const DashboardIn: React.FC = () => {
             sx={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
+              gap: "8px",
               marginLeft: "auto",
-              backgroundColor: "rgba(255, 255, 255, 0.15)",
-              padding: "10px 16px",
+              padding: "8px 14px",
               borderRadius: "8px",
-              backdropFilter: "blur(10px)",
+              backgroundColor: darkMode ? "#0f1115" : "#f9fafb",
+              border: `1px solid ${borderColor}`,
             }}
           >
-            <span style={{ fontSize: "13px", color: "#ffffff", fontWeight: 500 }}>
+            <span style={{ fontSize: "12px", color: mutedColor, fontWeight: 500 }}>
               Contact:
             </span>
-            <span style={{ fontSize: "14px", color: "#ffffff", fontWeight: 700, letterSpacing: "0.5px" }}>
+            <span style={{ fontSize: "13px", color: textColor, fontWeight: 700, letterSpacing: "0.3px" }}>
               {selectedDentist.contactInfo || "N/A"}
             </span>
           </Box>
