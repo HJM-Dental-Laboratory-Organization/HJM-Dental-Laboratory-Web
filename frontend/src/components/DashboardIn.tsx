@@ -204,6 +204,7 @@ const DashboardIn: React.FC = () => {
           display: "flex",
           gap: "16px",
           marginBottom: "16px",
+          flexWrap: "wrap",
         }}
       >
         <Box
@@ -227,7 +228,7 @@ const DashboardIn: React.FC = () => {
               <Box>
                 <div style={{ fontSize: "13px", color: mutedColor }}>In-Cases</div>
                 <b style={{ fontSize: "18px", color: "#2f7dff", fontWeight: 700, display: "block", marginTop: "2px" }}>
-                  {jobOrders.length}
+                  {filteredOrders.length}
                 </b>
               </Box>
               <Box>
@@ -268,6 +269,83 @@ const DashboardIn: React.FC = () => {
         >
           <span id="clock">--:--:--</span>
         </Box>
+      </Box>
+
+      {/* Dentist Filter Bar */}
+      <Box
+        sx={{
+          bgcolor: panel2Color,
+          border: `1px solid ${borderColor}`,
+          borderRadius: "14px",
+          padding: "14px 24px",
+          display: "flex",
+          alignItems: "center",
+          gap: "16px",
+          marginBottom: "16px",
+          flexWrap: "wrap",
+          backgroundColor: "linear-gradient(135deg, #6b5b95 0%, #5a4a7f 100%)",
+          borderColor: "#7d6aa8",
+        }}
+      >
+        <div style={{ fontSize: "14px", fontWeight: 600, color: "#ffffff", whiteSpace: "nowrap" }}>
+          Filter by Dentist:
+        </div>
+        <select
+          value={selectedDentistId || ""}
+          onChange={(e) => {
+            const id = parseInt(e.target.value);
+            setSelectedDentistId(id);
+            setCurrentPage(1);
+          }}
+          style={{
+            padding: "10px 14px",
+            borderRadius: "8px",
+            border: `2px solid #ffffff`,
+            backgroundColor: "#ffffff",
+            color: "#101319",
+            fontSize: "14px",
+            fontWeight: 600,
+            outline: "none",
+            cursor: "pointer",
+            appearance: "none",
+            WebkitAppearance: "none",
+            MozAppearance: "none",
+            paddingRight: "28px",
+            backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101319' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "right 8px center",
+            backgroundSize: "18px",
+            minWidth: "200px",
+          }}
+        >
+          <option value="">-- Select a Dentist --</option>
+          {clients.map((client) => (
+            <option key={client.clientID} value={client.clientID}>
+              {client.clientName}
+            </option>
+          ))}
+        </select>
+        {selectedDentist && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              marginLeft: "auto",
+              backgroundColor: "rgba(255, 255, 255, 0.15)",
+              padding: "10px 16px",
+              borderRadius: "8px",
+              backdropFilter: "blur(10px)",
+            }}
+          >
+            <span style={{ fontSize: "13px", color: "#ffffff", fontWeight: 500 }}>
+              Contact:
+            </span>
+            <span style={{ fontSize: "14px", color: "#ffffff", fontWeight: 700, letterSpacing: "0.5px" }}>
+              {selectedDentist.contactInfo || "N/A"}
+            </span>
+          </Box>
+        )}
       </Box>
 
       {/* Job Order Section */}
