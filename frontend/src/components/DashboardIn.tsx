@@ -19,6 +19,7 @@ interface JobOrder {
   porcelain: boolean;
   biteWax: boolean;
   shadeGuide: boolean;
+  articulator: boolean;
   fileName?: string;
 }
 
@@ -42,6 +43,7 @@ const DashboardIn: React.FC = () => {
       porcelain: false,
       biteWax: false,
       shadeGuide: false,
+      articulator: false,
     },
   ]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -114,6 +116,7 @@ const DashboardIn: React.FC = () => {
         porcelain: false,
         biteWax: false,
         shadeGuide: false,
+        articulator: false,
       },
     ]);
   };
