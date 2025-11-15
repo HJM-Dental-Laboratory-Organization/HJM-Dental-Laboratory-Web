@@ -655,95 +655,109 @@ const DashboardIn: React.FC = () => {
                     flexDirection: "column",
                     alignItems: "stretch",
                     justifyContent: "flex-start",
-                    gap: "8px",
+                    gap: "14px",
                   }}
                 >
-                  <Box
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={(e) => handleDrop(actualIdx, e)}
-                    onClick={() => handleFileClick(actualIdx)}
-                    sx={{
-                      border: `2px dashed #2f7dff`,
-                      background: panelColor,
-                      borderRadius: "8px",
-                      padding: "12px 10px",
-                      textAlign: "center",
-                      fontSize: "11px",
-                      cursor: "pointer",
-                      transition: "border-color 0.2s, background 0.2s",
-                      position: "relative",
-                      width: "100%",
-                      bgcolor: dragOver ? panel2Color : panelColor,
-                      borderColor: dragOver ? "#39d98a" : "#2f7dff",
-                      color: dragOver ? "#39d98a" : mutedColor,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      style={{
-                        display: "inline-block",
-                        background: "#2f7dff",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "24px",
-                        height: "24px",
-                        fontSize: "16px",
-                        lineHeight: "24px",
+                  {/* Attachment Upload */}
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 700, color: textColor }}>
+                      Attachment
+                    </label>
+                    <Box
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(actualIdx, e)}
+                      onClick={() => handleFileClick(actualIdx)}
+                      sx={{
+                        border: `3px dashed #2f7dff`,
+                        background: panelColor,
+                        borderRadius: "8px",
+                        padding: "16px 12px",
                         textAlign: "center",
                         cursor: "pointer",
-                        marginBottom: "4px",
-                        marginTop: "2px",
-                        padding: 0,
+                        transition: "border-color 0.2s, background 0.2s",
+                        position: "relative",
+                        width: "100%",
+                        bgcolor: dragOver ? panel2Color : panelColor,
+                        borderColor: dragOver ? "#39d98a" : "#2f7dff",
+                        minHeight: "120px",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        alignItems: "center",
                       }}
                     >
-                      +
-                    </button>
-                    <div style={{ fontSize: "10px" }}>Upload<br />Attachment</div>
-                    <input
-                      ref={(el) => {
-                        if (el) fileInputRef.current[actualIdx] = el;
-                      }}
-                      type="file"
-                      style={{ display: "none" }}
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          handleFileChange(actualIdx, e.target.files[0]);
-                        }
-                      }}
-                    />
-                    {order.fileName && (
-                      <div
+                      <button
+                        type="button"
                         style={{
-                          marginTop: "4px",
-                          fontSize: "10px",
-                          color: textColor,
-                          wordBreak: "break-all",
-                          maxHeight: "40px",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
+                          display: "inline-block",
+                          background: "#2f7dff",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: "40px",
+                          height: "40px",
+                          fontSize: "24px",
+                          lineHeight: "40px",
+                          textAlign: "center",
+                          cursor: "pointer",
+                          marginBottom: "8px",
+                          padding: 0,
+                          fontWeight: "bold",
                         }}
-                        title={order.fileName}
                       >
-                        {order.fileName}
+                        +
+                      </button>
+                      <div style={{ fontSize: "13px", fontWeight: 600, color: dragOver ? "#39d98a" : mutedColor, marginBottom: "4px" }}>
+                        Drop here or click
                       </div>
-                    )}
+                      <input
+                        ref={(el) => {
+                          if (el) fileInputRef.current[actualIdx] = el;
+                        }}
+                        type="file"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files[0]) {
+                            handleFileChange(actualIdx, e.target.files[0]);
+                          }
+                        }}
+                      />
+                      {order.fileName && (
+                        <div
+                          style={{
+                            marginTop: "8px",
+                            fontSize: "11px",
+                            color: "#39d98a",
+                            fontWeight: 600,
+                            wordBreak: "break-word",
+                            maxHeight: "50px",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                          title={order.fileName}
+                        >
+                          ✓ {order.fileName}
+                        </div>
+                      )}
+                    </Box>
                   </Box>
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <label style={{ fontSize: "11px", color: mutedColor, fontWeight: 600 }}>
+
+                  {/* Encoded By */}
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 700, color: textColor }}>
                       Encoded By
                     </label>
                     <input
                       type="text"
                       placeholder="Staff name"
                       style={{
-                        padding: "4px 6px",
-                        borderRadius: "4px",
-                        border: `1px solid ${borderColor}`,
+                        padding: "10px 12px",
+                        borderRadius: "6px",
+                        border: `2px solid ${borderColor}`,
                         background: panelColor,
                         color: textColor,
-                        fontSize: "12px",
+                        fontSize: "14px",
                         outline: "none",
                         fontFamily: "inherit",
                       }}
