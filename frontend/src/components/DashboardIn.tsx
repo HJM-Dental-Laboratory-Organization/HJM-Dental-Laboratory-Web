@@ -184,8 +184,17 @@ const DashboardIn: React.FC = () => {
     setSnackbar({ ...snackbar, open: false });
   };
 
-  const totalPages = Math.ceil(jobOrders.length / recordsPerPage);
-  const paginatedOrders = jobOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
+  const getSelectedDentist = (): Client | undefined => {
+    return clients.find((client) => client.clientID === selectedDentistId);
+  };
+
+  const selectedDentist = getSelectedDentist();
+  const filteredOrders = selectedDentistId
+    ? jobOrders.filter((order) => order.contactNumber === selectedDentist?.contactInfo || order.drNum === selectedDentist?.clientName)
+    : jobOrders;
+
+  const totalPages = Math.ceil(filteredOrders.length / recordsPerPage);
+  const paginatedOrders = filteredOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
