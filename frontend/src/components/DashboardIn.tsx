@@ -328,57 +328,57 @@ const DashboardIn: React.FC = () => {
                 onClick={handleSaveRecord}
                 disabled={isLoading || !isFormValid(jobOrders[jobOrders.length - 1])}
                 style={{
-                  padding: "8px 14px",
+                  padding: "12px 20px",
                   borderRadius: "8px",
                   border: "none",
                   background: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? "#a8d4b8" : "#39d98a",
                   color: "#fff",
                   cursor: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? "not-allowed" : "pointer",
-                  fontSize: "13px",
-                  fontWeight: 600,
+                  fontSize: "14px",
+                  fontWeight: 700,
                   opacity: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? 0.6 : 1,
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "8px",
                 }}
               >
-                {isLoading ? "Saving..." : "Save Record"}
+                {isLoading ? "Saving..." : "✓ Save"}
               </button>
             </Tooltip>
             <Tooltip title={jobOrders.length <= 1 ? "At least one record must exist" : "Remove the current record"}>
               <button
                 disabled={jobOrders.length <= 1}
                 style={{
-                  padding: "8px 14px",
+                  padding: "12px 20px",
                   borderRadius: "8px",
                   border: "none",
                   background: jobOrders.length <= 1 ? "#d4a8a8" : "#ff4d4f",
                   color: "#fff",
                   cursor: jobOrders.length <= 1 ? "not-allowed" : "pointer",
-                  fontSize: "13px",
-                  fontWeight: 600,
+                  fontSize: "14px",
+                  fontWeight: 700,
                   opacity: jobOrders.length <= 1 ? 0.6 : 1,
                 }}
                 onClick={() => removeRecord(jobOrders.length - 1)}
               >
-                Remove Record
+                ✕ Remove
               </button>
             </Tooltip>
             <Tooltip title="Add a new empty record to fill in">
               <button
                 onClick={addRecord}
                 style={{
-                  padding: "8px 14px",
+                  padding: "12px 20px",
                   borderRadius: "8px",
                   border: "none",
                   background: "#2f7dff",
                   color: "#fff",
                   cursor: "pointer",
-                  fontSize: "13px",
-                  fontWeight: 600,
+                  fontSize: "14px",
+                  fontWeight: 700,
                 }}
               >
-                Add Record
+                + Add New
               </button>
             </Tooltip>
           </Box>
