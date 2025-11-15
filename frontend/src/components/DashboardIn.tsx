@@ -241,6 +241,55 @@ const DashboardIn: React.FC = () => {
 
       {/* Job Order Section */}
       <Box sx={{ marginTop: "16px" }}>
+        {/* Top Navigation Bar */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            style={{
+              padding: "8px 12px",
+              borderRadius: "6px",
+              border: `1px solid ${borderColor}`,
+              background: currentPage === 1 ? panel2Color : panelColor,
+              color: textColor,
+              cursor: currentPage === 1 ? "not-allowed" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              opacity: currentPage === 1 ? 0.5 : 1,
+            }}
+          >
+            ← Previous Record
+          </button>
+          <div style={{ fontSize: "12px", color: mutedColor, fontWeight: 600 }}>
+            Record {Math.min((currentPage - 1) * recordsPerPage + 1, jobOrders.length)} of {jobOrders.length}
+          </div>
+          <button
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages}
+            style={{
+              padding: "8px 12px",
+              borderRadius: "6px",
+              border: `1px solid ${borderColor}`,
+              background: currentPage === totalPages ? panel2Color : panelColor,
+              color: textColor,
+              cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              opacity: currentPage === totalPages ? 0.5 : 1,
+            }}
+          >
+            Next Record →
+          </button>
+        </Box>
+
         <Box
           sx={{
             display: "flex",
