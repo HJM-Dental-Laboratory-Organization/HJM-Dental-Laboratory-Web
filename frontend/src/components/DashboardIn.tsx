@@ -1,6 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Box, Tooltip, Snackbar, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
+import * as api from "../services/api";
+import { Client } from "../types/api";
 
 interface JobOrder {
   code: string;
@@ -46,12 +48,29 @@ const DashboardIn: React.FC = () => {
       articulator: false,
     },
   ]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [selectedDentistId, setSelectedDentistId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const recordsPerPage = 5;
   const [dragOver, setDragOver] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const fileInputRef = useRef<HTMLInputElement[]>([]);
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const response = await api.getClients();
+        setClients(response.value || []);
+        if (response.value && response.value.length > 0) {
+          setSelectedDentistId(response.value[0].clientID);
+        }
+      } catch (error) {
+        console.error("Failed to fetch clients:", error);
+      }
+    };
+    fetchClients();
+  }, []);
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
