@@ -596,12 +596,10 @@ const DashboardIn: React.FC = () => {
                     ))}
                   </Box>
 
-                  {/* Row 2: Case, Contact #, Doctor */}
-                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+                  {/* Row 2: Case Type */}
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr", gap: "14px" }}>
                     {[
                       { label: "Case Type", field: "cases" },
-                      { label: "Contact #", field: "contactNumber", type: "tel", required: true },
-                      { label: "Doctor / Dentist", field: "drNum" },
                     ].map((item) => (
                       <Box key={item.field} sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                         <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
@@ -659,42 +657,6 @@ const DashboardIn: React.FC = () => {
                     ))}
                   </Box>
 
-                  {/* Row 4: Unit/Shade */}
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "14px", fontWeight: 700, color: textColor }}>
-                      Unit / Shade
-                    </label>
-                    <select
-                      value={order.unitsShade}
-                      onChange={(e) => handleInputChange(actualIdx, "unitsShade", e.target.value)}
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: "6px",
-                        border: `2px solid ${borderColor}`,
-                        backgroundColor: panelColor,
-                        color: textColor,
-                        fontSize: "14px",
-                        outline: "none",
-                        fontFamily: "inherit",
-                        cursor: "pointer",
-                        appearance: "none",
-                        WebkitAppearance: "none",
-                        MozAppearance: "none",
-                        paddingRight: "28px",
-                        backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
-                        backgroundRepeat: "no-repeat",
-                        backgroundPosition: "right 8px center",
-                        backgroundSize: "18px",
-                      }}
-                    >
-                      <option value="">Select Shade</option>
-                      {["A1", "A2", "A3", "A4", "B1", "B2", "C1", "C2", "D2", "D3", "D4"].map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </Box>
 
                   {/* Description */}
                   <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -758,8 +720,8 @@ const DashboardIn: React.FC = () => {
                         <input
                           type="checkbox"
                           id={`check-${actualIdx}-${item.field}`}
-                          checked={order[item.field as keyof JobOrder] as boolean}
-                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked ? "true" : "false")}
+                          checked={order[item.field as keyof JobOrder] === true}
+                          onChange={(e) => handleInputChange(actualIdx, item.field as keyof JobOrder, e.target.checked)}
                           style={{
                             cursor: "pointer",
                             width: "22px",
