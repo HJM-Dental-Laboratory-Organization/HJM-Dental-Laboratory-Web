@@ -880,7 +880,7 @@ const DashboardIn: React.FC = () => {
         </Box>
 
         {/* Pagination Controls */}
-        {totalPages > 1 && (
+        {totalPages > 1 && filteredOrders.length > 0 && (
           <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "14px", marginTop: "28px", padding: "14px", backgroundColor: darkMode ? "#1d222b" : "#f1f4f9", borderRadius: "8px", border: `1px solid ${borderColor}` }}>
             <button
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
