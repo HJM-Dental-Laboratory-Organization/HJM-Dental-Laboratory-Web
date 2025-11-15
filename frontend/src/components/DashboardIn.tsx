@@ -393,12 +393,12 @@ const DashboardIn: React.FC = () => {
                 key={actualIdx}
                 sx={{
                   bgcolor: panel2Color,
-                  border: `1px solid ${borderColor}`,
-                  borderRadius: "14px",
-                  padding: "16px",
+                  border: `2px solid ${borderColor}`,
+                  borderRadius: "12px",
+                  padding: "20px",
                   display: "grid",
-                  gridTemplateColumns: "120px 1fr 160px",
-                  gap: "16px",
+                  gridTemplateColumns: "1fr 180px",
+                  gap: "20px",
                   alignItems: "flex-start",
                 }}
               >
