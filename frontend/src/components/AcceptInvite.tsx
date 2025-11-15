@@ -17,7 +17,8 @@ const AcceptInvite: React.FC = () => {
   };
 
   const handleSuccess = () => {
-    navigate("/");
+    // After accepting an invite, send the user to login so they can sign in.
+    navigate("/login");
   };
 
   if (!inviteCode) {
