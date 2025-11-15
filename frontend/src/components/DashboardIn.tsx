@@ -12,6 +12,10 @@ interface JobOrder {
   remarks: string;
   note: string;
   drNum: string;
+  status: "New" | "In Progress" | "Ready" | "Completed";
+  contactNumber: string;
+  dueDate: string;
+  dueTime: string;
   fileName?: string;
 }
 
@@ -28,8 +32,14 @@ const DashboardIn: React.FC = () => {
       remarks: "",
       note: "",
       drNum: "",
+      status: "New",
+      contactNumber: "",
+      dueDate: "",
+      dueTime: "",
     },
   ]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const recordsPerPage = 5;
   const [dragOver, setDragOver] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
@@ -91,6 +101,10 @@ const DashboardIn: React.FC = () => {
         remarks: "",
         note: "",
         drNum: "",
+        status: "New",
+        contactNumber: "",
+        dueDate: "",
+        dueTime: "",
       },
     ]);
   };
@@ -100,8 +114,26 @@ const DashboardIn: React.FC = () => {
   };
 
   const isFormValid = (order: JobOrder): boolean => {
-    return !!(order.code.trim() && order.patient.trim() && order.dateIn && order.timeIn);
+    return !!(order.code.trim() && order.patient.trim() && order.dateIn && order.timeIn && order.contactNumber.trim());
   };
+
+  const getStatusColor = (status: string): string => {
+    switch (status) {
+      case "New":
+        return "#2f7dff";
+      case "In Progress":
+        return "#ff9c6e";
+      case "Ready":
+        return "#39d98a";
+      case "Completed":
+        return "#a8b0bd";
+      default:
+        return "#2f7dff";
+    }
+  };
+
+  const totalPages = Math.ceil(jobOrders.length / recordsPerPage);
+  const paginatedOrders = jobOrders.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
 
   const handleSaveRecord = async () => {
     const currentRecord = jobOrders[jobOrders.length - 1];
