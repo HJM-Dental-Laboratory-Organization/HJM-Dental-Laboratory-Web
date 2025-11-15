@@ -16,6 +16,9 @@ interface JobOrder {
   contactNumber: string;
   dueDate: string;
   dueTime: string;
+  porcelain: boolean;
+  biteWax: boolean;
+  shadeGuide: boolean;
   fileName?: string;
 }
 
@@ -36,6 +39,9 @@ const DashboardIn: React.FC = () => {
       contactNumber: "",
       dueDate: "",
       dueTime: "",
+      porcelain: false,
+      biteWax: false,
+      shadeGuide: false,
     },
   ]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -105,6 +111,9 @@ const DashboardIn: React.FC = () => {
         contactNumber: "",
         dueDate: "",
         dueTime: "",
+        porcelain: false,
+        biteWax: false,
+        shadeGuide: false,
       },
     ]);
   };
