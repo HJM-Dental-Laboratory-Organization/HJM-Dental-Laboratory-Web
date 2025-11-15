@@ -45,7 +45,8 @@ const Register: React.FC = () => {
     try {
       const result = await register(name, email, password, inviteCode);
       if (result && (result as any).success) {
-        navigate('/');
+        // After successful registration, redirect user to login to sign in
+        navigate('/login');
       } else {
         setError((result as any).error || 'Registration failed. Please try again.');
       }
