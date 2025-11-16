@@ -30,12 +30,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const response = await loginApi(email, password);
       const { token, user } = response.data;
+      if (!token || !user) {
+        console.error('Invalid response structure:', response.data);
+        return { success: false, error: 'Invalid server response' };
+      }
       localStorage.setItem('hjm_auth_token', token);
       localStorage.setItem('hjm_user', JSON.stringify(user));
       setUser(user);
       return { success: true };
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Login failed';
+      const errorMessage = err.response?.data?.error || err.message || 'Login failed';
+      console.error('Login error:', { status: err.response?.status, error: errorMessage, data: err.response?.data });
       return { success: false, error: errorMessage };
     } finally {
       setIsLoading(false);
