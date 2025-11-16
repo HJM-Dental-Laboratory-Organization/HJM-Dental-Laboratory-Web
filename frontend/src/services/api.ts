@@ -172,7 +172,7 @@ export const globalSearch = async (query: string): Promise<{
 
 // --- Auth API calls ---
 export const login = (email: string, password: string) => {
-  console.log('[API] Login attempt:', { email, apiBaseUrl: api.defaults.baseURL });
+  console.log('[API] Login attempt:', { apiBaseUrl: api.defaults.baseURL });
   return api.post('/auth/login', { email, password }).then(res => {
     console.log('[API] Login response:', res.data);
     return res;
