@@ -5,3 +5,5 @@ server/data/
 dist/
 .vscode/
 *.db
+.env.local
+*.tsbuildinfo

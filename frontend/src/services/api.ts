@@ -5,6 +5,12 @@ import { Client, Clinic, JobOrder, ApiResponse, DashboardStats } from '../types/
 const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
 
+  // If env URL exists but is localhost (not accessible from browser), use relative paths
+  if (envUrl && (envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+    return '/api';
+  }
+
+  // If env URL exists and is not localhost, use it
   if (envUrl) {
     return `${envUrl}/api`;
   }
@@ -166,8 +172,22 @@ export const globalSearch = async (query: string): Promise<{
 };
 
 // --- Auth API calls ---
-export const login = (email: string, password: string) =>
-  api.post('/auth/login', { email, password });
+export const login = (email: string, password: string) => {
+  console.log('[API] Login attempt:', { apiBaseUrl: api.defaults.baseURL });
+  return api.post('/auth/login', { email, password }).then(res => {
+    console.log('[API] Login response:', res.data);
+    return res;
+  }).catch(err => {
+    console.error('[API] Login error:', {
+      status: err.response?.status,
+      data: err.response?.data,
+      message: err.message,
+      url: err.config?.url,
+      baseURL: err.config?.baseURL
+    });
+    throw err;
+  });
+};
 
 export const register = (name: string, email: string, password: string, inviteCode: string) =>
   api.post('/auth/register', { name, email, password, inviteCode });
