@@ -43,7 +43,7 @@ const ExternalData: React.FC = () => {
   const filteredClinics = clinics
     .filter(
       (clinic) =>
-        clinic.clinicName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (clinic.clinicName || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
         (clinic.clinicAddress || "").toLowerCase().includes(searchTerm.toLowerCase())
     )
     .slice(0, 20);
