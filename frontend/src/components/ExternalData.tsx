@@ -227,6 +227,8 @@ const ExternalData: React.FC = () => {
                     borderBottom: `1px solid ${borderColor}`,
                     cursor: "pointer",
                     transition: "background-color 0.2s",
+                    display: "table",
+                    width: "100%",
                   }}
                   onMouseEnter={(e) => {
                     if (selectedClinic?.clinicID !== clinic.clinicID) {
