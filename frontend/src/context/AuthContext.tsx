@@ -46,9 +46,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error: errorMessage,
         responseData: err.response?.data,
         message: err.message,
-        code: err.code
+        code: err.code,
+        requestUrl: err.config?.url,
+        requestBaseURL: err.config?.baseURL
       };
-      console.error('[Auth] Login error:', errorDetails);
+      console.error('[Auth] Login error:', JSON.stringify(errorDetails, null, 2));
+      console.error('[Auth] Backend response was:', err.response?.data);
       return { success: false, error: errorMessage };
     } finally {
       setIsLoading(false);
