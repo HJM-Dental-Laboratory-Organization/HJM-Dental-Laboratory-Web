@@ -216,7 +216,7 @@ const ExternalData: React.FC = () => {
                 </th>
               </tr>
             </thead>
-            <tbody style={{ overflowY: "auto", display: "block", maxHeight: "calc(100vh - 300px)" }}>
+            <tbody style={{ }}>
               {filteredClinics.map((clinic, index) => (
                 <tr
                   key={clinic.clinicID}
@@ -227,8 +227,6 @@ const ExternalData: React.FC = () => {
                     borderBottom: `1px solid ${borderColor}`,
                     cursor: "pointer",
                     transition: "background-color 0.2s",
-                    display: "table",
-                    width: "100%",
                   }}
                   onMouseEnter={(e) => {
                     if (selectedClinic?.clinicID !== clinic.clinicID) {
