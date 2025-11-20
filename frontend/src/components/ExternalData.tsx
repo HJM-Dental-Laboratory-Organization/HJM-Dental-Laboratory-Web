@@ -176,7 +176,7 @@ const ExternalData: React.FC = () => {
         </div>
       </Box>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", minHeight: "600px" }}>
         {/* Table Section */}
         <Box
           sx={{
