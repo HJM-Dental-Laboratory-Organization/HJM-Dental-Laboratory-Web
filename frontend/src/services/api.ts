@@ -176,13 +176,17 @@ export const login = (email: string, password: string) => {
     console.log('[API] Login response:', res.data);
     return res;
   }).catch(err => {
-    console.error('[API] Login error:', {
+    const errorDetails = {
       status: err.response?.status,
+      statusText: err.response?.statusText,
       data: err.response?.data,
       message: err.message,
       url: err.config?.url,
-      baseURL: err.config?.baseURL
-    });
+      baseURL: err.config?.baseURL,
+      code: err.code
+    };
+    console.error('[API] Login error details:', errorDetails);
+    console.error('[API] Full error:', err);
     throw err;
   });
 };
