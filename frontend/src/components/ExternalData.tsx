@@ -186,6 +186,7 @@ const ExternalData: React.FC = () => {
             overflow: "hidden",
             display: "flex",
             flexDirection: "column",
+            height: "100%",
           }}
         >
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
