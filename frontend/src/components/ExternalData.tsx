@@ -189,7 +189,7 @@ const ExternalData: React.FC = () => {
             height: "100%",
           }}
         >
-          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", flex: 1 }}>
             <thead>
               <tr style={{ backgroundColor: tableHeaderBg }}>
                 <th style={{
@@ -199,6 +199,7 @@ const ExternalData: React.FC = () => {
                   fontWeight: 600,
                   color: mutedColor,
                   borderBottom: `1px solid ${borderColor}`,
+                  width: "50%",
                 }}>
                   Clinic Name
                 </th>
@@ -209,12 +210,13 @@ const ExternalData: React.FC = () => {
                   fontWeight: 600,
                   color: mutedColor,
                   borderBottom: `1px solid ${borderColor}`,
+                  width: "50%",
                 }}>
                   Clinic Address
                 </th>
               </tr>
             </thead>
-            <tbody style={{ maxHeight: "600px", overflowY: "auto" }}>
+            <tbody style={{ overflowY: "auto", display: "block", maxHeight: "calc(100vh - 300px)" }}>
               {filteredClinics.map((clinic, index) => (
                 <tr
                   key={clinic.clinicID}
