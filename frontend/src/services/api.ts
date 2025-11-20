@@ -185,8 +185,8 @@ export const login = (email: string, password: string) => {
       baseURL: err.config?.baseURL,
       code: err.code
     };
-    console.error('[API] Login error details:', errorDetails);
-    console.error('[API] Full error:', err);
+    console.error('[API] Login error details:', JSON.stringify(errorDetails, null, 2));
+    console.error('[API] Full error:', err.toString());
     throw err;
   });
 };
