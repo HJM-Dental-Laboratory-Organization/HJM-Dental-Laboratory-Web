@@ -273,6 +273,7 @@ const ExternalData: React.FC = () => {
             padding: "24px",
             display: "flex",
             flexDirection: "column",
+            height: "100%",
           }}
         >
           <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: 600 }}>
