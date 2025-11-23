@@ -28,7 +28,7 @@ const navigationItems = [
   { text: "Due Date", path: "/due", icon: Calendar },
   { text: "Statement of Account", path: "/statement", icon: BarChart3 },
   { text: "Pick-up Monitoring", path: "/pickup", icon: CheckSquare },
-  { text: "External Data", path: "/external", icon: Database },
+  { text: "Dentists", path: "/external", icon: Database },
 ];
 
 const systemItems = [
@@ -48,7 +48,7 @@ const pageTitle: Record<string, string> = {
   "/due": "Due Date Monitoring",
   "/statement": "Statement of Account",
   "/pickup": "Pick-up Monitoring",
-  "/external": "External Data",
+  "/external": "Dentists",
   "/settings": "Settings",
   "/about": "About Us",
 };

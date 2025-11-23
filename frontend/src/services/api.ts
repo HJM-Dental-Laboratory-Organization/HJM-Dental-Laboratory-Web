@@ -5,12 +5,10 @@ import { Client, Clinic, JobOrder, ApiResponse, DashboardStats } from '../types/
 const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
 
-  // If env URL exists but is localhost (not accessible from browser), use relative paths
-  if (envUrl && (envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+  // If no env URL or if it's localhost (not accessible from browser), use relative paths
+  if (!envUrl || envUrl.includes('localhost') || envUrl.includes('127.0.0.1')) {
     return '/api';
   }
-
-  // If env URL exists and is not localhost, use it
   if (envUrl) {
     return `${envUrl}/api`;
   }
@@ -173,18 +171,22 @@ export const globalSearch = async (query: string): Promise<{
 
 // --- Auth API calls ---
 export const login = (email: string, password: string) => {
-  console.log('[API] Login attempt:', { apiBaseUrl: api.defaults.baseURL });
+  console.log('[API] Login attempt:', { email, apiBaseUrl: api.defaults.baseURL });
   return api.post('/auth/login', { email, password }).then(res => {
     console.log('[API] Login response:', res.data);
     return res;
   }).catch(err => {
-    console.error('[API] Login error:', {
+    const errorDetails = {
       status: err.response?.status,
+      statusText: err.response?.statusText,
       data: err.response?.data,
       message: err.message,
       url: err.config?.url,
-      baseURL: err.config?.baseURL
-    });
+      baseURL: err.config?.baseURL,
+      code: err.code
+    };
+    console.error('[API] Login error details:', JSON.stringify(errorDetails, null, 2));
+    console.error('[API] Full error:', err.toString());
     throw err;
   });
 };
