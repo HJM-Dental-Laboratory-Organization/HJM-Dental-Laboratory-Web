@@ -9,6 +9,10 @@ export interface Clinic {
   clinicID: number;
   clinicName: string;
   clinicAddress: string | null;
+  dentistName?: string;
+  phone?: string;
+  email?: string;
+  status?: 'active' | 'inactive';
 }
 
 export interface JobOrder {
