@@ -14,20 +14,20 @@ const dbConfig = {
 };
 
 const seedData = {
-  // 20 clinics
-  clinics: Array.from({ length: 20 }, (_, i) => ({
+  // 100 clinics
+  clinics: Array.from({ length: 100 }, (_, i) => ({
     clinicName: `Clinic ${i + 1}`,
     clinicAddress: `${100 + i} Dental Street, City ${String.fromCharCode(65 + (i % 26))}`
   })),
 
-  // 20 clients
-  clients: (clinics) => Array.from({ length: 20 }, (_, i) => ({
-    clinicID: (i % 20) + 1,
+  // 100 clients
+  clients: (clinics) => Array.from({ length: 100 }, (_, i) => ({
+    clinicID: (i % 100) + 1,
     clientName: `Client ${i + 1}`,
     contactInfo: `contact${i + 1}@clinic.com`
   })),
 
-  // 20 case types
+  // 20 case types (standard offerings)
   caseTypes: [
     { caseDescription: 'Full Denture', completionTime: 48, price: 500.00 },
     { caseDescription: 'Partial Denture', completionTime: 36, price: 350.00 },
@@ -51,27 +51,27 @@ const seedData = {
     { caseDescription: 'Bite Registration', completionTime: 2, price: 30.00 }
   ],
 
-  // 20 technicians
-  technicians: Array.from({ length: 20 }, (_, i) => ({
+  // 100 technicians
+  technicians: Array.from({ length: 100 }, (_, i) => ({
     technicianName: `Technician ${i + 1}`,
     email: `tech${i + 1}@lab.com`,
-    contactInfo: `555-${String(1000 + i).slice(-4)}`,
+    contactInfo: `555-${String(1000 + (i % 9000)).slice(-4)}`,
     status: Math.random() > 0.2 ? 'active' : 'inactive'
   })),
 
-  // 30 job orders
+  // 150 job orders
   jobOrders: (clients, caseTypes, technicians) => {
     const statuses = ['new', 'in-progress', 'completed', 'cancelled'];
-    return Array.from({ length: 30 }, (_, i) => {
+    return Array.from({ length: 150 }, (_, i) => {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - Math.floor(Math.random() * 90));
       const dueDate = new Date(startDate);
       dueDate.setDate(dueDate.getDate() + Math.floor(Math.random() * 14) + 3);
 
       return {
-        clientID: (i % 20) + 1,
+        clientID: (i % 100) + 1,
         caseID: (i % 20) + 1,
-        technicianID: (i % 20) + 1,
+        technicianID: (i % 100) + 1,
         patientName: `Patient ${i + 1}`,
         timeAdded: `${String(Math.floor(Math.random() * 24)).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}:00`,
         dateAdded: startDate.toISOString().split('T')[0],
@@ -87,43 +87,43 @@ const seedData = {
     });
   },
 
-  // 20 job order assignments
-  jobOrderAssignments: (jobOrders) => Array.from({ length: 20 }, (_, i) => ({
-    jobOrderID: (i % 30) + 1,
-    technicianID: (i % 20) + 1,
+  // 120 job order assignments
+  jobOrderAssignments: (jobOrders) => Array.from({ length: 120 }, (_, i) => ({
+    jobOrderID: (i % 150) + 1,
+    technicianID: (i % 100) + 1,
     assignedDate: new Date(new Date().setDate(new Date().getDate() - Math.floor(Math.random() * 30))).toISOString().split('T')[0],
     taskDescription: `Assignment ${i + 1} task`
   })),
 
-  // 20 statement of accounts
-  statementOfAccounts: (clients) => Array.from({ length: 20 }, (_, i) => ({
-    clientID: (i % 20) + 1,
+  // 100 statement of accounts
+  statementOfAccounts: (clients) => Array.from({ length: 100 }, (_, i) => ({
+    clientID: (i % 100) + 1,
     paymentDate: new Date(new Date().setDate(new Date().getDate() - Math.floor(Math.random() * 60))).toISOString().split('T')[0],
     totalAmount: (Math.random() * 5000 + 500).toFixed(2)
   })),
 
-  // 20 billing records
-  billingRecords: (jobOrders) => Array.from({ length: 20 }, (_, i) => ({
-    jobOrderID: (i % 30) + 1,
+  // 130 billing records
+  billingRecords: (jobOrders) => Array.from({ length: 130 }, (_, i) => ({
+    jobOrderID: (i % 150) + 1,
     totalAmount: (Math.random() * 2000 + 100).toFixed(2),
     billingDate: new Date().toISOString().split('T')[0],
     paymentDate: Math.random() > 0.4 ? new Date(new Date().setDate(new Date().getDate() - Math.floor(Math.random() * 30))).toISOString().split('T')[0] : null,
     status: ['pending', 'paid', 'cancelled'][Math.floor(Math.random() * 3)]
   })),
 
-  // 20 payments
-  payments: (billingRecords) => Array.from({ length: 20 }, (_, i) => ({
-    billingID: (i % 20) + 1,
+  // 120 payments
+  payments: (billingRecords) => Array.from({ length: 120 }, (_, i) => ({
+    billingID: (i % 130) + 1,
     paymentMethod: ['cash', 'card', 'online', 'check'][Math.floor(Math.random() * 4)],
     amountPaid: (Math.random() * 2000 + 100).toFixed(2),
     paymentDate: new Date(new Date().setDate(new Date().getDate() - Math.floor(Math.random() * 30))).toISOString().split('T')[0],
     referenceNumber: `REF-${Date.now()}-${i}`
   })),
 
-  // Statement of account billing
-  statementOfAccountBilling: () => Array.from({ length: 15 }, (_, i) => ({
-    billingID: (i % 20) + 1,
-    soaID: (i % 20) + 1
+  // 100 statement of account billing
+  statementOfAccountBilling: () => Array.from({ length: 100 }, (_, i) => ({
+    billingID: (i % 130) + 1,
+    soaID: (i % 100) + 1
   }))
 };
 
@@ -195,16 +195,6 @@ async function seedDatabase() {
       );
     }
     console.log(`✓ Seeded ${jobOrders.length} job orders\n`);
-
-    // Seed Job Order Case Types
-    console.log('🔗 Seeding job order case types...');
-    for (let i = 0; i < jobOrders.length; i++) {
-      await connection.execute(
-        'INSERT INTO joborder_casetype (jobOrderID, caseID) VALUES (?, ?)',
-        [(i % 30) + 1, (i % 20) + 1]
-      );
-    }
-    console.log(`✓ Seeded ${jobOrders.length} job order case types\n`);
 
     // Seed Job Order Assignments
     console.log('📌 Seeding job order assignments...');
