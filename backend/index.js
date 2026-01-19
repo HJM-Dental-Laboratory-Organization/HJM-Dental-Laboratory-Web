@@ -43,9 +43,14 @@ async function initializeMigrations() {
 }
 
 // Start migrations on app startup
-(async () => {
-  await initializeMigrations();
-})().catch(err => console.error('Startup error', err));
+// Use setTimeout to ensure migrations don't block server from starting
+setTimeout(async () => {
+  try {
+    await initializeMigrations();
+  } catch (err) {
+    console.error('Migration error:', err.message);
+  }
+}, 100);
 
 // Serve client static files (if present)
 app.use('/', express.static(path.join(__dirname, '..', 'frontend', 'dist')));
@@ -263,6 +268,16 @@ app.get('/api/admin/mail-config', authenticateToken, requireAdmin, (req, res) =>
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`HJM API listening on http://localhost:${port}`));
 
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+});
+
 // --- Password reset endpoints ---
 const crypto = require('crypto');
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -414,229 +429,142 @@ function relativeTimeFrom(ts) {
 }
 
 // Current updates
-app.get('/api/dashboard/current-updates', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
+app.get('/api/dashboard/current-updates', authenticateToken, async (req, res) => {
+  try {
+    const limit = Math.min(100, parseInt(req.query.limit || '10', 10) || 10);
+    const logs = await db.getRecentActivityLogs(limit);
+    
+    const formattedLogs = logs.map(log => ({
+      id: log.id,
+      case_id: log.case_id,
+      user_id: null, // Would need user join
+      action_type: log.action,
+      message: log.message,
+      status: 'OK',
+      created_at: log.created_at
+    }));
 
-  const limit = Math.min(100, parseInt(req.query.limit || '10', 10) || 10);
-  const offset = parseInt(req.query.offset || '0', 10) || 0;
-  const role = req.user?.role;
-  const userId = req.user?.id;
-
-  let logs = data.activity_logs || [];
-  if (role === 'dentist') {
-    logs = logs.filter(l => {
-      const c = (data.cases || []).find(cc => cc.id === l.case_id);
-      return c && c.user_id === userId;
+    res.json({
+      success: true,
+      data: formattedLogs,
+      count: formattedLogs.length
     });
-  } else if (role === 'staff') {
-    logs = logs.filter(l => {
-      const c = (data.cases || []).find(cc => cc.id === l.case_id);
-      return c && c.technician_id === userId;
-    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: { code: 'DB_ERROR', message: err.message } });
   }
-
-  const sorted = logs.sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  const page = sorted.slice(offset, offset + limit);
-
-  const updates = page.map(r => {
-    const actor = (data.users || []).find(u => u.id === r.user_id) || {};
-    const actorName = actor.name || '';
-    return {
-      id: r.id,
-      message: r.message,
-      timestamp: new Date(r.created_at).toISOString(),
-      relativeTime: relativeTimeFrom(r.created_at),
-      status: r.status,
-      actor: {
-        id: actor.id,
-        name: actorName,
-        initials: (actorName || '').split(' ').map(s => s[0]).join('').substring(0,2).toUpperCase(),
-        role: actor.role || null
-      },
-      caseId: r.case_id,
-      actionType: r.action_type
-    };
-  });
-
-  const total = logs.length;
-  res.json({ success: true, data: { updates, meta: { autoRefreshInterval: 60, hasMore: offset + updates.length < total, nextOffset: offset + updates.length } } });
 });
 
 // Status overview
-app.get('/api/dashboard/status-overview', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
+app.get('/api/dashboard/status-overview', authenticateToken, async (req, res) => {
+  try {
+    const breakdown = await db.getJobOrderStatusBreakdown();
+    const stats = await db.getDashboardStats();
+    
+    const total = stats.totalCases || 0;
+    
+    const chartData = [
+      { status: 'Accepted', count: stats.acceptedCount || 0, percentage: total ? Math.round((stats.acceptedCount * 10000) / total) / 100 : 0, color: '#39d98a' },
+      { status: 'Declined', count: stats.declinedCount || 0, percentage: total ? Math.round((stats.declinedCount * 10000) / total) / 100 : 0, color: '#ff4d4f' },
+      { status: 'Pending', count: stats.pendingCount || 0, percentage: total ? Math.round((stats.pendingCount * 10000) / total) / 100 : 0, color: '#ffb020' }
+    ];
 
-  const period = req.query.period || 'today';
-  const role = req.user?.role;
-  const userId = req.user?.id;
+    const summary = {
+      totalCases: total,
+      accepted: stats.acceptedCount || 0,
+      declined: stats.declinedCount || 0,
+      pending: stats.pendingCount || 0
+    };
 
-  const now = new Date();
-  let startDate;
-  switch (period) {
-    case 'week': startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7); break;
-    case 'month': startDate = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()); break;
-    case 'year': startDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()); break;
-    case 'all': startDate = new Date(0); break;
-    case 'today':
-    default:
-      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    res.json({
+      success: true,
+      data: {
+        summary,
+        breakdown: chartData,
+        chartData: {
+          labels: chartData.map(c => c.status),
+          values: chartData.map(c => c.count),
+          colors: chartData.map(c => c.color)
+        }
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: { code: 'DB_ERROR', message: err.message } });
   }
-
-  let cases = data.cases || [];
-  if (role === 'dentist') cases = cases.filter(c => c.user_id === userId);
-  if (role === 'staff') cases = cases.filter(c => c.technician_id === userId);
-
-  cases = cases.filter(c => new Date(c.created_at) >= startDate);
-
-  const counts = {};
-  cases.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
-  const total = Object.values(counts).reduce((s,n) => s + n, 0);
-
-  const breakdown = Object.keys(counts).map(s => ({ status: s, count: counts[s], percentage: total ? Math.round((counts[s] * 10000) / total) / 100 : 0, color: s === 'accepted' ? '#10b981' : s === 'pending' ? '#f59e0b' : '#ef4444' }));
-
-  const summary = { totalCases: total, accepted: counts['accepted'] || 0, declined: counts['declined'] || 0, pending: counts['pending'] || 0 };
-  const chartData = { labels: breakdown.map(b => b.status.charAt(0).toUpperCase() + b.status.slice(1)), values: breakdown.map(b => b.count), colors: breakdown.map(b => b.color) };
-
-  res.json({ success: true, data: { summary, breakdown, chartData, period } });
 });
 
 // Daily cases
-app.get('/api/dashboard/daily-cases', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
+app.get('/api/dashboard/daily-cases', authenticateToken, async (req, res) => {
+  try {
+    const days = Math.max(1, Math.min(90, parseInt(req.query.days || '10', 10)));
+    const dailyStats = await db.getDailyCaseStats(days);
+    
+    const dataArr = dailyStats.map((stat, idx) => ({
+      date: `D${idx + 1}`,
+      day: stat.date,
+      count: stat.count,
+      label: new Date(stat.date + 'T00:00:00').toLocaleString(undefined, { month: 'short', day: 'numeric' })
+    }));
 
-  const days = Math.max(1, Math.min(90, parseInt(req.query.days || '10', 10)));
-  const endDate = req.query.endDate ? new Date(req.query.endDate) : new Date();
-  const end = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()));
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - (days - 1));
+    const total = dataArr.reduce((s, d) => s + d.count, 0);
+    const average = dataArr.length ? Math.round((total / dataArr.length) * 10) / 10 : 0;
+    const peak = dataArr.reduce((p, d) => (d.count > (p.count || 0) ? d : p), { count: -1 });
+    
+    const half = Math.floor(dataArr.length / 2) || 1;
+    const firstHalf = dataArr.slice(0, half);
+    const secondHalf = dataArr.slice(half);
+    const firstAvg = firstHalf.reduce((s, d) => s + d.count, 0) / firstHalf.length;
+    const secondAvg = secondHalf.length ? secondHalf.reduce((s, d) => s + d.count, 0) / secondHalf.length : 0;
+    
+    let trend = 'stable';
+    if (secondAvg > firstAvg * 1.05) trend = 'increasing';
+    if (secondAvg < firstAvg * 0.95) trend = 'decreasing';
 
-  const role = req.user?.role;
-  const userId = req.user?.id;
-
-  let cases = data.cases || [];
-  if (role === 'dentist') cases = cases.filter(c => c.user_id === userId);
-  if (role === 'staff') cases = cases.filter(c => c.technician_id === userId);
-
-  // Build date map
-  const map = {};
-  for (let i = 0; i < days; i++) {
-    const d = new Date(start);
-    d.setUTCDate(start.getUTCDate() + i);
-    const key = d.toISOString().split('T')[0];
-    map[key] = 0;
+    res.json({
+      success: true,
+      data: {
+        daily: dataArr,
+        stats: {
+          total,
+          average,
+          peak: peak.count,
+          trend
+        },
+        chart: {
+          labels: dataArr.map(d => d.date),
+          values: dataArr.map(d => d.count),
+          dates: dataArr.map(d => d.label)
+        }
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: { code: 'DB_ERROR', message: err.message } });
   }
-
-  cases.forEach(c => {
-    const day = new Date(c.created_at).toISOString().split('T')[0];
-    if (day >= start.toISOString().split('T')[0] && day <= end.toISOString().split('T')[0]) {
-      if (map[day] !== undefined) map[day] += 1;
-    }
-  });
-
-  const dataArr = Object.keys(map).sort().map((day, idx) => ({ date: `D${idx+1}`, day, count: map[day], label: new Date(day).toLocaleString(undefined, { month: 'short', day: 'numeric' }) }));
-  const total = dataArr.reduce((s, d) => s + d.count, 0);
-  const average = dataArr.length ? Math.round((total / dataArr.length) * 10) / 10 : 0;
-  const peak = dataArr.reduce((p, d) => (d.count > (p.count||0) ? d : p), { count: -1 });
-  const half = Math.floor(dataArr.length / 2) || 1;
-  const firstAvg = dataArr.slice(0, half).reduce((s, d) => s + d.count, 0) / half;
-  const secondAvg = dataArr.slice(half).reduce((s, d) => s + d.count, 0) / Math.max(1, dataArr.length - half);
-  let trend = 'stable';
-  if (secondAvg > firstAvg * 1.05) trend = 'increasing';
-  if (secondAvg < firstAvg * 0.95) trend = 'decreasing';
-
-  res.json({ success: true, data: dataArr, meta: { period: `${days} days`, total, average, peak: { date: peak.day, count: peak.count }, trend } });
 });
 
-// --- Notifications endpoints (file-backed) ---
-app.get('/api/notifications', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
+// --- Notifications endpoints (now using MySQL) ---
+app.get('/api/notifications', authenticateToken, async (req, res) => {
+  try {
+    const limit = Math.min(50, parseInt(req.query.limit || '10', 10) || 10);
+    const logs = await db.getRecentActivityLogs(limit);
+    
+    const notifications = logs.map((log, idx) => ({
+      id: idx + 1,
+      user_id: null,
+      case_id: log.case_id,
+      message: log.message,
+      status: 'pending',
+      is_read: false,
+      created_at: log.created_at
+    }));
 
-  const filter = (req.query.filter || 'all').toLowerCase();
-  const unreadOnly = req.query.unreadOnly === 'true' || req.query.unreadOnly === true;
-  const limit = Math.min(200, parseInt(req.query.limit || '20', 10));
-  const role = req.user?.role;
-  const userId = req.user?.id;
-
-  let notes = data.notifications || [];
-  if (role === 'dentist') notes = notes.filter(n => n.user_id === userId);
-  if (role === 'staff') notes = notes.filter(n => n.user_id === userId || (n.case_id && (data.cases || []).some(c => c.id === n.case_id && c.technician_id === userId)));
-  if (filter !== 'all') notes = notes.filter(n => n.status === filter);
-  if (unreadOnly) notes = notes.filter(n => !n.is_read);
-
-  const sorted = notes.sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, limit);
-  const mapped = sorted.map(r => {
-    const actor = (data.users || []).find(u => u.id === r.actor_id) || {};
-    const actorName = actor.name || '';
-    return {
-      id: r.id,
-      itemNumber: r.item_number,
-      message: r.message,
-      details: r.details,
-      status: r.status,
-      timestamp: new Date(r.created_at).toISOString(),
-      relativeTime: relativeTimeFrom(r.created_at),
-      isRead: r.is_read,
-      caseId: r.case_id,
-      actor: { id: actor.id, name: actorName, initials: (actorName || '').split(' ').map(s => s[0]).join('').substring(0,2).toUpperCase(), branch: actor.branch },
-      reason: r.reason
-    };
-  });
-
-  const total = notes.length;
-  const unreadCount = (notes || []).filter(n => !n.is_read).length;
-  const filters = {};
-  (data.notifications || []).forEach(n => { filters[n.status] = (filters[n.status] || 0) + 1; });
-
-  res.json({ success: true, data: { notifications: mapped, meta: { total, unreadCount, filters } } });
+    res.json({ success: true, data: notifications, count: notifications.length });
+  } catch (err) {
+    res.status(500).json({ success: false, error: { code: 'DB_ERROR', message: err.message } });
+  }
 });
 
-app.put('/api/notifications/:id/read', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
-  const id = parseInt(req.params.id, 10);
-  const role = req.user?.role;
-  const userId = req.user?.id;
-
-  const idx = (data.notifications || []).findIndex(n => n.id === id);
-  if (idx === -1) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Notification not found' } });
-  const note = data.notifications[idx];
-  if (role !== 'admin' && note.user_id !== userId) return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Not allowed' } });
-
-  data.notifications[idx].is_read = true;
-  writeDashboardFile(data);
-  res.json({ success: true, notification: data.notifications[idx] });
-});
-
-app.put('/api/notifications/mark-all-read', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
-  const filter = req.body?.filter || 'all';
-  const role = req.user?.role;
-  const userId = req.user?.id;
-
-  let count = 0;
-  data.notifications = (data.notifications || []).map(n => {
-    if (role !== 'admin' && n.user_id !== userId) return n;
-    if (filter !== 'all' && n.status !== filter) return n;
-    if (!n.is_read) { count++; n.is_read = true; }
-    return n;
-  });
-  writeDashboardFile(data);
-  res.json({ success: true, markedCount: count });
-});
-
-app.get('/api/notifications/unread-count', authenticateToken, (req, res) => {
-  const data = readDashboardFile();
-  if (!data) return res.status(404).json({ success: false, error: { code: 'NO_DATA', message: 'No dashboard data available' } });
-  const role = req.user?.role;
-  const userId = req.user?.id;
-  const notes = data.notifications || [];
-  let cnt = 0;
-  if (role === 'admin') cnt = notes.filter(n => !n.is_read).length;
-  else cnt = notes.filter(n => n.user_id === userId && !n.is_read).length;
-  res.json({ success: true, data: { unreadCount: cnt } });
+// --- Error handling middleware ---
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: 'Internal server error' });
 });

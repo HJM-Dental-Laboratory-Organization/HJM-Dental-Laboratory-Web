@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS joborder (
   patientName VARCHAR(50),
   timeAdded TIME,
   dateAdded DATE NOT NULL,
-  jobOrderStatus ENUM('new','in-progress','completed','cancelled') DEFAULT 'new',
+  jobOrderStatus ENUM('new','in-progress','completed','cancelled','accepted','declined') DEFAULT 'new',
   jobOrderDescription TEXT,
   jobOrderQuantity INT DEFAULT 1,
   dueDate DATE,

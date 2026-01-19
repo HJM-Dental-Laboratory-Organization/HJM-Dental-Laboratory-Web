@@ -216,13 +216,110 @@ async function getRecentJobOrders(limit = 5) {
 async function getDashboardStats() {
   const [[clientCount]] = await pool.query('SELECT COUNT(*) as count FROM client');
   const [[clinicCount]] = await pool.query('SELECT COUNT(*) as count FROM clinic');
-  const [[activeOrderCount]] = await pool.query("SELECT COUNT(*) as count FROM joborder WHERE jobOrderStatus IN ('new', 'in-progress')");
+  const [[totalOrderCount]] = await pool.query('SELECT COUNT(*) as count FROM joborder');
+  const [[acceptedCount]] = await pool.query("SELECT COUNT(*) as count FROM joborder WHERE jobOrderStatus = 'accepted'");
+  const [[declinedCount]] = await pool.query("SELECT COUNT(*) as count FROM joborder WHERE jobOrderStatus = 'declined'");
+  const [[pendingCount]] = await pool.query("SELECT COUNT(*) as count FROM joborder WHERE jobOrderStatus IN ('new', 'in-progress', 'pending')");
   
   return {
     totalClients: clientCount.count,
     totalClinics: clinicCount.count,
-    activeOrders: activeOrderCount.count
+    totalCases: totalOrderCount.count,
+    acceptedCount: acceptedCount.count,
+    declinedCount: declinedCount.count,
+    pendingCount: pendingCount.count,
+    activeOrders: pendingCount.count
   };
+}
+
+// Get recent activity logs from job order updates
+async function getRecentActivityLogs(limit = 10) {
+  try {
+    const [logs] = await pool.query(`
+      SELECT 
+        jobOrderID as id,
+        jobOrderNumber as case_id,
+        jobOrderStatus as action,
+        updatedAt as created_at,
+        'Job Order Updated' as message
+      FROM joborder
+      ORDER BY updatedAt DESC
+      LIMIT ?
+    `, [limit]);
+    return logs || [];
+  } catch (err) {
+    console.error('Error fetching activity logs:', err.message);
+    return [];
+  }
+}
+
+// Get job order status breakdown
+async function getJobOrderStatusBreakdown() {
+  try {
+    const [results] = await pool.query(`
+      SELECT 
+        jobOrderStatus,
+        COUNT(*) as count
+      FROM joborder
+      GROUP BY jobOrderStatus
+    `);
+    
+    const breakdown = {
+      accepted: 0,
+      declined: 0,
+      pending: 0,
+      new: 0,
+      'in-progress': 0
+    };
+    
+    results.forEach(row => {
+      if (breakdown.hasOwnProperty(row.jobOrderStatus)) {
+        breakdown[row.jobOrderStatus] = row.count;
+      }
+    });
+    
+    return breakdown;
+  } catch (err) {
+    console.error('Error fetching status breakdown:', err.message);
+    return {};
+  }
+}
+
+// Get daily case statistics for the past N days
+async function getDailyCaseStats(days = 10) {
+  try {
+    const [results] = await pool.query(`
+      SELECT 
+        DATE(createdAt) as date,
+        COUNT(*) as count
+      FROM joborder
+      WHERE createdAt >= DATE_SUB(NOW(), INTERVAL ? DAY)
+      GROUP BY DATE(createdAt)
+      ORDER BY date ASC
+    `, [days]);
+    
+    // Fill in missing dates with 0
+    const dateMap = {};
+    results.forEach(row => {
+      dateMap[row.date] = row.count;
+    });
+    
+    const dailyData = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      dailyData.push({
+        date: dateStr,
+        count: dateMap[dateStr] || 0
+      });
+    }
+    
+    return dailyData;
+  } catch (err) {
+    console.error('Error fetching daily stats:', err.message);
+    return [];
+  }
 }
 
 // User management functions
@@ -522,6 +619,10 @@ module.exports = {
   addPasswordReset,
   getPasswordReset,
   deletePasswordReset,
+  // Dashboard & Analytics
+  getRecentActivityLogs,
+  getJobOrderStatusBreakdown,
+  getDailyCaseStats,
   // Database
   initDatabase,
   seedDatabase,
