@@ -12,7 +12,7 @@ import {
   Select,
 } from '@mui/material';
 import { Client, Clinic, JobOrder } from '../types/api';
-import { createJobOrder } from '../services/api';
+import { jobOrderService } from '../services';
 
 interface Props {
   open: boolean;
@@ -36,11 +36,11 @@ export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Prop
     try {
       setSubmitting(true);
       setError(null);
-      await createJobOrder({
-  clientID: clientId,
-  caseID: clinicId,
-  jobOrderDescription: description.trim(),
-  jobOrderStatus: 'new'
+      await jobOrderService.create({
+        clientID: clientId,
+        caseID: clinicId,
+        jobOrderDescription: description.trim(),
+        jobOrderStatus: 'new',
       });
       setClientId('');
       setClinicId('');

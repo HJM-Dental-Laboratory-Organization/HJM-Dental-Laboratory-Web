@@ -415,7 +415,7 @@ const DashboardDB: React.FC = () => {
                   width: "100%",
                   height: "260px",
                   display: "block",
-                  bgcolor: panelColor,
+                  backgroundColor: panelColor,
                 }}
               />
             </Box>

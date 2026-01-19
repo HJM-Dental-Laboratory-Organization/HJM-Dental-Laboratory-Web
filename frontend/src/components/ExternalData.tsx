@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Box, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button as MuiButton } from "@mui/material";
-import { getClinics, createClinic, updateClinic } from "../services/api";
-import { useTheme } from "../context/ThemeContext";
-import type { Clinic } from "../types/api";
+import { clinicService } from '../services';
+import { useTheme } from '../context/ThemeContext';
+import type { Clinic } from '../types/api';
 
 const ExternalData: React.FC = () => {
   const { darkMode } = useTheme();
@@ -32,7 +32,7 @@ const ExternalData: React.FC = () => {
   const fetchClinics = async () => {
     setLoading(true);
     try {
-      const response = await getClinics();
+      const response = await clinicService.getAll();
       setClinics(response.value || []);
     } catch (err) {
       setSnackbar({ open: true, message: "Failed to load dentists", severity: "error" });
@@ -84,14 +84,10 @@ const ExternalData: React.FC = () => {
 
     try {
       if (isAddingNew) {
-        const response = await createClinic({
+        const response = await clinicService.create({
           clinicName: formData.clinicName,
-          clinicAddress: formData.clinicAddress || "",
-          dentistName: formData.dentistName,
-          phone: formData.phone,
-          email: formData.email,
-          status: formData.status || "active",
-        } as any);
+          clinicAddress: formData.clinicAddress || null,
+        });
         setClinics([...clinics, response]);
         setSnackbar({ open: true, message: "Clinic added successfully", severity: "success" });
       } else if (isEditing && selectedClinic) {
@@ -99,9 +95,9 @@ const ExternalData: React.FC = () => {
           clinicName: formData.clinicName,
           clinicAddress: formData.clinicAddress || "",
           dentistName: formData.dentistName,
-          phone: formData.phone,
-          email: formData.email,
-          status: formData.status || "active",
+          phone: formData.phoneclinicService.update(selectedClinic.clinicID, {
+          clinicName: formData.clinicName,
+          clinicAddress: formData.clinicAddress || null
         } as any);
         setClinics(clinics.map((c) => (c.clinicID === selectedClinic.clinicID ? response : c)));
         setSelectedClinic(response);

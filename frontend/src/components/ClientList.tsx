@@ -13,7 +13,7 @@ import AddIcon from '@mui/icons-material/Add';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import type { Client } from '../types/api';
-import { getClients } from '../services/api';
+import { clientService } from '../services';
 import { ClientForm } from './ClientForm';
 
 export function ClientList() {
@@ -26,7 +26,7 @@ export function ClientList() {
   const loadClients = async () => {
     try {
       setLoading(true);
-      const data = await getClients();
+      const data = await clientService.getAll();
       // API returns { value: Client[] }
       setClients(data.value || []);
       setError(null);

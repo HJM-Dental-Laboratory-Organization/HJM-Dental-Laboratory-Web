@@ -16,7 +16,7 @@ import {
   InputAdornment,
 } from '@mui/material';
 import { Search as SearchIcon, Edit as EditIcon } from '@mui/icons-material';
-import { getJobOrders } from '../services/api';
+import { jobOrderService } from '../services';
 import { JobOrder } from '../types/api';
 
 export function JobOrderList() {
@@ -30,7 +30,7 @@ export function JobOrderList() {
 
   const loadJobOrders = async () => {
     try {
-      const response = await getJobOrders();
+      const response = await jobOrderService.getAll();
       setJobOrders(response.value);
       setLoading(false);
     } catch (error) {
