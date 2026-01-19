@@ -5,11 +5,12 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "seed": "node init_db.js",
+    "seed": "node migrations/seed.js",
     "migrate": "node migrations/cli.js run",
     "migrate:status": "node migrations/cli.js status",
     "migrate:create": "node migrations/cli.js create",
-    "migrate:reset": "node migrations/cli.js reset"
+    "migrate:reset": "node migrations/cli.js reset",
+    "db:setup": "npm run migrate && npm run seed"
   },
   "keywords": [],
   "author": "",
