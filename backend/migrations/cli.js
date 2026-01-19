@@ -39,6 +39,11 @@ async function main() {
         await runner.runPendingMigrations();
         break;
 
+      case 'down':
+      case 'rollback':
+        await runner.rollbackMigration();
+        break;
+
       case 'status':
         await runner.getStatus();
         break;
@@ -66,7 +71,8 @@ async function main() {
       default:
         console.error(`✗ Unknown command: ${command}`);
         console.error('\nAvailable commands:');
-        console.error('  run (default)     - Run pending migrations');
+        console.error('  run/up            - Run pending migrations');
+        console.error('  down/rollback     - Rollback last migration');
         console.error('  status            - Show migration status');
         console.error('  reset             - Reset database');
         console.error('  create <name>     - Create new migration');

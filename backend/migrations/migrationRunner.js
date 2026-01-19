@@ -10,7 +10,7 @@ const path = require('path');
 class MigrationRunner {
   constructor(dbConfig) {
     this.dbConfig = dbConfig;
-    this.migrationsPath = path.join(__dirname, 'migrations');
+    this.migrationsPath = __dirname;
   }
 
   /**
@@ -78,7 +78,7 @@ class MigrationRunner {
 
       const files = fs.readdirSync(this.migrationsPath);
       return files
-        .filter(f => f.endsWith('.sql'))
+        .filter(f => f.endsWith('.sql') && !f.endsWith('.down.sql'))
         .sort();
     } catch (error) {
       console.error('✗ Error reading migrations directory:', error.message);
@@ -199,10 +199,62 @@ class MigrationRunner {
   }
 
   /**
+   * Rollback last migration
+   */
+  async rollbackMigration() {
+    try {
+      const applied = await this.getAppliedMigrations();
+      
+      if (applied.length === 0) {
+        console.log('✓ No migrations to rollback.\n');
+        return true;
+      }
+
+      const lastMigration = applied[applied.length - 1];
+      const downFile = lastMigration.replace('.sql', '.down.sql');
+      const downPath = path.join(this.migrationsPath, downFile);
+
+      // Check if down migration exists
+      if (!fs.existsSync(downPath)) {
+        console.log(`ℹ️  Note: No rollback file for ${lastMigration}`);
+        console.log('  (Seed data and data-only migrations cannot be rolled back)\n');
+        return false;
+      }
+
+      console.log(`🔄 Rolling back migration: ${lastMigration}\n`);
+
+      const sql = fs.readFileSync(downPath, 'utf8');
+      const statements = sql
+        .split(';')
+        .map(stmt => stmt.trim())
+        .filter(stmt => stmt.length > 0);
+
+      for (const statement of statements) {
+        await this.connection.execute(statement);
+      }
+
+      // Remove migration record
+      await this.connection.execute(
+        'DELETE FROM _migrations WHERE name = ?',
+        [lastMigration]
+      );
+
+      console.log(`✓ Rolled back migration: ${lastMigration}\n`);
+      return true;
+    } catch (error) {
+      console.error('✗ Error during rollback:', error.message);
+      return false;
+    }
+  }
+
+  /**
    * Perform reset
    */
   async performReset() {
     try {
+      // Disable foreign key checks
+      await this.connection.execute('SET FOREIGN_KEY_CHECKS = 0');
+      
       // Delete migration records
       await this.connection.execute('TRUNCATE TABLE _migrations');
       
@@ -219,6 +271,9 @@ class MigrationRunner {
           console.log(`✓ Dropped table: ${table.TABLE_NAME}`);
         }
       }
+
+      // Re-enable foreign key checks
+      await this.connection.execute('SET FOREIGN_KEY_CHECKS = 1');
 
       console.log('\n✓ Database reset complete. You can now run migrations again.\n');
       return true;
