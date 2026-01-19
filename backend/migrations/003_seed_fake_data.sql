@@ -52,17 +52,17 @@ INSERT INTO dentaltechnician (technicianName, email, contactInfo, status) VALUES
 ('James Taylor', 'james.taylor@lab.com', '555-0009', 'active'),
 ('Lisa Anderson', 'lisa.anderson@lab.com', '555-0010', 'active');
 
--- Insert fake job orders
+-- Insert fake job orders with realistic status distribution
 INSERT INTO joborder (clientID, caseID, technicianID, patientName, timeAdded, dateAdded, jobOrderStatus, jobOrderDescription, jobOrderQuantity, dueDate, note) VALUES
-(1, 1, 1, 'John Doe', '09:00:00', '2026-01-15', 'in-progress', 'Full denture upper', 1, '2026-01-22', 'Standard case'),
-(2, 2, 2, 'Jane Smith', '10:30:00', '2026-01-14', 'completed', 'Partial denture lower', 1, '2026-01-21', 'Expedited'),
-(3, 3, 3, 'Bob Johnson', '08:15:00', '2026-01-13', 'new', 'Full crown set', 1, '2026-01-27', 'Rush order'),
+(1, 1, 1, 'John Doe', '09:00:00', '2026-01-15', 'accepted', 'Full denture upper', 1, '2026-01-22', 'Standard case'),
+(2, 2, 2, 'Jane Smith', '10:30:00', '2026-01-14', 'accepted', 'Partial denture lower', 1, '2026-01-21', 'Expedited'),
+(3, 3, 3, 'Bob Johnson', '08:15:00', '2026-01-13', 'in-progress', 'Full crown set', 1, '2026-01-27', 'Rush order'),
 (4, 4, 4, 'Alice Williams', '11:00:00', '2026-01-12', 'in-progress', 'Bridge 3-unit', 1, '2026-01-26', 'Complex case'),
 (5, 5, 5, 'Charlie Brown', '14:45:00', '2026-01-11', 'new', 'Inlay restoration', 2, '2026-01-25', 'Multiple units'),
-(6, 6, 6, 'Diana Prince', '13:20:00', '2026-01-10', 'completed', 'Veneer restoration', 3, '2026-01-20', 'Cosmetic work'),
-(7, 7, 7, 'Edward Norton', '09:30:00', '2026-01-09', 'in-progress', 'Implant crown', 1, '2026-01-24', 'Premium case'),
+(6, 6, 6, 'Diana Prince', '13:20:00', '2026-01-10', 'accepted', 'Veneer restoration', 3, '2026-01-20', 'Cosmetic work'),
+(7, 7, 7, 'Edward Norton', '09:30:00', '2026-01-09', 'declined', 'Implant crown', 1, '2026-01-24', 'Quality issue'),
 (8, 8, 8, 'Fiona Green', '10:15:00', '2026-01-08', 'new', 'Temporary crown', 2, '2026-01-16', 'Temporary'),
-(9, 1, 1, 'George Harris', '15:00:00', '2026-01-07', 'completed', 'Full denture lower', 1, '2026-01-19', 'Standard'),
+(9, 1, 1, 'George Harris', '15:00:00', '2026-01-07', 'accepted', 'Full denture lower', 1, '2026-01-19', 'Standard'),
 (10, 3, 2, 'Helen White', '12:30:00', '2026-01-06', 'in-progress', 'Crown set upper', 1, '2026-01-23', 'High priority');
 
 -- Insert fake job order assignments
@@ -114,4 +114,4 @@ INSERT INTO statementofaccount (clientID, paymentDate, totalAmount) VALUES
 
 -- Insert fake admin user
 INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES
-('admin', 'admin@hjmclinic.com', '$2b$10$fake_hash_here', 'Administrator', 'admin', 'active');
+('admin', 'admin@hjmclinic.com', '$2a$10$LV74A38CeNfbydV9BFZRw.FYn/72ulDJCyjEBLJL6zVNGhRLC7ha.', 'Administrator', 'admin', 'active');

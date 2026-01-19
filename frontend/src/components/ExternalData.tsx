@@ -91,14 +91,10 @@ const ExternalData: React.FC = () => {
         setClinics([...clinics, response]);
         setSnackbar({ open: true, message: "Clinic added successfully", severity: "success" });
       } else if (isEditing && selectedClinic) {
-        const response = await updateClinic(selectedClinic.clinicID, {
-          clinicName: formData.clinicName,
-          clinicAddress: formData.clinicAddress || "",
-          dentistName: formData.dentistName,
-          phone: formData.phoneclinicService.update(selectedClinic.clinicID, {
+        const response = await clinicService.update(selectedClinic.clinicID, {
           clinicName: formData.clinicName,
           clinicAddress: formData.clinicAddress || null
-        } as any);
+        });
         setClinics(clinics.map((c) => (c.clinicID === selectedClinic.clinicID ? response : c)));
         setSelectedClinic(response);
         setSnackbar({ open: true, message: "Clinic updated successfully", severity: "success" });

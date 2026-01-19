@@ -1,40 +1,39 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Box } from "@mui/material";
+import { Box, CircularProgress, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
+import { api } from "../services/axiosInstance";
 
 interface Update {
-  who: string;
-  name: string;
-  text: string;
+  id: number;
+  case_id: string;
+  message: string;
   status: "ok" | "pend" | "err";
-  time: string;
+  created_at: string;
 }
 
 interface Notification {
-  who: string;
-  name: string;
-  text: string;
+  id: number;
+  case_id: string;
+  message: string;
   status: "accepted" | "declined" | "pending";
 }
 
-const updatesData: Update[] = [
-  { who: "AD", name: "Admin", text: "Case #1800 has been updated", status: "ok", time: "2m ago" },
-  { who: "AD", name: "Admin", text: "Case #1200 will proceed to out-cases", status: "ok", time: "8m ago" },
-  { who: "AD", name: "Admin", text: "Case #1250 has just been saved", status: "ok", time: "14m ago" },
-  { who: "OP", name: "Operator", text: "Courier assigned for #1213", status: "pend", time: "21m ago" },
-];
-
-const notificationsData: Notification[] = [
-  { who: "MS", name: "Mr. Sero", text: "Item #0015 received from Cavite branch.", status: "accepted" },
-  { who: "DL", name: "Dr. Delasa", text: "Item #01213 delivered to Hontiveros Dental Clinic — DECLINED — Returning the item.", status: "declined" },
-  { who: "DH", name: "Dr. Hush", text: "Item #01223 delivered — ACCEPTED.", status: "accepted" },
-  { who: "EG", name: "EG.Oshu", text: "Pickup window set to 3–5 PM — PENDING.", status: "pending" },
-];
+interface DashboardStats {
+  totalCases: number;
+  acceptedCount: number;
+  declinedCount: number;
+  pendingCount: number;
+}
 
 const DashboardDB: React.FC = () => {
   const { darkMode } = useTheme();
   const [filterStatus, setFilterStatus] = useState<"all" | "accepted" | "declined" | "pending">("all");
-  const [kpis, setKpis] = useState({ total: 4, accepted: 2, declined: 1 });
+  const [kpis, setKpis] = useState({ total: 0, accepted: 0, declined: 0, pending: 0 });
+  const [updates, setUpdates] = useState<Update[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [dailyData, setDailyData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const pieCanvasRef = useRef<HTMLCanvasElement>(null);
   const lineCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -46,14 +45,52 @@ const DashboardDB: React.FC = () => {
   const mutedColor = darkMode ? "#a8b0bd" : "#4b5563";
   const tableHeaderBg = darkMode ? "#1d222b" : "#f1f4f9";
 
-  const filteredNotifications = filterStatus === "all" ? notificationsData : notificationsData.filter(n => n.status === filterStatus);
-
+  // Fetch dashboard data from API
   useEffect(() => {
-    const accepted = filteredNotifications.filter(n => n.status === "accepted").length;
-    const declined = filteredNotifications.filter(n => n.status === "declined").length;
-    const total = filteredNotifications.length;
-    setKpis({ total, accepted, declined });
-  }, [filterStatus]);
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Fetch status overview (KPIs)
+        const statusRes = await api.get('/dashboard/status-overview');
+        const statusData = statusRes.data.data.summary;
+        setKpis({
+          total: statusData.totalCases || 0,
+          accepted: statusData.accepted || 0,
+          declined: statusData.declined || 0,
+          pending: statusData.pending || 0
+        });
+
+        // Fetch recent updates
+        const updatesRes = await api.get('/dashboard/current-updates?limit=10');
+        setUpdates(updatesRes.data.data || []);
+
+        // Fetch notifications
+        const notificationsRes = await api.get('/notifications?limit=10');
+        setNotifications(notificationsRes.data.data || []);
+
+        // Fetch daily stats
+        const dailyRes = await api.get('/dashboard/daily-cases?days=10');
+        setDailyData(dailyRes.data.data.daily || []);
+
+        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching dashboard data:', err);
+        setError('Failed to load dashboard data');
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchDashboardData, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const filteredNotifications = filterStatus === "all" 
+    ? notifications 
+    : notifications.filter(n => n.status === filterStatus);
 
   // Draw pie chart
   useEffect(() => {
@@ -73,7 +110,7 @@ const DashboardDB: React.FC = () => {
     const cy = rect.height / 2;
     const r = Math.min(cx, cy) - 10;
     const total = kpis.total || 1;
-    const values = [kpis.accepted, kpis.declined, total - kpis.accepted - kpis.declined];
+    const values = [kpis.accepted, kpis.declined, kpis.pending];
     const colors = ["#39d98a", "#ff4d4f", "#ffb020"];
     const labels = ["Accepted", "Declined", "Pending"];
 
@@ -101,12 +138,12 @@ const DashboardDB: React.FC = () => {
       ctx.fillStyle = textColor;
       ctx.fillText(`${lbl}: ${values[i]}`, 26, y);
     });
-  }, [kpis]);
+  }, [kpis, darkMode]);
 
-  // Draw line chart
+  // Draw line chart with real data
   useEffect(() => {
     const canvas = lineCanvasRef.current;
-    if (!canvas) return;
+    if (!canvas || dailyData.length === 0) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -134,8 +171,8 @@ const DashboardDB: React.FC = () => {
     ctx.lineTo(w - pad, h - pad);
     ctx.stroke();
 
-    // Sample data
-    const series = Array.from({ length: 10 }, () => Math.floor(8 + Math.random() * 20));
+    // Use real data
+    const series = dailyData.map(d => d.count || 0);
     const max = Math.max(1, ...series);
 
     // Line with glow effect
@@ -177,7 +214,7 @@ const DashboardDB: React.FC = () => {
       const x = pad + (i / (series.length - 1)) * innerW;
       ctx.fillText(`D${i + 1}`, x - 8, h - pad + 16);
     });
-  }, []);
+  }, [dailyData, borderColor, mutedColor]);
 
   const getStatusColor = (status: string) => {
     if (status === "ok" || status === "accepted") return "#39d98a";
@@ -191,6 +228,22 @@ const DashboardDB: React.FC = () => {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
+  if (loading) {
+    return (
+      <Box sx={{ bgcolor: bgColor, color: textColor, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ bgcolor: bgColor, color: textColor, p: 3 }}>
+        <Alert severity="error">{error}</Alert>
+      </Box>
+    );
+  }
+
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
       <Box sx={{ display: "grid", gridTemplateColumns: "1.2fr .8fr", gap: "16px" }}>
@@ -199,7 +252,7 @@ const DashboardDB: React.FC = () => {
           {/* Current Updates */}
           <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "16px", overflow: "hidden" }}>
             <Box sx={{ padding: "16px", borderBottom: `1px solid ${borderColor}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px" }}>Current Updates</h3>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, letterSpacing: "0.3px" }}>Current Updates (Real-time from DB)</h3>
               <button
                 style={{
                   border: `1px solid ${borderColor}`,
@@ -215,7 +268,7 @@ const DashboardDB: React.FC = () => {
               </button>
             </Box>
             <Box sx={{ padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
-              {updatesData.map((update, idx) => (
+              {updates.map((update, idx) => (
                 <Box
                   key={idx}
                   sx={{
@@ -248,11 +301,13 @@ const DashboardDB: React.FC = () => {
                       color: "#7ab0ff",
                     }}
                   >
-                    {update.who}
+                    {update.case_id ? String(update.case_id).substring(0, 2).toUpperCase() : 'UP'}
                   </Box>
                   <Box>
-                    <div>{update.text}</div>
-                    <small style={{ color: mutedColor }}>{update.time}</small>
+                    <div>{update.message}</div>
+                    <small style={{ color: mutedColor }}>
+                      {new Date(update.created_at).toLocaleString()}
+                    </small>
                   </Box>
                   <Box
                     sx={{
@@ -340,11 +395,11 @@ const DashboardDB: React.FC = () => {
                       fontSize: "12px",
                     }}
                   >
-                    {note.who}
+                    {note.case_id ? String(note.case_id).substring(0, 2).toUpperCase() : 'N'}
                   </Box>
                   <Box>
-                    <div>{note.text}</div>
-                    <small style={{ color: mutedColor }}>{note.name}</small>
+                    <div>{note.message}</div>
+                    <small style={{ color: mutedColor }}>Job Order #{note.case_id}</small>
                   </Box>
                   <Box
                     sx={{
