@@ -111,13 +111,17 @@ async function seedDatabase() {
     throw err;
   }
 }
+
+// Load environment variables first
+require('dotenv').config();
+
 const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASS || '',
-  database: process.env.DB_NAME || 'hjm_db',
+  database: process.env.DB_NAME || 'dental_lab_db',
   waitForConnections: true,
   connectionLimit: 10
 });
@@ -219,6 +223,135 @@ async function getDashboardStats() {
     totalClinics: clinicCount.count,
     activeOrders: activeOrderCount.count
   };
+}
+
+// User management functions
+async function getUsers() {
+  try {
+    const [rows] = await pool.query('SELECT userID, username, email, fullName, role, status FROM user ORDER BY userID ASC');
+    return rows;
+  } catch (err) {
+    console.error('Error fetching users:', err.message);
+    return [];
+  }
+}
+
+async function findUserByEmail(email) {
+  try {
+    const [rows] = await pool.execute(
+      'SELECT * FROM user WHERE email = ?',
+      [email]
+    );
+    return rows[0] || null;
+  } catch (err) {
+    console.error('Error finding user by email:', err.message);
+    return null;
+  }
+}
+
+async function addUser(user) {
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        user.username || user.email,
+        user.email,
+        user.password_hash || user.password,
+        user.fullName || user.name,
+        user.role || 'staff',
+        user.status || 'active'
+      ]
+    );
+    const [rows] = await pool.execute('SELECT * FROM user WHERE userID = ?', [result.insertId]);
+    return rows[0];
+  } catch (err) {
+    console.error('Error adding user:', err.message);
+    throw err;
+  }
+}
+
+// Invitation management functions
+async function getInvitations() {
+  try {
+    const [rows] = await pool.query('SELECT * FROM invitation ORDER BY invitationID DESC');
+    return rows;
+  } catch (err) {
+    console.error('Error fetching invitations:', err.message);
+    return [];
+  }
+}
+
+async function addInvitation(invite) {
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO invitation (email, code, status, createdBy) VALUES (?, ?, ?, ?)',
+      [
+        invite.email,
+        invite.code,
+        invite.status || 'pending',
+        invite.createdBy || 'admin'
+      ]
+    );
+    const [rows] = await pool.execute('SELECT * FROM invitation WHERE invitationID = ?', [result.insertId]);
+    return rows[0];
+  } catch (err) {
+    console.error('Error adding invitation:', err.message);
+    throw err;
+  }
+}
+
+async function updateInvitation(code, updates) {
+  try {
+    await pool.execute(
+      'UPDATE invitation SET status = ? WHERE code = ?',
+      [updates.status, code]
+    );
+    const [rows] = await pool.execute('SELECT * FROM invitation WHERE code = ?', [code]);
+    return rows[0];
+  } catch (err) {
+    console.error('Error updating invitation:', err.message);
+    throw err;
+  }
+}
+
+// Password reset functions
+async function addPasswordReset(reset) {
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO password_reset (email, token, expiresAt) VALUES (?, ?, ?)',
+      [
+        reset.email,
+        reset.token,
+        reset.expiresAt
+      ]
+    );
+    const [rows] = await pool.execute('SELECT * FROM password_reset WHERE resetID = ?', [result.insertId]);
+    return rows[0];
+  } catch (err) {
+    console.error('Error adding password reset:', err.message);
+    throw err;
+  }
+}
+
+async function getPasswordReset(token) {
+  try {
+    const [rows] = await pool.execute(
+      'SELECT * FROM password_reset WHERE token = ? AND expiresAt > NOW()',
+      [token]
+    );
+    return rows[0] || null;
+  } catch (err) {
+    console.error('Error getting password reset:', err.message);
+    return null;
+  }
+}
+
+async function deletePasswordReset(token) {
+  try {
+    await pool.execute('DELETE FROM password_reset WHERE token = ?', [token]);
+  } catch (err) {
+    console.error('Error deleting password reset:', err.message);
+  }
 }
 
 // Initialize database and tables if they don't exist
@@ -364,15 +497,32 @@ async function initDatabase() {
 }
 
 module.exports = {
+  // Clients
   getClients,
   addClient,
+  // Clinics
   getClinics,
   addClinic,
   updateClinic,
+  // Job Orders
   getJobOrders,
   addJobOrder,
   getRecentJobOrders,
+  // Dashboard
   getDashboardStats,
+  // Users
+  getUsers,
+  findUserByEmail,
+  addUser,
+  // Invitations
+  getInvitations,
+  addInvitation,
+  updateInvitation,
+  // Password Resets
+  addPasswordReset,
+  getPasswordReset,
+  deletePasswordReset,
+  // Database
   initDatabase,
   seedDatabase,
   pool // exported for migrations

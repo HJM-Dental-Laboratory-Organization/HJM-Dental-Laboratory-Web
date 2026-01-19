@@ -2,60 +2,50 @@ const path = require('path');
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const db = require('./db');
+const db = require('./db_mysql'); // Use MySQL implementation
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 const emailService = require('./emailService');
 const rateLimiter = require('./middleware/rateLimiter');
 const { authenticateToken, requireAdmin } = require('./middleware/auth');
+const MigrationRunner = require('./migrations/migrationRunner');
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
-// Initialize database file with sample data if it doesn't exist
-const fs = require('fs');
-const dbPath = path.join(__dirname, 'data', 'db.json');
-if (!fs.existsSync(dbPath)) {
-  const initialData = {
-    users: [],
-    invitations: [],
-    clients: [
-      { clientID: 1, clinicID: 1, clientName: 'Michael Johnson', contactInfo: '09171234567', created_at: new Date().toISOString() },
-      { clientID: 2, clinicID: 1, clientName: 'Sarah Williams', contactInfo: '09181234567', created_at: new Date().toISOString() }
-    ],
-    clinics: [
-      { clinicID: 1, clinicName: 'Downtown Dental Care', clinicAddress: '123 Main St' },
-      { clinicID: 2, clinicName: 'Smile Studio', clinicAddress: '456 Oak Ave' }
-    ],
-    joborders: [
-      { jobOrderID: 1, clientID: 1, clinicID: 1, caseID: 1, technicianID: 1, patientName: 'Michael Johnson', timeAdded: '08:30:00', dateAdded: '2025-11-01', jobOrderStatus: 'in-progress', jobOrderDescription: 'Retainer for patient', jobOrderQuantity: 1, dueDate: '2025-11-15', completionDate: null, note: 'Rush order', remarks: 'High priority', jobOrderPrice: 1500 }
-    ]
-  };
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  fs.writeFileSync(dbPath, JSON.stringify(initialData, null, 2), 'utf8');
-}
+// Initialize migrations on startup
+async function initializeMigrations() {
+  try {
+    const migrationRunner = new MigrationRunner({
+      host: process.env.DB_HOST || 'localhost',
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASS || '',
+      database: process.env.DB_NAME || 'dental_lab_db'
+    });
 
-// Seed admin user if not present
-async function seedDatabase() {
-  const users = db.getUsers();
-  if (!users || users.length === 0) {
-    const adminPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'admin123', 10);
-    const adminUser = {
-      id: 'user_admin',
-      name: 'Administrator',
-      email: process.env.ADMIN_EMAIL || 'admin@hjmclinic.com',
-      password: adminPassword,
-      role: 'admin',
-      createdAt: new Date().toISOString()
-    };
-    db.addUser(adminUser);
-    console.log('✅ Seeded admin user:', adminUser.email);
+    await migrationRunner.connect();
+    await migrationRunner.ensureMigrationsTable();
+    
+    console.log('\n📦 Running database migrations...\n');
+    const result = await migrationRunner.runPendingMigrations();
+    
+    await migrationRunner.disconnect();
+    
+    if (result !== false) {
+      console.log('✅ Database migrations completed successfully\n');
+    }
+  } catch (err) {
+    console.error('⚠️  Migration initialization warning:', err.message);
+    console.log('Note: Make sure MySQL is running and credentials in .env are correct\n');
   }
 }
 
-seedDatabase().catch(err => console.error('Seed error', err));
+// Start migrations on app startup
+(async () => {
+  await initializeMigrations();
+})().catch(err => console.error('Startup error', err));
 
 // Serve client static files (if present)
 app.use('/', express.static(path.join(__dirname, '..', 'frontend', 'dist')));
@@ -159,11 +149,11 @@ app.get('/api/stats/dashboard', authenticateToken, async (req, res) => {
 });
 
 // Return list of users (uses underlying db implementation - file-backed or real DB)
-app.get('/api/users', authenticateToken, (req, res) => {
+app.get('/api/users', authenticateToken, async (req, res) => {
   try {
-    const users = db.getUsers();
+    const users = await db.getUsers();
     // Return minimal public fields
-    const publicUsers = (users || []).map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role }));
+    const publicUsers = (users || []).map(u => ({ userID: u.userID, username: u.username, email: u.email, role: u.role }));
     res.json({ success: true, data: publicUsers });
   } catch (err) {
     console.error('get users error', err && err.message ? err.message : err);
@@ -175,15 +165,15 @@ app.get('/api/users', authenticateToken, (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body;
   try {
-    const user = db.findUserByEmail(email);
+    const user = await db.findUserByEmail(email);
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const validPassword = await bcrypt.compare(password, user.password);
+    const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
+    const token = jwt.sign({ userID: user.userID, email: user.email, role: user.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
 
-    res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+    res.json({ token, user: { userID: user.userID, username: user.username, email: user.email, role: user.role } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -193,29 +183,36 @@ app.post('/api/auth/register', async (req, res) => {
   const { name, email, password, inviteCode } = req.body;
   try {
     // Validate invite
-    const invite = (db.getInvitations() || []).find(inv => inv.code === inviteCode && inv.email === email && (inv.status === 'pending' || !inv.status));
+    const invitations = await db.getInvitations();
+    const invite = (invitations || []).find(inv => inv.code === inviteCode && inv.email === email && (inv.status === 'pending' || !inv.status));
     if (!invite) return res.status(400).json({ error: 'Invalid or expired invitation' });
 
     // Check existing
-    if (db.findUserByEmail(email)) return res.status(400).json({ error: 'User already exists' });
+    const existingUser = await db.findUserByEmail(email);
+    if (existingUser) return res.status(400).json({ error: 'User already exists' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = { id: `user_${Date.now()}`, name, email, password: hashedPassword, role: 'user', createdAt: new Date().toISOString() };
-    db.addUser(newUser);
-    db.updateInvitation(invite.code, { status: 'accepted' });
+    const newUser = { username: email.split('@')[0], fullName: name, email, password_hash: hashedPassword, role: 'staff', status: 'active' };
+    const createdUser = await db.addUser(newUser);
+    await db.updateInvitation(invite.code, { status: 'accepted' });
 
-    const token = jwt.sign({ id: newUser.id, email: newUser.email, role: newUser.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
+    const token = jwt.sign({ userID: createdUser.userID, email: createdUser.email, role: createdUser.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
 
-    res.json({ token, user: { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role } });
+    res.json({ token, user: { userID: createdUser.userID, username: createdUser.username, email: createdUser.email, role: createdUser.role } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.get('/api/auth/me', authenticateToken, (req, res) => {
-  const user = db.getUsers().find(u => u.id === req.user.id);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-  res.json({ id: user.id, name: user.name, email: user.email, role: user.role });
+app.get('/api/auth/me', authenticateToken, async (req, res) => {
+  try {
+    const users = await db.getUsers();
+    const user = users.find(u => u.userID === req.user.userID);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json({ userID: user.userID, username: user.username, email: user.email, role: user.role });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post('/api/auth/logout', authenticateToken, (req, res) => {
@@ -226,13 +223,17 @@ app.post('/api/auth/logout', authenticateToken, (req, res) => {
 // NOTE: forgot-password endpoint implemented later with token generation
 
 // Admin: create invitation
-app.post('/api/auth/invite', authenticateToken, requireAdmin, (req, res) => {
+app.post('/api/auth/invite', authenticateToken, requireAdmin, async (req, res) => {
   const { email, name } = req.body;
   if (!email || !name) return res.status(400).json({ error: 'email and name required' });
-  const code = `invite_${Date.now()}_${Math.random().toString(36).substr(2,9)}`;
-  const invite = { code, email, name, createdAt: Date.now(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, status: 'pending' };
-  db.addInvitation(invite);
-  res.json({ code });
+  try {
+    const code = `invite_${Date.now()}_${Math.random().toString(36).substr(2,9)}`;
+    const invite = { code, email, status: 'pending', createdBy: req.user.username };
+    await db.addInvitation(invite);
+    res.json({ code });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Admin: set mail configuration at runtime (in-memory). Use mode 'smtp' or 'gmail', or 'clear' to remove.
@@ -276,7 +277,7 @@ app.post('/api/auth/forgot-password', rateLimiter({ windowMs: 60 * 60 * 1000, ma
   }
 
   try {
-    const user = db.findUserByEmail(normalizedEmail);
+    const user = await db.findUserByEmail(normalizedEmail);
 
     // User requested a reset. If the email is not registered, return an explicit error
     // so the UI can provide direct feedback (per product decision).
@@ -287,10 +288,10 @@ app.post('/api/auth/forgot-password', rateLimiter({ windowMs: 60 * 60 * 1000, ma
 
     // Generate a one-time token and persist it
     const token = crypto.randomBytes(24).toString('hex');
-    const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
     // Persist token for later validation
-    db.addPasswordReset({ token, email: user.email, expiresAt });
+    await db.addPasswordReset({ token, email: user.email, expiresAt });
 
     // Attempt to send email; build dynamic reset link and allow template overrides via env
     try {
@@ -298,7 +299,7 @@ app.post('/api/auth/forgot-password', rateLimiter({ windowMs: 60 * 60 * 1000, ma
 
       const emailOpts = {
         to: user.email,
-        name: user.name,
+        name: user.fullName,
         resetLink,
         templateVars: {
           appName: process.env.APP_NAME || 'HJM Dental Laboratory'
