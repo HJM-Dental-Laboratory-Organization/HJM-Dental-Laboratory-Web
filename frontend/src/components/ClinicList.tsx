@@ -16,7 +16,7 @@ import {
   InputAdornment,
 } from '@mui/material';
 import { Search as SearchIcon, Add as AddIcon, Edit as EditIcon } from '@mui/icons-material';
-import { getClinics } from '../services/api';
+import { clinicService } from '../services';
 import { Clinic } from '../types/api';
 import { ClinicForm } from './ClinicForm';
 
@@ -33,7 +33,7 @@ export function ClinicList() {
 
   const loadClinics = async () => {
     try {
-      const response = await getClinics();
+      const response = await clinicService.getAll();
       setClinics(response.value);
       setLoading(false);
     } catch (error) {

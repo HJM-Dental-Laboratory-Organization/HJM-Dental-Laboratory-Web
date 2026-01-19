@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Box } from "@mui/material";
-import { getJobOrders } from "../services/api";
+import { jobOrderService } from "../services";
 import { useTheme } from "../context/ThemeContext";
 
 interface PickupRecord {
@@ -24,7 +24,7 @@ const PickupMonitoring: React.FC = () => {
   useEffect(() => {
     async function fetchPickupRecords() {
       try {
-        const jobOrdersRes = await getJobOrders();
+        const jobOrdersRes = await jobOrderService.getAll();
         const jobOrders = jobOrdersRes.value || [];
         const mappedPickup: PickupRecord[] = jobOrders.slice(0, 20).map((j: any) => ({
           id: j.jobOrderID,

@@ -18,7 +18,7 @@ import {
   Assignment as JobOrderIcon,
   Error as ErrorIcon 
 } from '@mui/icons-material';
-import { getDashboardStats, getRecentJobOrders, getUsers } from '../services/api';
+import { statsService, jobOrderService } from '../services';
 import type { DashboardStats, JobOrder } from '../types/api';
 
 export function Dashboard() {
@@ -34,9 +34,9 @@ export function Dashboard() {
         setLoading(true);
         setError(null);
         const [statsData, ordersData, usersRes] = await Promise.all([
-          getDashboardStats(),
-          getRecentJobOrders(5),
-          getUsers()
+          statsService.getDashboardStats(),
+          jobOrderService.getRecent(5),
+          statsService.getUsers()
         ]);
         setStats(statsData);
         setRecentOrders(ordersData);

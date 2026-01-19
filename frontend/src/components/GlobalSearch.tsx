@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { globalSearch } from "../services/api";
+import { searchService } from "../services";
 import { JobOrder, Clinic, Client } from "../types/api";
 
 interface SearchResult {
@@ -52,7 +52,7 @@ export default function GlobalSearch({
   const performSearch = async (searchQuery: string) => {
     setIsLoading(true);
     try {
-      const data = await globalSearch(searchQuery.toLowerCase());
+      const data = await searchService.search(searchQuery.toLowerCase());
 
       const formattedResults: SearchResult[] = [];
 

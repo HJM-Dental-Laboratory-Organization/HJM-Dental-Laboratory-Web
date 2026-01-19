@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Box } from "@mui/material";
-import { getClinics, getJobOrders } from "../services/api";
+import { clinicService, jobOrderService } from "../services";
 import { useTheme } from "../context/ThemeContext";
 
 interface Transaction {
@@ -33,7 +33,7 @@ const StatementOfAccount: React.FC = () => {
   useEffect(() => {
     async function fetchAccounts() {
       try {
-        const clinicsRes = await getClinics();
+        const clinicsRes = await clinicService.getAll();
         const clinics = clinicsRes.value || [];
         const mappedAccounts = clinics.map((c: any, idx: number) => ({
           clinicID: c.clinicID,
@@ -57,7 +57,7 @@ const StatementOfAccount: React.FC = () => {
     async function fetchTransactions() {
       if (!selectedClinic) return;
       try {
-        const jobOrdersRes = await getJobOrders();
+        const jobOrdersRes = await jobOrderService.getAll();
         const jobOrders = jobOrdersRes.value || [];
         const mappedTransactions: Transaction[] = jobOrders
           .filter((j: any) => j.clinicID === selectedClinic.clinicID)

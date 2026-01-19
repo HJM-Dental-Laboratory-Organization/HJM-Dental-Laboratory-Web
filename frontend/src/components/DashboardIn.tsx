@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Box, Tooltip, Snackbar, Alert } from "@mui/material";
 import { useTheme } from "../context/ThemeContext";
-import * as api from "../services/api";
+import { clientService } from "../services";
 import { Client } from "../types/api";
 
 interface JobOrder {
@@ -60,7 +60,7 @@ const DashboardIn: React.FC = () => {
   useEffect(() => {
     const fetchClients = async () => {
       try {
-        const response = await api.getClients();
+        const response = await clientService.getAll();
         setClients(response.value || []);
         if (response.value && response.value.length > 0) {
           setSelectedDentistId(response.value[0].clientID);

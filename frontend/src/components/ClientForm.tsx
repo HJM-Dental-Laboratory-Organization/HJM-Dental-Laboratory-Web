@@ -5,7 +5,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import { createClient } from '../services/api';
+import { clientService } from '../services';
 
 interface Props {
   open: boolean;
@@ -26,7 +26,7 @@ export function ClientForm({ open, onClose, onSubmit }: Props) {
     try {
       setSubmitting(true);
       setError(null);
-  await createClient({ clientName: clientName.trim(), contactInfo: contactInfo.trim() || undefined });
+      await clientService.create({ clientName: clientName.trim(), contactInfo: contactInfo.trim() || undefined });
       setClientName('');
       setContactInfo('');
       onSubmit();

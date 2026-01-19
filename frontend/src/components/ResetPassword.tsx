@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { Box } from '@mui/material';
-import { resetPassword as resetPasswordApi } from '../services/api';
+import { authService, api } from '../services';
 import { useTheme } from '../context/ThemeContext';
 import { useEffect } from 'react';
-import api from '../services/api';
 
 const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -40,7 +39,7 @@ const ResetPassword: React.FC = () => {
     if (password.length < 8) return setError('Password must be at least 8 characters');
     setIsLoading(true);
     try {
-      await resetPasswordApi(token, password);
+      await authService.resetPassword(token, password);
       setSuccess(true);
       setTimeout(() => navigate('/login'), 1500);
     } catch (err: any) {

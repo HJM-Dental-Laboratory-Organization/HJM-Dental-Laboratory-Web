@@ -11,7 +11,7 @@ import {
   InputLabel,
   Select,
 } from '@mui/material';
-import { createClinic, updateClinic } from '../services/api';
+import { clinicService } from '../services';
 import type { Clinic } from '../types/api';
 
 interface Props {
@@ -46,9 +46,9 @@ export function ClinicForm({ open, onClose, onSubmit, clinic }: Props) {
       };
 
       if (clinic) {
-        await updateClinic(clinic.clinicID, clinicData);
+        await clinicService.update(clinic.clinicID, clinicData);
       } else {
-        await createClinic(clinicData);
+        await clinicService.create(clinicData);
       }
 
       setName('');

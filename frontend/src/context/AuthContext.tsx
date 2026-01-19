@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { login as loginApi, register as registerApi, getCurrentUser as getCurrentUserApi, logout as logoutApi } from '../services/api';
+import { authService } from '../services';
 
 interface User {
   id: string;
@@ -28,7 +28,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await loginApi(email, password);
+      const response = await authService.login(email, password);
       const { token, user } = response.data;
       if (!token || !user) {
         console.error('Invalid response structure:', response.data);
@@ -61,14 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (name: string, email: string, password: string, inviteCode: string) => {
     setIsLoading(true);
     try {
-      const response = await registerApi(name, email, password, inviteCode);
-      // Do not auto-login after registration. Require explicit login flow.
-      // The API may return a token, but we ignore it here so users are redirected
-      // to the login screen and must sign in manually.
-      // const { token, user } = response.data;
-      // localStorage.setItem('hjm_auth_token', token);
-      // localStorage.setItem('hjm_user', JSON.stringify(user));
-      // setUser(user);
+      const response = await authService.register(name, email, password, inviteCode);
       return { success: true };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Registration failed';
@@ -85,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const localPart = email.split('@')[0] || email;
       const name = localPart;
       // Register but do not auto-login. Redirect to login screen instead.
-      await registerApi(name, email, password, inviteCode);
+      await authService.register(name, email, password, inviteCode);
       return { success: true };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Failed to accept invite';
@@ -97,7 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      await logoutApi();
+      await authService.logout();
     } catch (e) {
       // ignore
     } finally {
@@ -109,8 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPassword = async (email: string) => {
     try {
-      const api = await import('../services/api');
-      const response = await api.forgotPassword(email);
+      const response = await authService.forgotPassword(email);
       return { success: true, data: response.data };
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || 'Failed to process request';
@@ -125,7 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedUser = localStorage.getItem('hjm_user');
       if (token && storedUser) {
         try {
-          const response = await getCurrentUserApi();
+          const response = await authService.getCurrentUser();
           setUser(response.data);
         } catch (e) {
           localStorage.removeItem('hjm_auth_token');
