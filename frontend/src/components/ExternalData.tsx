@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { Box, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button as MuiButton } from "@mui/material";
+import React, { useState, useEffect, useMemo } from "react";
+import { Box, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button as MuiButton, TextField } from "@mui/material";
 import { clinicService } from '../services';
 import { useTheme } from '../context/ThemeContext';
 import type { Clinic } from '../types/api';
+
+type SortField = 'clinicName' | 'dentistName' | 'phone' | 'email' | 'clinicAddress';
+type SortDirection = 'asc' | 'desc';
 
 const ExternalData: React.FC = () => {
   const { darkMode } = useTheme();
@@ -15,6 +18,11 @@ const ExternalData: React.FC = () => {
   const [formData, setFormData] = useState<Partial<Clinic>>({});
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortField, setSortField] = useState<SortField>('clinicName');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [viewMode, setViewMode] = useState<'table' | 'list'>('table');
+  const itemsPerPage = 25;
 
   const bgColor = darkMode ? "#0f1115" : "#f6f7fb";
   const panelColor = darkMode ? "#171a21" : "#ffffff";
@@ -34,6 +42,7 @@ const ExternalData: React.FC = () => {
     try {
       const response = await clinicService.getAll();
       setClinics(response.value || []);
+      setCurrentPage(1);
     } catch (err) {
       setSnackbar({ open: true, message: "Failed to load dentists", severity: "error" });
     } finally {
@@ -41,8 +50,9 @@ const ExternalData: React.FC = () => {
     }
   };
 
-  const filteredClinics = clinics
-    .filter((clinic) => {
+  // Filter and sort clinics
+  const processedClinics = useMemo(() => {
+    let filtered = clinics.filter((clinic) => {
       const searchLower = searchTerm.toLowerCase();
       return (
         (clinic.clinicName || "").toLowerCase().includes(searchLower) ||
@@ -51,8 +61,35 @@ const ExternalData: React.FC = () => {
         (clinic.email || "").toLowerCase().includes(searchLower) ||
         (clinic.clinicAddress || "").toLowerCase().includes(searchLower)
       );
-    })
-    .slice(0, 100);
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+      const aVal = (a[sortField] || "").toString().toLowerCase();
+      const bVal = (b[sortField] || "").toString().toLowerCase();
+      const comparison = aVal.localeCompare(bVal);
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+
+    return filtered;
+  }, [clinics, searchTerm, sortField, sortDirection]);
+
+  // Pagination
+  const totalPages = Math.ceil(processedClinics.length / itemsPerPage);
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const paginatedClinics = processedClinics.slice(startIdx, startIdx + itemsPerPage);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+    setCurrentPage(1);
+  };
+
+  const filteredClinics = paginatedClinics;
 
   const handleAddNew = () => {
     setFormData({
@@ -152,554 +189,443 @@ const ExternalData: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor, padding: "24px", minHeight: "100vh", width: "100%" }}>
-      <h1 style={{ margin: "0 0 24px 0", fontSize: "24px", fontWeight: 600 }}>Dentists</h1>
-
-      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "24px", minHeight: "calc(100vh - 120px)" }}>
-        {/* Left Panel - Clinic List */}
-        <Box
-          sx={{
-            bgcolor: panelColor,
-            border: `1px solid ${borderColor}`,
-            borderRadius: "12px",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            height: "100%",
-          }}
-        >
-          {/* Search Bar */}
-          <div style={{ padding: "16px", borderBottom: `1px solid ${borderColor}` }}>
-            <input
-              type="text"
-              placeholder="Search dentists..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "8px 12px",
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: "6px",
-                color: textColor,
-                fontFamily: "inherit",
-                fontSize: "13px",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          {/* Add New Button */}
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+        <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600 }}>Dentists</h1>
+        <Box sx={{ display: "flex", gap: 1 }}>
           <button
-            onClick={handleAddNew}
-            disabled={isAddingNew || isEditing}
+            onClick={() => setViewMode('table')}
             style={{
-              margin: "12px",
-              padding: "10px 16px",
-              backgroundColor: accentColor,
-              color: "#ffffff",
-              border: "none",
+              padding: "8px 12px",
+              backgroundColor: viewMode === 'table' ? accentColor : panel2Color,
+              color: viewMode === 'table' ? "#ffffff" : textColor,
+              border: `1px solid ${borderColor}`,
               borderRadius: "6px",
-              cursor: isAddingNew || isEditing ? "default" : "pointer",
+              cursor: "pointer",
               fontSize: "13px",
               fontWeight: 500,
-              opacity: isAddingNew || isEditing ? 0.6 : 1,
             }}
           >
-            + Add New Dentist
+            📊 Table
           </button>
-
-          {/* Clinic List */}
-          <div
+          <button
+            onClick={() => setViewMode('list')}
             style={{
-              flex: 1,
-              overflowY: "auto",
               padding: "8px 12px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px",
+              backgroundColor: viewMode === 'list' ? accentColor : panel2Color,
+              color: viewMode === 'list' ? "#ffffff" : textColor,
+              border: `1px solid ${borderColor}`,
+              borderRadius: "6px",
+              cursor: "pointer",
+              fontSize: "13px",
+              fontWeight: 500,
             }}
           >
-            {loading ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "100%",
-                  color: mutedColor,
-                }}
-              >
-                Loading...
-              </div>
-            ) : filteredClinics.length === 0 ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "100%",
-                  color: mutedColor,
-                  textAlign: "center",
-                  padding: "16px",
-                }}
-              >
-                {searchTerm ? "No dentists found" : "No dentists added yet"}
-              </div>
-            ) : (
-              filteredClinics.map((clinic) => (
-                <div
-                  key={clinic.clinicID}
-                  onClick={() => {
-                    setSelectedClinic(clinic);
-                    setIsAddingNew(false);
-                    setIsEditing(false);
-                    setFormData({});
-                  }}
-                  style={{
-                    padding: "12px",
-                    backgroundColor: selectedClinic?.clinicID === clinic.clinicID ? hoverColor : "transparent",
-                    border: `1px solid ${selectedClinic?.clinicID === clinic.clinicID ? accentColor : borderColor}`,
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    transition: "all 0.2s",
-                    display: "flex",
-                    gap: "12px",
-                    alignItems: "flex-start",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (selectedClinic?.clinicID !== clinic.clinicID) {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = hoverColor;
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (selectedClinic?.clinicID !== clinic.clinicID) {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = "transparent";
-                    }
-                  }}
-                >
-                  {/* Avatar */}
-                  <div
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      borderRadius: "50%",
-                      backgroundColor: getAvatarColor(clinic.clinicID),
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#ffffff",
-                      fontWeight: 600,
-                      fontSize: "13px",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {getInitials(clinic.clinicName || "")}
-                  </div>
-
-                  {/* Info */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: "13px",
-                        color: textColor,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {clinic.clinicName}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "12px",
-                        color: mutedColor,
-                        marginTop: "2px",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {clinic.dentistName || "No dentist name"}
-                    </div>
-                    {clinic.phone && (
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          color: mutedColor,
-                          marginTop: "2px",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {clinic.phone}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+            📋 List
+          </button>
         </Box>
+      </Box>
 
-        {/* Right Panel - Detail View / Form */}
-        <Box
-          sx={{
-            bgcolor: panelColor,
+      {/* Toolbar */}
+      <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap", alignItems: "center" }}>
+        <input
+          type="text"
+          placeholder="Search by name, phone, email..."
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1);
+          }}
+          style={{
+            flex: "1 1 300px",
+            padding: "10px 14px",
+            backgroundColor: panel2Color,
             border: `1px solid ${borderColor}`,
-            borderRadius: "12px",
-            padding: "24px",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "auto",
-            height: "100%",
+            borderRadius: "8px",
+            color: textColor,
+            fontFamily: "inherit",
+            fontSize: "13px",
+            minWidth: "200px",
+          }}
+        />
+        <button
+          onClick={handleAddNew}
+          disabled={isAddingNew || isEditing}
+          style={{
+            padding: "10px 16px",
+            backgroundColor: accentColor,
+            color: "#ffffff",
+            border: "none",
+            borderRadius: "8px",
+            cursor: isAddingNew || isEditing ? "not-allowed" : "pointer",
+            fontSize: "13px",
+            fontWeight: 600,
+            opacity: isAddingNew || isEditing ? 0.6 : 1,
           }}
         >
-          {/* Empty State */}
-          {!selectedClinic && !isAddingNew && !isEditing && (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                height: "100%",
-                textAlign: "center",
-              }}
-            >
-              <div style={{ fontSize: "48px", marginBottom: "16px" }}>👥</div>
-              <h2 style={{ margin: "0 0 8px 0", fontSize: "18px", fontWeight: 600 }}>Select a dentist to view details</h2>
-              <p style={{ margin: "0 0 24px 0", color: mutedColor, fontSize: "14px" }}>
-                Select a dentist from the list to view or edit details
-              </p>
-              <p style={{ margin: "0", color: mutedColor, fontSize: "14px" }}>
-                Or click <strong>+ Add New Dentist</strong> to create a new entry
-              </p>
+          + Add Dentist
+        </button>
+      </Box>
+
+      {/* Results Info */}
+      <Box sx={{ mb: 2, fontSize: "13px", color: mutedColor }}>
+        Showing {loading ? "0" : startIdx + 1} to {Math.min(startIdx + itemsPerPage, processedClinics.length)} of {processedClinics.length} dentists
+      </Box>
+
+      {/* Table View */}
+      {viewMode === 'table' && (
+        <Box sx={{ bgcolor: panelColor, border: `1px solid ${borderColor}`, borderRadius: "12px", overflow: "hidden", mb: 3 }}>
+          {loading ? (
+            <Box sx={{ p: 4, textAlign: "center", color: mutedColor }}>Loading dentists...</Box>
+          ) : filteredClinics.length === 0 ? (
+            <Box sx={{ p: 4, textAlign: "center", color: mutedColor }}>
+              {searchTerm ? "No dentists match your search" : "No dentists added yet"}
+            </Box>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom: `1px solid ${borderColor}`, backgroundColor: panel2Color }}>
+                    <th style={{ padding: "12px 16px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: mutedColor, cursor: "pointer" }} onClick={() => handleSort('clinicName')}>
+                      Clinic {sortField === 'clinicName' && (sortDirection === 'asc' ? '↑' : '↓')}
+                    </th>
+                    <th style={{ padding: "12px 16px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: mutedColor, cursor: "pointer" }} onClick={() => handleSort('dentistName')}>
+                      Dentist {sortField === 'dentistName' && (sortDirection === 'asc' ? '↑' : '↓')}
+                    </th>
+                    <th style={{ padding: "12px 16px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: mutedColor, cursor: "pointer" }} onClick={() => handleSort('phone')}>
+                      Phone {sortField === 'phone' && (sortDirection === 'asc' ? '↑' : '↓')}
+                    </th>
+                    <th style={{ padding: "12px 16px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: mutedColor, cursor: "pointer" }} onClick={() => handleSort('email')}>
+                      Email {sortField === 'email' && (sortDirection === 'asc' ? '↑' : '↓')}
+                    </th>
+                    <th style={{ padding: "12px 16px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: mutedColor }}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredClinics.map((clinic) => (
+                    <tr key={clinic.clinicID} style={{ borderBottom: `1px solid ${borderColor}`, ":hover": { backgroundColor: hoverColor } }}
+                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = hoverColor)}
+                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                    >
+                      <td style={{ padding: "12px 16px", fontSize: "13px" }}>
+                        <div style={{ fontWeight: 600 }}>{clinic.clinicName}</div>
+                        <div style={{ fontSize: "12px", color: mutedColor }}>{clinic.clinicAddress}</div>
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px" }}>{clinic.dentistName || "-"}</td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px" }}>{clinic.phone || "-"}</td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px" }}>
+                        <a href={`mailto:${clinic.email}`} style={{ color: accentColor, textDecoration: "none" }}>
+                          {clinic.email || "-"}
+                        </a>
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px" }}>
+                        <button
+                          onClick={() => {
+                            setSelectedClinic(clinic);
+                            setIsAddingNew(false);
+                            setIsEditing(false);
+                          }}
+                          style={{
+                            padding: "4px 8px",
+                            backgroundColor: accentColor,
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: "4px",
+                            cursor: "pointer",
+                            fontSize: "12px",
+                            fontWeight: 500,
+                          }}
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
+        </Box>
+      )}
 
-          {/* Detail View */}
-          {selectedClinic && !isEditing && (
-            <div>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "16px", marginBottom: "24px" }}>
-                <div
-                  style={{
-                    width: "64px",
-                    height: "64px",
+      {/* List View */}
+      {viewMode === 'list' && (
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 2, mb: 3 }}>
+          {loading ? (
+            <Box sx={{ p: 4, textAlign: "center", color: mutedColor, gridColumn: "1/-1" }}>Loading dentists...</Box>
+          ) : filteredClinics.length === 0 ? (
+            <Box sx={{ p: 4, textAlign: "center", color: mutedColor, gridColumn: "1/-1" }}>
+              {searchTerm ? "No dentists match your search" : "No dentists added yet"}
+            </Box>
+          ) : (
+            filteredClinics.map((clinic) => (
+              <Box
+                key={clinic.clinicID}
+                onClick={() => {
+                  setSelectedClinic(clinic);
+                  setIsAddingNew(false);
+                  setIsEditing(false);
+                }}
+                sx={{
+                  bgcolor: selectedClinic?.clinicID === clinic.clinicID ? hoverColor : panelColor,
+                  border: `1px solid ${selectedClinic?.clinicID === clinic.clinicID ? accentColor : borderColor}`,
+                  borderRadius: "12px",
+                  padding: "16px",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                  "&:hover": { borderColor: accentColor, boxShadow: `0 4px 12px rgba(47, 125, 255, 0.1)` }
+                }}
+              >
+                <div style={{ display: "flex", gap: "12px", marginBottom: "12px" }}>
+                  <div style={{
+                    width: "48px",
+                    height: "48px",
                     borderRadius: "50%",
-                    backgroundColor: getAvatarColor(selectedClinic.clinicID),
+                    backgroundColor: getAvatarColor(clinic.clinicID),
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     color: "#ffffff",
-                    fontWeight: 600,
-                    fontSize: "20px",
+                    fontWeight: 700,
+                    fontSize: "16px",
                     flexShrink: 0,
-                  }}
-                >
-                  {getInitials(selectedClinic.clinicName || "")}
+                  }}>
+                    {getInitials(clinic.clinicName || "")}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: "14px", marginBottom: "4px" }}>{clinic.clinicName}</div>
+                    <div style={{ fontSize: "12px", color: mutedColor }}>{clinic.dentistName || "No dentist name"}</div>
+                  </div>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <h2 style={{ margin: "0 0 4px 0", fontSize: "20px", fontWeight: 600 }}>
-                    {selectedClinic.clinicName}
-                  </h2>
-                  <p style={{ margin: "0", color: mutedColor, fontSize: "14px" }}>
-                    {selectedClinic.dentistName || "No dentist name"}
-                  </p>
-                  {selectedClinic.status && (
-                    <span
-                      style={{
-                        display: "inline-block",
-                        marginTop: "8px",
-                        padding: "2px 8px",
-                        backgroundColor: selectedClinic.status === "active" ? "#d4f4dd" : "#ffe0e0",
-                        color: selectedClinic.status === "active" ? "#10b981" : "#ef4444",
-                        borderRadius: "4px",
-                        fontSize: "12px",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {selectedClinic.status === "active" ? "✓ Active" : "Inactive"}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Contact Information */}
-              <div style={{ marginBottom: "24px" }}>
-                <h3 style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: 600, color: mutedColor }}>
-                  CONTACT INFORMATION
-                </h3>
-                <div style={{ display: "grid", gap: "12px" }}>
-                  {selectedClinic.phone && (
-                    <div style={{ display: "grid", gridTemplateColumns: "120px 1fr" }}>
-                      <span style={{ color: mutedColor, fontSize: "13px" }}>📞 Phone:</span>
-                      <span style={{ fontSize: "13px" }}>{selectedClinic.phone}</span>
-                    </div>
-                  )}
-                  {selectedClinic.email && (
-                    <div style={{ display: "grid", gridTemplateColumns: "120px 1fr" }}>
-                      <span style={{ color: mutedColor, fontSize: "13px" }}>✉️ Email:</span>
-                      <span style={{ fontSize: "13px" }}>{selectedClinic.email}</span>
-                    </div>
-                  )}
-                  {selectedClinic.clinicAddress && (
-                    <div style={{ display: "grid", gridTemplateColumns: "120px 1fr" }}>
-                      <span style={{ color: mutedColor, fontSize: "13px" }}>📍 Address:</span>
-                      <span style={{ fontSize: "13px" }}>{selectedClinic.clinicAddress}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: "flex", gap: "8px", marginTop: "24px" }}>
-                <button
-                  onClick={handleEditClinic}
-                  style={{
-                    flex: 1,
-                    padding: "10px 16px",
-                    backgroundColor: accentColor,
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={handleDeleteClick}
-                  style={{
-                    flex: 1,
-                    padding: "10px 16px",
-                    backgroundColor: "#ff4d4f",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                  }}
-                >
-                  Delete
-                </button>
-                <button
-                  onClick={() => setSelectedClinic(null)}
-                  style={{
-                    flex: 1,
-                    padding: "10px 16px",
-                    backgroundColor: panel2Color,
-                    color: textColor,
-                    border: `1px solid ${borderColor}`,
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                  }}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Add/Edit Form */}
-          {(isAddingNew || isEditing) && (
-            <div>
-              <h2 style={{ margin: "0 0 24px 0", fontSize: "18px", fontWeight: 600 }}>
-                {isAddingNew ? "Add New Dentist" : "Edit Dentist"}
-              </h2>
-
-              <div style={{ display: "grid", gap: "16px" }}>
-                {/* Clinic Name */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Clinic Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.clinicName || ""}
-                    onChange={(e) => setFormData({ ...formData, clinicName: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                    }}
-                    placeholder="Enter clinic name"
-                  />
-                </div>
-
-                {/* Dentist Name */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Dentist Name
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.dentistName || ""}
-                    onChange={(e) => setFormData({ ...formData, dentistName: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                    }}
-                    placeholder="e.g., Dr. John Doe"
-                  />
-                </div>
-
-                {/* Phone */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Phone
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.phone || ""}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                    }}
-                    placeholder="e.g., 0917-123-4567"
-                  />
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email || ""}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                    }}
-                    placeholder="e.g., john@dental.com"
-                  />
-                </div>
-
-                {/* Address */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Address
-                  </label>
-                  <textarea
-                    value={formData.clinicAddress || ""}
-                    onChange={(e) => setFormData({ ...formData, clinicAddress: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                      resize: "vertical",
-                      minHeight: "80px",
-                    }}
-                    placeholder="Enter clinic address"
-                  />
-                </div>
-
-                {/* Status */}
-                <div>
-                  <label style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 500 }}>
-                    Status
-                  </label>
-                  <select
-                    value={formData.status || "active"}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      backgroundColor: panel2Color,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: "6px",
-                      color: textColor,
-                      fontFamily: "inherit",
-                      fontSize: "13px",
-                    }}
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Form Buttons */}
-              <div style={{ display: "flex", gap: "8px", marginTop: "24px" }}>
-                <button
-                  onClick={handleSave}
-                  style={{
-                    flex: 1,
-                    padding: "10px 16px",
-                    backgroundColor: accentColor,
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                  }}
-                >
-                  Save
-                </button>
-                <button
-                  onClick={handleCancel}
-                  style={{
-                    flex: 1,
-                    padding: "10px 16px",
-                    backgroundColor: panel2Color,
-                    color: textColor,
-                    border: `1px solid ${borderColor}`,
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
+                {clinic.phone && <div style={{ fontSize: "12px", color: mutedColor, marginBottom: "4px" }}>📞 {clinic.phone}</div>}
+                {clinic.email && <div style={{ fontSize: "12px", color: accentColor, marginBottom: "4px" }}>✉️ {clinic.email}</div>}
+                {clinic.clinicAddress && <div style={{ fontSize: "12px", color: mutedColor }}>📍 {clinic.clinicAddress}</div>}
+              </Box>
+            ))
           )}
         </Box>
-      </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && processedClinics.length > itemsPerPage && (
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1, mt: 3 }}>
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            style={{
+              padding: "8px 12px",
+              backgroundColor: currentPage === 1 ? panel2Color : accentColor,
+              color: currentPage === 1 ? mutedColor : "#ffffff",
+              border: "none",
+              borderRadius: "6px",
+              cursor: currentPage === 1 ? "not-allowed" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              opacity: currentPage === 1 ? 0.5 : 1,
+            }}
+          >
+            ← Previous
+          </button>
+          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+            let pageNum: number;
+            if (totalPages <= 5) {
+              pageNum = i + 1;
+            } else if (currentPage <= 3) {
+              pageNum = i + 1;
+            } else if (currentPage >= totalPages - 2) {
+              pageNum = totalPages - 4 + i;
+            } else {
+              pageNum = currentPage - 2 + i;
+            }
+            return (
+              <button
+                key={pageNum}
+                onClick={() => setCurrentPage(pageNum)}
+                style={{
+                  padding: "8px 12px",
+                  backgroundColor: currentPage === pageNum ? accentColor : panel2Color,
+                  color: currentPage === pageNum ? "#ffffff" : textColor,
+                  border: `1px solid ${borderColor}`,
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                }}
+              >
+                {pageNum}
+              </button>
+            );
+          })}
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            style={{
+              padding: "8px 12px",
+              backgroundColor: currentPage === totalPages ? panel2Color : accentColor,
+              color: currentPage === totalPages ? mutedColor : "#ffffff",
+              border: "none",
+              borderRadius: "6px",
+              cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              opacity: currentPage === totalPages ? 0.5 : 1,
+            }}
+          >
+            Next →
+          </button>
+        </Box>
+      )}
+
+      {/* Detail Modal */}
+      {selectedClinic && !isAddingNew && !isEditing && (
+        <Dialog
+          open={Boolean(selectedClinic)}
+          onClose={() => setSelectedClinic(null)}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <div style={{
+                width: "48px",
+                height: "48px",
+                borderRadius: "50%",
+                backgroundColor: getAvatarColor(selectedClinic.clinicID),
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#ffffff",
+                fontWeight: 600,
+                fontSize: "16px",
+              }}>
+                {getInitials(selectedClinic.clinicName || "")}
+              </div>
+              <Box>
+                <Box sx={{ fontWeight: 600, fontSize: "16px" }}>{selectedClinic.clinicName}</Box>
+                <Box sx={{ fontSize: "12px", color: mutedColor }}>{selectedClinic.dentistName || "No dentist"}</Box>
+              </Box>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box sx={{ pt: 2, display: "grid", gap: 2 }}>
+              {selectedClinic.phone && (
+                <Box>
+                  <Box sx={{ fontSize: "12px", color: mutedColor, mb: 0.5 }}>📞 Phone</Box>
+                  <Box>{selectedClinic.phone}</Box>
+                </Box>
+              )}
+              {selectedClinic.email && (
+                <Box>
+                  <Box sx={{ fontSize: "12px", color: mutedColor, mb: 0.5 }}>✉️ Email</Box>
+                  <Box>{selectedClinic.email}</Box>
+                </Box>
+              )}
+              {selectedClinic.clinicAddress && (
+                <Box>
+                  <Box sx={{ fontSize: "12px", color: mutedColor, mb: 0.5 }}>📍 Address</Box>
+                  <Box>{selectedClinic.clinicAddress}</Box>
+                </Box>
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <button
+              onClick={handleEditClinic}
+              style={{
+                padding: "8px 16px",
+                backgroundColor: accentColor,
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+              }}
+            >
+              Edit
+            </button>
+            <button
+              onClick={handleDeleteClick}
+              style={{
+                padding: "8px 16px",
+                backgroundColor: "#ff4d4f",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "13px",
+                fontWeight: 600,
+              }}
+            >
+              Delete
+            </button>
+            <MuiButton onClick={() => setSelectedClinic(null)}>Close</MuiButton>
+          </DialogActions>
+        </Dialog>
+      )}
+
+      {/* Edit Form Modal */}
+      {(isAddingNew || isEditing) && (
+        <Dialog
+          open={isAddingNew || isEditing}
+          onClose={handleCancel}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>
+            {isAddingNew ? "Add New Dentist" : "Edit Dentist"}
+          </DialogTitle>
+          <DialogContent>
+            <Box sx={{ display: "grid", gap: 2, pt: 2 }}>
+              <TextField
+                fullWidth
+                label="Clinic Name *"
+                value={formData.clinicName || ""}
+                onChange={(e) => setFormData({ ...formData, clinicName: e.target.value })}
+                placeholder="Enter clinic name"
+              />
+              <TextField
+                fullWidth
+                label="Dentist Name"
+                value={formData.dentistName || ""}
+                onChange={(e) => setFormData({ ...formData, dentistName: e.target.value })}
+                placeholder="e.g., Dr. John Doe"
+              />
+              <TextField
+                fullWidth
+                label="Phone"
+                value={formData.phone || ""}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="e.g., 0917-123-4567"
+              />
+              <TextField
+                fullWidth
+                label="Email"
+                type="email"
+                value={formData.email || ""}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="e.g., john@dental.com"
+              />
+              <TextField
+                fullWidth
+                label="Address"
+                multiline
+                rows={3}
+                value={formData.clinicAddress || ""}
+                onChange={(e) => setFormData({ ...formData, clinicAddress: e.target.value })}
+                placeholder="Enter clinic address"
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <MuiButton onClick={handleCancel}>Cancel</MuiButton>
+            <MuiButton onClick={handleSave} variant="contained" color="primary">
+              Save
+            </MuiButton>
+          </DialogActions>
+        </Dialog>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
