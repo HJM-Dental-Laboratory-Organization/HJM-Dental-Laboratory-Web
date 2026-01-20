@@ -3,30 +3,30 @@ const path = require('path');
 
 console.log('🚀 Starting HJM Dental Laboratory development environment...\n');
 
-// Start backend
-console.log('📦 Starting backend server (port 3000)...');
-const backend = spawn('npm', ['start'], {
-  cwd: path.join(__dirname, 'backend'),
+// Start frontend first (so proxy auto-detection sees it)
+console.log('📦 Starting frontend dev server (port 5173)...');
+const frontend = spawn('npm', ['run', 'dev'], {
+  cwd: path.join(__dirname, 'frontend'),
   stdio: 'inherit',
   shell: true,
 });
 
-// Start frontend after a small delay
+// Start backend after frontend is ready
 setTimeout(() => {
-  console.log('\n📦 Starting frontend dev server (port 5173)...');
-  const frontend = spawn('npm', ['run', 'dev'], {
-    cwd: path.join(__dirname, 'frontend'),
+  console.log('\n📦 Starting backend server (port 3000)...');
+  const backend = spawn('npm', ['start'], {
+    cwd: path.join(__dirname, 'backend'),
     stdio: 'inherit',
     shell: true,
   });
 
-  // Handle frontend process exit
-  frontend.on('exit', (code) => {
-    console.log(`Frontend process exited with code ${code}`);
-    backend.kill();
+  // Handle backend process exit
+  backend.on('exit', (code) => {
+    console.log(`Backend process exited with code ${code}`);
+    frontend.kill();
     process.exit(code);
   });
-}, 1000);
+}, 2000);
 
 // Handle backend process exit
 backend.on('exit', (code) => {
