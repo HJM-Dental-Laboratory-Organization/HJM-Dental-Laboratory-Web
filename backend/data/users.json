@@ -1,18 +1,12 @@
 [
   {
-    "id": "user_admin",
-    "name": "Administrator",
+    "userID": "user_admin",
+    "username": "admin",
+    "fullName": "Administrator",
     "email": "admin@hjmclinic.com",
-    "password": "$2a$10$sETX0jyvcbAFblMAL7SuF.J0TE8/J6IoQmVAKbkqItRddzNmyPVMu",
+    "password_hash": "$2a$10$sETX0jyvcbAFblMAL7SuF.J0TE8/J6IoQmVAKbkqItRddzNmyPVMu",
     "role": "admin",
+    "status": "active",
     "createdAt": "2025-11-15T13:24:08.362Z"
-  },
-  {
-    "id": "user_1763214114773",
-    "name": "josh",
-    "email": "tstapxdl@gmail.com",
-    "password": "$2a$10$JF5owRbQMQZ/F9UFbqzDv.us.2k5Vf4/pqZDBLOFBtxQI97zFByrq",
-    "role": "user",
-    "createdAt": "2025-11-15T13:41:54.773Z"
   }
 ]
