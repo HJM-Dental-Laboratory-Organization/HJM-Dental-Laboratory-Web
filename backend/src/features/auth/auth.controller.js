@@ -1,5 +1,6 @@
 const AuthService = require('./auth.service');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
+const { NotFoundError } = require('../../shared/utils/errors');
 const logger = require('../../shared/utils/logger');
 
 /**
