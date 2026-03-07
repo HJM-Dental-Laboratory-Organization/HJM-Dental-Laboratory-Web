@@ -1,0 +1,76 @@
+const express = require('express');
+const InvitationController = require('./invitation.controller');
+const { validateBody } = require('../../shared/middleware/validator.middleware');
+const { authenticateToken, requireAdmin } = require('../../shared/middleware/auth.middleware');
+const {
+  createInvitationSchema
+} = require('./invitation.validator');
+
+const router = express.Router();
+const invitationController = new InvitationController();
+
+/**
+ * POST /api/invitations
+ * Create new invitation
+ * Admin only
+ * Validates: Requirements 11.1, 11.6, 11.7
+ */
+router.post(
+  '/',
+  authenticateToken,
+  requireAdmin,
+  validateBody(createInvitationSchema),
+  (req, res) => invitationController.createInvitation(req, res)
+);
+
+/**
+ * GET /api/invitations
+ * Get all invitations with optional status filter
+ * Admin only
+ * Validates: Requirements 11.1, 11.6, 11.7
+ */
+router.get(
+  '/',
+  authenticateToken,
+  requireAdmin,
+  (req, res) => invitationController.getInvitations(req, res)
+);
+
+/**
+ * GET /api/invitations/:id
+ * Get invitation by ID
+ * Admin only
+ * Validates: Requirements 11.1, 11.6, 11.7
+ */
+router.get(
+  '/:id',
+  authenticateToken,
+  requireAdmin,
+  (req, res) => invitationController.getInvitationById(req, res)
+);
+
+/**
+ * DELETE /api/invitations/:id
+ * Delete invitation
+ * Admin only
+ * Validates: Requirements 11.1, 11.6, 11.7
+ */
+router.delete(
+  '/:id',
+  authenticateToken,
+  requireAdmin,
+  (req, res) => invitationController.deleteInvitation(req, res)
+);
+
+/**
+ * POST /api/invitations/validate
+ * Validate invitation code
+ * Public endpoint for registration flow
+ */
+router.post(
+  '/validate',
+  validateBody(createInvitationSchema),
+  (req, res) => invitationController.validateInvitation(req, res)
+);
+
+module.exports = router;
