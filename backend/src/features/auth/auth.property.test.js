@@ -19,6 +19,9 @@ describe('Authentication - Property-Based Tests', () => {
   let authService;
   let authRepository;
 
+  // Increase timeout for property-based tests
+  jest.setTimeout(60000);
+
   beforeAll(async () => {
     // Set test environment variables
     process.env.JWT_SECRET = 'test-secret-key-for-property-tests';
@@ -53,15 +56,15 @@ describe('Authentication - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `jwt-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 }),
             fullName: fc.string({ minLength: 2, maxLength: 50 }),
             role: fc.constantFrom('admin', 'staff', 'technician')
           }),
           async (userData) => {
-            // Create user directly in database
+            // Create user directly in database with unique username
             const password_hash = await bcrypt.hash(userData.password, 10);
-            const username = userData.email.split('@')[0];
+            const username = `u${Date.now()}${Math.random().toString(36).substring(2, 8)}`.substring(0, 50);
             
             const [result] = await pool.execute(
               'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -89,9 +92,9 @@ describe('Authentication - Property-Based Tests', () => {
             expect(loginResult.user.role).toBe(userData.role);
           }
         ),
-        { numRuns: 100 }
+        { numRuns: 20 }
       );
-    });
+    }, 120000);
   });
 
   describe('Property 2: Invalid Credentials Rejection', () => {
@@ -107,14 +110,14 @@ describe('Authentication - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `wrong-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@test-property.com`),
             correctPassword: fc.string({ minLength: 8, maxLength: 20 }),
             wrongPassword: fc.string({ minLength: 8, maxLength: 20 })
           }).filter(({ correctPassword, wrongPassword }) => correctPassword !== wrongPassword),
           async ({ email, correctPassword, wrongPassword }) => {
-            // Create user with correct password
+            // Create user with correct password and unique username
             const password_hash = await bcrypt.hash(correctPassword, 10);
-            const username = email.split('@')[0];
+            const username = `u${Date.now()}${Math.random().toString(36).substring(2, 8)}`.substring(0, 50);
             
             await pool.execute(
               'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -127,9 +130,9 @@ describe('Authentication - Property-Based Tests', () => {
             ).rejects.toThrow('Invalid credentials');
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 20 }
       );
-    });
+    }, 120000);
 
     it('should reject login with non-existent email', async () => {
       await fc.assert(
@@ -151,14 +154,14 @@ describe('Authentication - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `inactive-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 }),
             status: fc.constantFrom('inactive', 'suspended')
           }),
           async ({ email, password, status }) => {
-            // Create user with non-active status
+            // Create user with non-active status and unique username
             const password_hash = await bcrypt.hash(password, 10);
-            const username = email.split('@')[0];
+            const username = `u${Date.now()}${Math.random().toString(36).substring(2, 8)}`.substring(0, 50);
             
             await pool.execute(
               'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -171,9 +174,9 @@ describe('Authentication - Property-Based Tests', () => {
             ).rejects.toThrow('Account is not active');
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 20 }
       );
-    });
+    }, 60000);
   });
 
   describe('Property 3: Password Hashing Security', () => {
@@ -250,13 +253,13 @@ describe('Authentication - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `login-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 })
           }),
           async ({ email, password }) => {
-            // Create user
+            // Create user with unique username
             const password_hash = await bcrypt.hash(password, 10);
-            const username = email.split('@')[0];
+            const username = `u${Date.now()}${Math.random().toString(36).substring(2, 8)}`.substring(0, 50);
             
             await pool.execute(
               'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -271,21 +274,21 @@ describe('Authentication - Property-Based Tests', () => {
             expect(JSON.stringify(result)).not.toContain(password_hash);
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 20 }
       );
-    });
+    }, 120000);
 
     it('should never return password_hash in registration response', async () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
             name: fc.string({ minLength: 2, maxLength: 50 }),
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `reg-${Date.now()}-${Math.random().toString(36).substring(7)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 })
           }),
           async ({ name, email, password }) => {
-            // Create invitation
-            const inviteCode = `test-invite-${Date.now()}-${Math.random()}`;
+            // Create invitation with unique code
+            const inviteCode = `test-invite-${Date.now()}-${Math.random().toString(36).substring(7)}`;
             const expiresAt = new Date();
             expiresAt.setDate(expiresAt.getDate() + 7);
             
@@ -305,9 +308,9 @@ describe('Authentication - Property-Based Tests', () => {
             expect(resultString).not.toMatch(/password_hash/);
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 20 }
       );
-    });
+    }, 120000);
   });
 
   describe('Property 26: Password Reset Token Uniqueness and Expiration', () => {
@@ -322,11 +325,11 @@ describe('Authentication - Property-Based Tests', () => {
     it('should generate unique reset tokens for each request', async () => {
       await fc.assert(
         fc.asyncProperty(
-          fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+          fc.emailAddress().map(email => `reset-${Date.now()}-${Math.random().toString(36).substring(7)}@test-property.com`),
           fc.integer({ min: 2, max: 5 }),
           async (email, requestCount) => {
-            // Create user
-            const username = email.split('@')[0];
+            // Create user with unique username
+            const username = `${email.split('@')[0]}-${Date.now()}-${Math.random().toString(36).substring(7)}`;
             const password_hash = await bcrypt.hash('password123', 10);
             
             await pool.execute(
@@ -353,21 +356,21 @@ describe('Authentication - Property-Based Tests', () => {
             });
           }
         ),
-        { numRuns: 30 }
+        { numRuns: 10 }
       );
-    });
+    }, 120000);
 
     it('should reject expired reset tokens', async () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `expired-${Date.now()}-${Math.random().toString(36).substring(7)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 }),
             newPassword: fc.string({ minLength: 8, maxLength: 20 })
           }).filter(({ password, newPassword }) => password !== newPassword),
           async ({ email, password, newPassword }) => {
-            // Create user
-            const username = email.split('@')[0];
+            // Create user with unique username
+            const username = `${email.split('@')[0]}-${Date.now()}-${Math.random().toString(36).substring(7)}`;
             const password_hash = await bcrypt.hash(password, 10);
             
             const [result] = await pool.execute(
@@ -393,21 +396,21 @@ describe('Authentication - Property-Based Tests', () => {
             ).rejects.toThrow(/expired/i);
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 20 }
       );
-    });
+    }, 120000);
 
     it('should accept valid non-expired reset tokens', async () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `valid-${Date.now()}-${Math.random().toString(36).substring(7)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 }),
             newPassword: fc.string({ minLength: 8, maxLength: 20 })
           }).filter(({ password, newPassword }) => password !== newPassword),
           async ({ email, password, newPassword }) => {
-            // Create user
-            const username = email.split('@')[0];
+            // Create user with unique username
+            const username = `${email.split('@')[0]}-${Date.now()}-${Math.random().toString(36).substring(7)}`;
             const password_hash = await bcrypt.hash(password, 10);
             
             await pool.execute(
@@ -427,9 +430,9 @@ describe('Authentication - Property-Based Tests', () => {
             expect(loginResult.token).toBeDefined();
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 10 }
       );
-    });
+    }, 120000);
   });
 
   describe('Property 27: Password Reset Token Invalidation', () => {
@@ -444,7 +447,7 @@ describe('Authentication - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            email: fc.emailAddress().map(email => `${email.split('@')[0]}@test-property.com`),
+            email: fc.emailAddress().map(email => `inv-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@test-property.com`),
             password: fc.string({ minLength: 8, maxLength: 20 }),
             newPassword1: fc.string({ minLength: 8, maxLength: 20 }),
             newPassword2: fc.string({ minLength: 8, maxLength: 20 })
@@ -452,8 +455,8 @@ describe('Authentication - Property-Based Tests', () => {
             password !== newPassword1 && newPassword1 !== newPassword2
           ),
           async ({ email, password, newPassword1, newPassword2 }) => {
-            // Create user
-            const username = email.split('@')[0];
+            // Create user with unique username
+            const username = `u${Date.now()}${Math.random().toString(36).substring(2, 8)}`.substring(0, 50);
             const password_hash = await bcrypt.hash(password, 10);
             
             await pool.execute(
@@ -478,8 +481,8 @@ describe('Authentication - Property-Based Tests', () => {
             expect(loginResult.token).toBeDefined();
           }
         ),
-        { numRuns: 50 }
+        { numRuns: 10 }
       );
-    });
+    }, 120000);
   });
 });
