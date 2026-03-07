@@ -1,7 +1,8 @@
 const request = require('supertest');
 const express = require('express');
 const clinicRoutes = require('./clinic.routes');
-const { pool } = require('../../shared/database/connection');
+const { createPool, closePool } = require('../../shared/database/connection');
+const { errorHandler } = require('../../shared/middleware/errorHandler.middleware');
 const jwt = require('jsonwebtoken');
 
 /**
@@ -12,6 +13,7 @@ const jwt = require('jsonwebtoken');
 const app = express();
 app.use(express.json());
 app.use('/api/clinics', clinicRoutes);
+app.use(errorHandler); // Add error handler middleware
 
 // Mock JWT secret for testing
 process.env.JWT_SECRET = 'test-secret';
@@ -24,9 +26,11 @@ const generateToken = (user = { userID: 1, email: 'test@example.com', role: 'adm
 describe('Clinic Controller Integration Tests', () => {
   let testClinicId;
   let authToken;
+  let pool;
 
   beforeAll(async () => {
     authToken = generateToken();
+    pool = createPool();
   });
 
   afterAll(async () => {
@@ -34,7 +38,7 @@ describe('Clinic Controller Integration Tests', () => {
     if (testClinicId) {
       await pool.execute('DELETE FROM clinic WHERE clinicID = ?', [testClinicId]);
     }
-    await pool.end();
+    await closePool();
   });
 
   describe('POST /api/clinics', () => {

@@ -1,0 +1,217 @@
+const JobOrderRepository = require('./jobOrder.repository');
+const ClientRepository = require('../clients/client.repository');
+const logger = require('../../shared/utils/logger');
+const {
+  ValidationError,
+  NotFoundError
+} = require('../../shared/utils/errors');
+
+/**
+ * Job order service for job order management business logic
+ * Validates: Requirements 6.1-6.10, 26.1
+ */
+class JobOrderService {
+  constructor() {
+    this.jobOrderRepository = new JobOrderRepository();
+    this.clientRepository = new ClientRepository();
+  }
+
+  /**
+   * Create new job order (validate client exists, set defaults)
+   * @param {Object} jobOrderData - Job order data
+   * @returns {Promise<Object>}
+   */
+  async createJobOrder(jobOrderData) {
+    try {
+      // Validate client exists
+      const client = await this.clientRepository.findById(jobOrderData.clientID);
+      if (!client) {
+        throw new ValidationError('Client not found');
+      }
+
+      // Set defaults
+      const orderData = {
+        clientID: jobOrderData.clientID,
+        caseID: jobOrderData.caseID || null,
+        technicianID: jobOrderData.technicianID || null,
+        patientName: jobOrderData.patientName || null,
+        dateAdded: jobOrderData.dateAdded || new Date(),
+        jobOrderStatus: jobOrderData.jobOrderStatus || 'new',
+        jobOrderDescription: jobOrderData.jobOrderDescription || null,
+        jobOrderQuantity: jobOrderData.jobOrderQuantity || 1,
+        dueDate: jobOrderData.dueDate || null,
+        note: jobOrderData.note || null,
+        remarks: jobOrderData.remarks || null
+      };
+
+      // Create job order
+      const jobOrder = await this.jobOrderRepository.create(orderData);
+
+      logger.info('Job order created', {
+        jobOrderId: jobOrder.jobOrderID,
+        clientId: jobOrderData.clientID,
+        status: orderData.jobOrderStatus
+      });
+
+      return jobOrder;
+    } catch (error) {
+      logger.error('Create job order error', {
+        jobOrderData,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get job orders with filtering (status, client, date range)
+   * @param {Object} filters - Optional filters
+   * @returns {Promise<Array>}
+   */
+  async getJobOrders(filters = {}) {
+    try {
+      let jobOrders = [];
+
+      // Apply filters
+      if (filters.clientID) {
+        jobOrders = await this.jobOrderRepository.findByClientId(filters.clientID);
+      } else if (filters.status) {
+        jobOrders = await this.jobOrderRepository.findByStatus(filters.status);
+      } else if (filters.startDate && filters.endDate) {
+        jobOrders = await this.jobOrderRepository.findByDateRange(
+          new Date(filters.startDate),
+          new Date(filters.endDate)
+        );
+      } else {
+        jobOrders = await this.jobOrderRepository.findAll();
+      }
+
+      logger.info('Retrieved job orders', {
+        count: jobOrders.length,
+        filters
+      });
+
+      return jobOrders;
+    } catch (error) {
+      logger.error('Get job orders error', {
+        filters,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get job order by ID
+   * @param {number} jobOrderId - Job order ID
+   * @returns {Promise<Object>}
+   */
+  async getJobOrderById(jobOrderId) {
+    try {
+      const jobOrder = await this.jobOrderRepository.findById(jobOrderId);
+
+      if (!jobOrder) {
+        throw new NotFoundError('Job order not found');
+      }
+
+      return jobOrder;
+    } catch (error) {
+      logger.error('Get job order by ID error', {
+        jobOrderId,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Update job order
+   * @param {number} jobOrderId - Job order ID
+   * @param {Object} updateData - Update data
+   * @returns {Promise<Object>}
+   */
+  async updateJobOrder(jobOrderId, updateData) {
+    try {
+      // Check if job order exists
+      const jobOrder = await this.jobOrderRepository.findById(jobOrderId);
+
+      if (!jobOrder) {
+        throw new NotFoundError('Job order not found');
+      }
+
+      // If client ID is being updated, validate it exists
+      if (updateData.clientID !== undefined) {
+        const client = await this.clientRepository.findById(updateData.clientID);
+        if (!client) {
+          throw new ValidationError('Client not found');
+        }
+      }
+
+      // Trim string fields if present
+      if (updateData.patientName !== undefined) {
+        updateData.patientName = updateData.patientName?.trim() || null;
+      }
+      if (updateData.jobOrderDescription !== undefined) {
+        updateData.jobOrderDescription = updateData.jobOrderDescription?.trim() || null;
+      }
+      if (updateData.note !== undefined) {
+        updateData.note = updateData.note?.trim() || null;
+      }
+      if (updateData.remarks !== undefined) {
+        updateData.remarks = updateData.remarks?.trim() || null;
+      }
+
+      // Update job order
+      const updatedJobOrder = await this.jobOrderRepository.update(jobOrderId, updateData);
+
+      logger.info('Job order updated', {
+        jobOrderId,
+        updateData
+      });
+
+      return updatedJobOrder;
+    } catch (error) {
+      logger.error('Update job order error', {
+        jobOrderId,
+        updateData,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Delete job order
+   * @param {number} jobOrderId - Job order ID
+   * @returns {Promise<boolean>}
+   */
+  async deleteJobOrder(jobOrderId) {
+    try {
+      // Check if job order exists
+      const jobOrder = await this.jobOrderRepository.findById(jobOrderId);
+
+      if (!jobOrder) {
+        throw new NotFoundError('Job order not found');
+      }
+
+      // Delete job order
+      const success = await this.jobOrderRepository.delete(jobOrderId);
+
+      if (success) {
+        logger.info('Job order deleted', {
+          jobOrderId
+        });
+      }
+
+      return success;
+    } catch (error) {
+      logger.error('Delete job order error', {
+        jobOrderId,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+}
+
+module.exports = JobOrderService;
