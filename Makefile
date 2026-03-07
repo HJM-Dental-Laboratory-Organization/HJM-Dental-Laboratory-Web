@@ -1,4 +1,4 @@
-.PHONY: help install dev start migrate migrate-status migrate-create migrate-reset seed clean docker-up docker-down test lint
+.PHONY: help install dev start migrate migrate-status migrate-create migrate-reset seed clean docker-up docker-down test lint refresh air seed-fakes
 
 # Default target
 help:
@@ -15,6 +15,7 @@ help:
 	@echo "  make dev                  Run backend and frontend (parallel)"
 	@echo "  make start                Start backend server"
 	@echo "  make start-frontend       Start frontend dev server"
+	@echo "  make air                  Start backend with hot reload (nodemon)"
 	@echo ""
 	@echo "🗄️  DATABASE"
 	@echo "  make migrate              Run pending migrations"
@@ -23,6 +24,9 @@ help:
 	@echo "  make migrate-reset        Reset database (dev only)"
 	@echo "  make seed                 Seed database with test data"
 	@echo "  make db-setup             Run migrations + seed"
+	@echo "  make refresh              Reset database and seed with fake data"
+	@echo "  make seed-fakes           Seed database with fake data (concurrent workers)"
+	@echo "  make seed-fakes CLINICS=10 CLIENTS=50 USERS=15 JOBORDERS=100 PAYMENTS=60 WORKERS=20"
 	@echo ""
 	@echo "🐳 DOCKER"
 	@echo "  make docker-up            Start Docker containers"
@@ -67,6 +71,11 @@ start-frontend:
 	@echo "🚀 Starting frontend dev server..."
 	cd frontend && npm run dev
 
+# Hot reload development target
+air:
+	@echo "🚀 Starting backend with hot reload (nodemon)..."
+	cd backend && npx nodemon --exec node src/server.js --watch src --ext js,json
+
 # Database migration targets
 migrate:
 	@echo "🗄️  Running migrations..."
@@ -91,6 +100,17 @@ seed:
 
 db-setup: migrate seed
 	@echo "✓ Database setup complete (migrations + seeding)"
+
+# Database refresh target (reset + seed)
+refresh:
+	@echo "🔄 Refreshing database (reset + seed)..."
+	cd backend && npm run migrate:reset -- --confirm && node migrations/seed.js
+	@echo "✓ Database refreshed with fake data"
+
+# Seed database with fake data (inserts into DB)
+seed-fakes:
+	@echo "🎲 Seeding database with fake data..."
+	cd backend && node scripts/seed-fakes.js $(CLINICS) $(CLIENTS) $(USERS) $(JOBORDERS) $(PAYMENTS) $(WORKERS)
 
 # Docker targets
 docker-up:
