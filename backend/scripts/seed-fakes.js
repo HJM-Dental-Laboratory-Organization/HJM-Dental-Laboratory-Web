@@ -22,6 +22,7 @@ const {
   generateFakeUsers,
   generateFakeInvitations,
   generateFakeJobOrders,
+  generateFakeBilling,
   generateFakePayments
 } = require('../src/shared/utils/faker');
 
@@ -55,6 +56,7 @@ let stats = {
   users: 0,
   invitations: 0,
   jobOrders: 0,
+  billing: 0,
   payments: 0,
   errors: 0
 };
@@ -89,10 +91,16 @@ async function clearExistingData() {
     // Delete in reverse dependency order
     const tables = [
       'payment',
-      'job_order',
+      'statementofaccount_billing',
+      'billing',
+      'joborderassignment',
+      'joborder_casetype',
+      'joborder',
       'client',
       'clinic',
       'invitation',
+      'password_reset',
+      'activity_log',
       'user'
     ];
     
@@ -125,8 +133,8 @@ async function seedClinics() {
     for (const clinic of clinics) {
       try {
         await connection.query(
-          'INSERT INTO clinic (clinicName, contactInfo) VALUES (?, ?)',
-          [clinic.clinicName, clinic.contactInfo]
+          'INSERT INTO clinic (clinicName, clinicAddress) VALUES (?, ?)',
+          [clinic.clinicName, clinic.clinicAddress]
         );
         stats.clinics++;
       } catch (err) {
@@ -244,8 +252,8 @@ async function seedInvitations() {
     for (const invitation of invitations) {
       try {
         await connection.query(
-          'INSERT INTO invitation (email, code, status, expiresAt) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))',
-          [invitation.email, invitation.code, 'pending']
+          'INSERT INTO invitation (email, token, role, status, expiresAt) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))',
+          [invitation.email, invitation.token, invitation.role, 'pending']
         );
         stats.invitations++;
       } catch (err) {
@@ -288,7 +296,7 @@ async function seedJobOrdersWithWorkers(clientIds) {
         const connection = await pool.getConnection();
         
         await connection.query(
-          `INSERT INTO job_order 
+          `INSERT INTO joborder 
            (clientID, caseID, technicianID, patientName, dateAdded, timeAdded, 
             jobOrderStatus, jobOrderDescription, jobOrderQuantity, dueDate, 
             completionDate, note, remarks) 
@@ -340,7 +348,7 @@ async function seedJobOrdersWithWorkers(clientIds) {
 async function getJobOrderIds() {
   try {
     const connection = await pool.getConnection();
-    const [rows] = await connection.query('SELECT jobOrderID FROM job_order');
+    const [rows] = await connection.query('SELECT jobOrderID FROM joborder');
     connection.release();
     return rows.map(row => row.jobOrderID);
   } catch (error) {
@@ -350,11 +358,88 @@ async function getJobOrderIds() {
 }
 
 /**
+ * Seed billing with worker pool
+ */
+async function seedBillingWithWorkers(jobOrderIds) {
+  return new Promise((resolve) => {
+    const billings = generateFakeBilling(numPayments, jobOrderIds);
+    const queue = billings.map((billing, index) => ({ billing, index }));
+    let processed = 0;
+    let activeWorkers = 0;
+
+    const processJob = async () => {
+      if (queue.length === 0) {
+        if (activeWorkers === 0) {
+          console.log(`\n✅ Seeded ${stats.billing} billing records`);
+          resolve();
+        }
+        return;
+      }
+
+      activeWorkers++;
+      const { billing, index } = queue.shift();
+
+      try {
+        const connection = await pool.getConnection();
+        
+        await connection.query(
+          `INSERT INTO billing 
+           (jobOrderID, totalAmount, billingDate, paymentDate, status) 
+           VALUES (?, ?, ?, ?, ?)`,
+          [
+            billing.jobOrderID,
+            billing.totalAmount,
+            billing.billingDate,
+            billing.paymentDate,
+            billing.status
+          ]
+        );
+        
+        stats.billing++;
+        processed++;
+        
+        if (processed % 10 === 0) {
+          process.stdout.write(`\r  Processing billing: ${processed}/${numPayments}`);
+        }
+        
+        connection.release();
+      } catch (error) {
+        console.error(`\n❌ Error inserting billing ${index}: ${error.message}`);
+        stats.errors++;
+      }
+
+      activeWorkers--;
+      processJob();
+    };
+
+    // Start worker pool
+    for (let i = 0; i < numWorkers; i++) {
+      processJob();
+    }
+  });
+}
+
+/**
+ * Get all billing IDs from database
+ */
+async function getBillingIds() {
+  try {
+    const connection = await pool.getConnection();
+    const [rows] = await connection.query('SELECT billingID FROM billing');
+    connection.release();
+    return rows.map(row => row.billingID);
+  } catch (error) {
+    console.error('❌ Error fetching billing IDs:', error.message);
+    return [];
+  }
+}
+
+/**
  * Seed payments with worker pool
  */
-async function seedPaymentsWithWorkers(jobOrderIds) {
+async function seedPaymentsWithWorkers(billingIds) {
   return new Promise((resolve) => {
-    const payments = generateFakePayments(numPayments, jobOrderIds);
+    const payments = generateFakePayments(numPayments, billingIds);
     const queue = payments.map((payment, index) => ({ payment, index }));
     let processed = 0;
     let activeWorkers = 0;
@@ -376,15 +461,14 @@ async function seedPaymentsWithWorkers(jobOrderIds) {
         
         await connection.query(
           `INSERT INTO payment 
-           (jobOrderID, amount, status, paymentDate, paymentMethod, reference) 
-           VALUES (?, ?, ?, ?, ?, ?)`,
+           (billingID, paymentMethod, amountPaid, paymentDate, referenceNumber) 
+           VALUES (?, ?, ?, ?, ?)`,
           [
-            payment.jobOrderID,
-            payment.amount,
-            payment.status,
-            payment.paymentDate,
+            payment.billingID,
             payment.paymentMethod,
-            payment.reference
+            payment.amountPaid,
+            payment.paymentDate,
+            payment.referenceNumber
           ]
         );
         
@@ -417,7 +501,7 @@ async function seedPaymentsWithWorkers(jobOrderIds) {
  */
 function printStats() {
   const totalInserted = stats.clinics + stats.clients + stats.users + 
-                       stats.invitations + stats.jobOrders + stats.payments;
+                       stats.invitations + stats.jobOrders + stats.billing + stats.payments;
   
   console.log('\n' + '='.repeat(60));
   console.log('📊 FAKE DATA SEEDING COMPLETE');
@@ -427,6 +511,7 @@ function printStats() {
   console.log(`  Users:        ${stats.users}`);
   console.log(`  Invitations:  ${stats.invitations}`);
   console.log(`  Job Orders:   ${stats.jobOrders}`);
+  console.log(`  Billing:      ${stats.billing}`);
   console.log(`  Payments:     ${stats.payments}`);
   console.log(`  ─────────────────────`);
   console.log(`  Total:        ${totalInserted}`);
@@ -447,6 +532,7 @@ async function main() {
   console.log(`  Clients:      ${numClients}`);
   console.log(`  Users:        ${numUsers}`);
   console.log(`  Job Orders:   ${numJobOrders}`);
+  console.log(`  Billing:      ${numPayments}`);
   console.log(`  Payments:     ${numPayments}`);
   console.log(`  Workers:      ${numWorkers}\n`);
 
@@ -467,7 +553,10 @@ async function main() {
     await seedJobOrdersWithWorkers(clientIds);
     const jobOrderIds = await getJobOrderIds();
     
-    await seedPaymentsWithWorkers(jobOrderIds);
+    await seedBillingWithWorkers(jobOrderIds);
+    const billingIds = await getBillingIds();
+    
+    await seedPaymentsWithWorkers(billingIds);
     
     printStats();
     
