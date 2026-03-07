@@ -1,4 +1,4 @@
-.PHONY: help install dev start migrate migrate-status migrate-create migrate-reset seed clean docker-up docker-down test lint refresh air seed-fakes
+.PHONY: help install dev start migrate migrate-status migrate-create migrate-reset seed clean docker-up docker-down test lint refresh air seed-fakes seed-admin
 
 # Default target
 help:
@@ -27,6 +27,7 @@ help:
 	@echo "  make refresh              Reset database and seed with fake data"
 	@echo "  make seed-fakes           Seed database with 100 fakes (default)"
 	@echo "  make seed-fakes COUNT=500 Seed database with 500 fakes"
+	@echo "  make seed-admin           Create admin account"
 	@echo ""
 	@echo "🐳 DOCKER"
 	@echo "  make docker-up            Start Docker containers"
@@ -111,6 +112,11 @@ refresh:
 seed-fakes:
 	@echo "🎲 Seeding database with fake data..."
 	cd backend && node scripts/seed-fakes.js $(COUNT)
+
+# Seed admin account
+seed-admin:
+	@echo "🔐 Creating admin account..."
+	cd backend && node scripts/seed-admin.js
 
 # Docker targets
 docker-up:
