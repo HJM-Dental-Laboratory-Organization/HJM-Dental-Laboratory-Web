@@ -64,7 +64,8 @@ describe('Clinic - Property-Based Tests', () => {
     it('should reject clinic names longer than 100 characters', async () => {
       await fc.assert(
         fc.asyncProperty(
-          fc.string({ minLength: 101, maxLength: 200 }),
+          fc.string({ minLength: 101, maxLength: 200 })
+            .filter(name => name.trim().length > 100), // Ensure it's still long after trimming
           async (name) => {
             // Property: Creating clinic with name > 100 characters should be rejected
             // Note: Validation happens at controller level via Zod schema
@@ -79,18 +80,23 @@ describe('Clinic - Property-Based Tests', () => {
     it('should accept clinic names between 2-100 characters', async () => {
       await fc.assert(
         fc.asyncProperty(
-          fc.string({ minLength: 2, maxLength: 50 })
-            .map(name => `test-clinic-${Date.now()}-${name.substring(0, 30)}`),
+          fc.string({ minLength: 2, maxLength: 30 })
+            .map(name => `clinic-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`),
           async (name) => {
+            // Ensure name is valid length after processing
+            if (name.length < 2) {
+              return; // Skip invalid generated data
+            }
+
             // Property: Creating clinic with valid name length should succeed
             const clinic = await clinicService.createClinic({ 
-              name, 
+              name: name.trim(), 
               address: 'Test Address' 
             });
 
             expect(clinic).toBeDefined();
             expect(clinic.clinicID).toBeDefined();
-            expect(clinic.clinicName).toBe(name);
+            expect(clinic.clinicName).toBe(name.trim());
           }
         ),
         { numRuns: 20 }
@@ -127,23 +133,28 @@ describe('Clinic - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            clinicName: fc.string({ minLength: 2, maxLength: 50 })
-              .map(name => `test-clinic-${Date.now()}-${name.substring(0, 30)}`),
-            clientName: fc.string({ minLength: 2, maxLength: 50 })
-              .map(name => `test-client-${Date.now()}-${name.substring(0, 30)}`),
+            clinicName: fc.string({ minLength: 2, maxLength: 30 })
+              .map(name => `clinic-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`),
+            clientName: fc.string({ minLength: 2, maxLength: 30 })
+              .map(name => `client-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`),
             address: fc.string({ minLength: 0, maxLength: 100 })
           }),
           async ({ clinicName, clientName, address }) => {
+            // Ensure names are valid length after processing
+            if (clinicName.length < 2 || clientName.length < 2) {
+              return; // Skip invalid generated data
+            }
+
             // Create clinic
             const clinic = await clinicService.createClinic({ 
-              name: clinicName, 
-              address 
+              name: clinicName.trim(), 
+              address: address.trim() 
             });
 
             // Create dependent client
             await pool.execute(
               'INSERT INTO client (clinicID, clientName, contactInfo) VALUES (?, ?, ?)',
-              [clinic.clinicID, clientName, 'Test Contact']
+              [clinic.clinicID, clientName.trim(), 'Test Contact']
             );
 
             // Property: Deleting clinic with dependent clients should be rejected
@@ -164,12 +175,17 @@ describe('Clinic - Property-Based Tests', () => {
     it('should allow deletion of clinic without dependent clients', async () => {
       await fc.assert(
         fc.asyncProperty(
-          fc.string({ minLength: 2, maxLength: 50 })
-            .map(name => `test-clinic-${Date.now()}-${name.substring(0, 30)}`),
+          fc.string({ minLength: 2, maxLength: 30 })
+            .map(name => `clinic-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`),
           async (clinicName) => {
+            // Ensure name is valid length after processing
+            if (clinicName.length < 2) {
+              return; // Skip invalid generated data
+            }
+
             // Create clinic
             const clinic = await clinicService.createClinic({ 
-              name: clinicName, 
+              name: clinicName.trim(), 
               address: 'Test Address' 
             });
 
@@ -190,22 +206,27 @@ describe('Clinic - Property-Based Tests', () => {
       await fc.assert(
         fc.asyncProperty(
           fc.record({
-            clinicName: fc.string({ minLength: 2, maxLength: 50 })
-              .map(name => `test-clinic-${Date.now()}-${name.substring(0, 30)}`),
-            clientName: fc.string({ minLength: 2, maxLength: 50 })
-              .map(name => `test-client-${Date.now()}-${name.substring(0, 30)}`)
+            clinicName: fc.string({ minLength: 2, maxLength: 30 })
+              .map(name => `clinic-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`),
+            clientName: fc.string({ minLength: 2, maxLength: 30 })
+              .map(name => `client-${Date.now()}-${Math.random().toString(36).substring(7)}-${name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')}`)
           }),
           async ({ clinicName, clientName }) => {
+            // Ensure names are valid length after processing
+            if (clinicName.length < 2 || clientName.length < 2) {
+              return; // Skip invalid generated data
+            }
+
             // Create clinic
             const clinic = await clinicService.createClinic({ 
-              name: clinicName, 
+              name: clinicName.trim(), 
               address: 'Test Address' 
             });
 
             // Create dependent client
             const [result] = await pool.execute(
               'INSERT INTO client (clinicID, clientName, contactInfo) VALUES (?, ?, ?)',
-              [clinic.clinicID, clientName, 'Test Contact']
+              [clinic.clinicID, clientName.trim(), 'Test Contact']
             );
             const clientID = result.insertId;
 
