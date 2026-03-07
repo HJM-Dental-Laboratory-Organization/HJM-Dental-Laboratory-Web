@@ -10,8 +10,8 @@ const createClientSchema = z.object({
     .min(2, 'Client name must be at least 2 characters')
     .max(50, 'Client name must not exceed 50 characters'),
   clinicID: z.number()
-    .int()
-    .positive('Clinic ID must be a positive integer')
+    .int('Clinic ID must be an integer')
+    .positive('Clinic ID must be positive')
     .optional()
     .nullable(),
   contactInfo: z.string()
@@ -32,8 +32,8 @@ const updateClientSchema = z.object({
     .max(50, 'Client name must not exceed 50 characters')
     .optional(),
   clinicID: z.number()
-    .int()
-    .positive('Clinic ID must be a positive integer')
+    .int('Clinic ID must be an integer')
+    .positive('Clinic ID must be positive')
     .optional()
     .nullable(),
   contactInfo: z.string()
