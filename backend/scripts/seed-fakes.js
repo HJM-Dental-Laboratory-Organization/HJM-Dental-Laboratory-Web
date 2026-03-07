@@ -5,10 +5,11 @@
  * Generates realistic test data and inserts directly into MySQL database
  * Supports concurrent worker pool for fast data generation
  * 
- * Usage: node scripts/seed-fakes.js [numClinics] [numClients] [numUsers] [numJobOrders] [numPayments] [numWorkers]
+ * Usage: node scripts/seed-fakes.js [count]
  * Examples:
- *   node scripts/seed-fakes.js                    # Default: 5 clinics, 20 clients, 8 users, 50 job orders, 30 payments, 10 workers
- *   node scripts/seed-fakes.js 10 50 15 100 60 20 # Custom counts with 20 workers
+ *   node scripts/seed-fakes.js              # Default: 100 total fakes (5 clinics, 20 clients, 8 users, 50 job orders, 30 payments)
+ *   node scripts/seed-fakes.js 500          # 500 total fakes (25 clinics, 100 clients, 40 users, 250 job orders, 150 payments)
+ *   node scripts/seed-fakes.js 1000         # 1000 total fakes (50 clinics, 200 clients, 80 users, 500 job orders, 300 payments)
  */
 
 require('dotenv').config();
@@ -37,12 +38,15 @@ const config = {
 
 // Parse command line arguments
 const args = process.argv.slice(2);
-const numClinics = parseInt(args[0]) || 5;
-const numClients = parseInt(args[1]) || 20;
-const numUsers = parseInt(args[2]) || 8;
-const numJobOrders = parseInt(args[3]) || 50;
-const numPayments = parseInt(args[4]) || 30;
-const numWorkers = parseInt(args[5]) || 10;
+const count = parseInt(args[0]) || 100; // Single parameter controls all fake data
+
+// Calculate proportional counts based on single input
+const numClinics = Math.ceil(count * 0.05);      // 5% clinics
+const numClients = Math.ceil(count * 0.2);       // 20% clients
+const numUsers = Math.ceil(count * 0.08);        // 8% users
+const numJobOrders = Math.ceil(count * 0.5);     // 50% job orders
+const numPayments = Math.ceil(count * 0.3);      // 30% payments
+const numWorkers = Math.ceil(count * 0.1) || 10; // 10% workers (min 10)
 
 let pool;
 let stats = {
@@ -438,6 +442,7 @@ async function main() {
   
   console.log('\n🎲 Starting fake data generation...\n');
   console.log(`Configuration:`);
+  console.log(`  Total Count:  ${count}`);
   console.log(`  Clinics:      ${numClinics}`);
   console.log(`  Clients:      ${numClients}`);
   console.log(`  Users:        ${numUsers}`);
