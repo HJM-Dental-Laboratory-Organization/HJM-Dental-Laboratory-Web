@@ -25,8 +25,8 @@ help:
 	@echo "  make seed                 Seed database with test data"
 	@echo "  make db-setup             Run migrations + seed"
 	@echo "  make refresh              Reset database and seed with fake data"
-	@echo "  make seed-fakes           Seed database with fake data (concurrent workers)"
-	@echo "  make seed-fakes CLINICS=10 CLIENTS=50 USERS=15 JOBORDERS=100 PAYMENTS=60 WORKERS=20"
+	@echo "  make seed-fakes           Seed database with 100 fakes (default)"
+	@echo "  make seed-fakes COUNT=500 Seed database with 500 fakes"
 	@echo ""
 	@echo "🐳 DOCKER"
 	@echo "  make docker-up            Start Docker containers"
@@ -110,7 +110,7 @@ refresh:
 # Seed database with fake data (inserts into DB)
 seed-fakes:
 	@echo "🎲 Seeding database with fake data..."
-	cd backend && node scripts/seed-fakes.js $(CLINICS) $(CLIENTS) $(USERS) $(JOBORDERS) $(PAYMENTS) $(WORKERS)
+	cd backend && node scripts/seed-fakes.js $(COUNT)
 
 # Docker targets
 docker-up:
