@@ -45,30 +45,305 @@
   * {
     @apply border-border;
   }
+  
   body {
     @apply bg-background text-foreground;
+  }
+  
+  html {
+    @apply scroll-smooth;
+  }
+}
+
+/* Responsive container utilities */
+@layer components {
+  .container-responsive {
+    @apply w-full mx-auto px-4 sm:px-6 md:px-8 lg:px-10;
+  }
+
+  .container-sm {
+    @apply container-responsive max-w-sm;
+  }
+
+  .container-md {
+    @apply container-responsive max-w-md;
+  }
+
+  .container-lg {
+    @apply container-responsive max-w-lg;
+  }
+
+  .container-xl {
+    @apply container-responsive max-w-xl;
+  }
+
+  .container-2xl {
+    @apply container-responsive max-w-2xl;
+  }
+
+  .container-3xl {
+    @apply container-responsive max-w-3xl;
+  }
+
+  .container-4xl {
+    @apply container-responsive max-w-4xl;
+  }
+
+  .container-5xl {
+    @apply container-responsive max-w-5xl;
+  }
+
+  .container-6xl {
+    @apply container-responsive max-w-6xl;
+  }
+
+  .container-7xl {
+    @apply container-responsive max-w-7xl;
+  }
+
+  /* Responsive grid utilities */
+  .grid-responsive {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4;
+  }
+
+  .grid-responsive-2 {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2;
+  }
+
+  .grid-responsive-3 {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  /* Responsive flex utilities */
+  .flex-responsive {
+    @apply flex flex-col gap-4 sm:flex-row sm:gap-6;
+  }
+
+  /* Touch-friendly button and link sizes */
+  .btn-touch {
+    @apply min-h-[44px] min-w-[44px] inline-flex items-center justify-center;
+  }
+
+  /* Responsive text utilities */
+  .text-responsive-sm {
+    @apply text-sm sm:text-base md:text-lg;
+  }
+
+  .text-responsive-base {
+    @apply text-base sm:text-lg md:text-xl;
+  }
+
+  .text-responsive-lg {
+    @apply text-lg sm:text-xl md:text-2xl;
+  }
+
+  .text-responsive-xl {
+    @apply text-xl sm:text-2xl md:text-3xl;
+  }
+
+  /* Responsive heading utilities */
+  .heading-responsive-sm {
+    @apply text-lg sm:text-xl md:text-2xl font-bold;
+  }
+
+  .heading-responsive-md {
+    @apply text-xl sm:text-2xl md:text-3xl font-bold;
+  }
+
+  .heading-responsive-lg {
+    @apply text-2xl sm:text-3xl md:text-4xl font-bold;
+  }
+
+  /* Responsive padding utilities */
+  .p-responsive {
+    @apply p-4 sm:p-6 md:p-8;
+  }
+
+  .px-responsive {
+    @apply px-4 sm:px-6 md:px-8;
+  }
+
+  .py-responsive {
+    @apply py-4 sm:py-6 md:py-8;
+  }
+
+  /* Responsive margin utilities */
+  .m-responsive {
+    @apply m-4 sm:m-6 md:m-8;
+  }
+
+  .mx-responsive {
+    @apply mx-4 sm:mx-6 md:mx-8;
+  }
+
+  .my-responsive {
+    @apply my-4 sm:my-6 md:my-8;
+  }
+
+  /* Responsive gap utilities */
+  .gap-responsive {
+    @apply gap-4 sm:gap-6 md:gap-8;
+  }
+
+  /* Mobile-first visibility utilities */
+  .hidden-mobile {
+    @apply sm:block hidden;
+  }
+
+  .visible-mobile {
+    @apply sm:hidden block;
+  }
+
+  .hidden-tablet {
+    @apply md:block hidden;
+  }
+
+  .visible-tablet {
+    @apply md:hidden block;
+  }
+
+  .hidden-desktop {
+    @apply lg:block hidden;
+  }
+
+  .visible-desktop {
+    @apply lg:hidden block;
+  }
+
+  /* Responsive sidebar utilities */
+  .sidebar-responsive {
+    @apply hidden md:block w-64 bg-card border-r border-border;
+  }
+
+  .sidebar-toggle {
+    @apply md:hidden;
+  }
+
+  /* Responsive table utilities */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+
+  .table-responsive table {
+    @apply w-full border-collapse;
+  }
+
+  .table-responsive th,
+  .table-responsive td {
+    @apply px-4 py-2 text-left border-b border-border;
+  }
+
+  .table-responsive th {
+    @apply bg-muted font-semibold;
+  }
+
+  .table-responsive tbody tr {
+    @apply hover:bg-muted/50 transition-colors;
+  }
+
+  /* Responsive form utilities */
+  .form-responsive {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2;
+  }
+
+  .form-responsive-full {
+    @apply col-span-1 sm:col-span-2;
+  }
+
+  /* Responsive card utilities */
+  .card-responsive {
+    @apply bg-card rounded-lg border border-border p-4 sm:p-6 md:p-8;
+  }
+
+  /* Responsive modal utilities */
+  .modal-responsive {
+    @apply fixed inset-0 z-modal flex items-center justify-center p-4;
+  }
+
+  .modal-content-responsive {
+    @apply bg-card rounded-lg border border-border w-full max-w-sm sm:max-w-md md:max-w-lg;
+  }
+
+  /* Responsive header utilities */
+  .header-responsive {
+    @apply sticky top-0 z-fixed bg-card border-b border-border;
+  }
+
+  /* Responsive footer utilities */
+  .footer-responsive {
+    @apply mt-auto bg-card border-t border-border p-4 sm:p-6 md:p-8;
+  }
+
+  /* Responsive section utilities */
+  .section-responsive {
+    @apply py-8 sm:py-12 md:py-16 lg:py-20;
+  }
+
+  /* Responsive button group utilities */
+  .button-group-responsive {
+    @apply flex flex-col gap-2 sm:flex-row sm:gap-3;
+  }
+
+  /* Responsive list utilities */
+  .list-responsive {
+    @apply space-y-2 sm:space-y-3 md:space-y-4;
+  }
+
+  /* Responsive badge utilities */
+  .badge-responsive {
+    @apply inline-block px-2 py-1 text-xs sm:text-sm rounded-full;
+  }
+
+  /* Responsive breadcrumb utilities */
+  .breadcrumb-responsive {
+    @apply flex flex-wrap gap-2 text-xs sm:text-sm;
+  }
+
+  /* Responsive pagination utilities */
+  .pagination-responsive {
+    @apply flex flex-wrap gap-1 sm:gap-2 justify-center;
+  }
+
+  /* Responsive search utilities */
+  .search-responsive {
+    @apply w-full sm:w-64 md:w-80;
+  }
+
+  /* Responsive filter utilities */
+  .filter-responsive {
+    @apply flex flex-col gap-4 sm:flex-row sm:gap-6;
+  }
+
+  /* Responsive stat utilities */
+  .stat-responsive {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4;
+  }
+
+  /* Responsive chart utilities */
+  .chart-responsive {
+    @apply w-full h-64 sm:h-80 md:h-96;
   }
 }
 
 /* Dental theme specific styles */
 .dental-primary {
-  @apply bg-dental-700 text-white hover:bg-dental-800;
+  @apply bg-dental-700 text-white hover:bg-dental-800 transition-colors;
 }
 
 .dental-secondary {
-  @apply bg-teal-700 text-white hover:bg-teal-800;
+  @apply bg-teal-700 text-white hover:bg-teal-800 transition-colors;
 }
 
 .dental-success {
-  @apply bg-success text-white hover:bg-green-600;
+  @apply bg-success text-white hover:bg-green-600 transition-colors;
 }
 
 .dental-warning {
-  @apply bg-warning text-white hover:bg-amber-600;
+  @apply bg-warning text-white hover:bg-amber-600 transition-colors;
 }
 
 .dental-error {
-  @apply bg-error text-white hover:bg-red-600;
+  @apply bg-error text-white hover:bg-red-600 transition-colors;
 }
 
 /* Smooth transitions */
@@ -96,4 +371,127 @@
 
 .dark :focus-visible {
   @apply ring-offset-gray-950;
+}
+
+/* Utility for truncating text */
+.truncate-line {
+  @apply overflow-hidden text-ellipsis whitespace-nowrap;
+}
+
+.truncate-lines-2 {
+  @apply line-clamp-2;
+}
+
+.truncate-lines-3 {
+  @apply line-clamp-3;
+}
+
+/* Utility for centering content */
+.center-content {
+  @apply flex items-center justify-center;
+}
+
+/* Utility for full screen */
+.fullscreen {
+  @apply w-screen h-screen;
+}
+
+/* Utility for full width and height */
+.full {
+  @apply w-full h-full;
+}
+
+/* Utility for absolute centering */
+.absolute-center {
+  @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2;
+}
+
+/* Utility for flex centering */
+.flex-center {
+  @apply flex items-center justify-center;
+}
+
+/* Utility for flex between */
+.flex-between {
+  @apply flex items-center justify-between;
+}
+
+/* Utility for flex start */
+.flex-start {
+  @apply flex items-start justify-start;
+}
+
+/* Utility for flex end */
+.flex-end {
+  @apply flex items-end justify-end;
+}
+
+/* Utility for grid center */
+.grid-center {
+  @apply grid place-items-center;
+}
+
+/* Utility for disabled state */
+.disabled-state {
+  @apply opacity-50 cursor-not-allowed pointer-events-none;
+}
+
+/* Utility for loading state */
+.loading-state {
+  @apply pointer-events-none opacity-60;
+}
+
+/* Utility for error state */
+.error-state {
+  @apply border-error text-error;
+}
+
+/* Utility for success state */
+.success-state {
+  @apply border-success text-success;
+}
+
+/* Utility for warning state */
+.warning-state {
+  @apply border-warning text-warning;
+}
+
+/* Utility for info state */
+.info-state {
+  @apply border-info text-info;
+}
+
+/* Utility for shadow on hover */
+.hover-shadow {
+  @apply hover:shadow-lg transition-shadow;
+}
+
+/* Utility for scale on hover */
+.hover-scale {
+  @apply hover:scale-105 transition-transform;
+}
+
+/* Utility for lift on hover */
+.hover-lift {
+  @apply hover:-translate-y-1 hover:shadow-lg transition-all;
+}
+
+/* Utility for opacity on hover */
+.hover-opacity {
+  @apply hover:opacity-80 transition-opacity;
+}
+
+/* Utility for color change on hover */
+.hover-color {
+  @apply hover:text-dental-700 transition-colors;
+}
+
+/* Utility for background color change on hover */
+.hover-bg {
+  @apply hover:bg-muted transition-colors;
+}
+
+/* Utility for border color change on hover */
+.hover-border {
+  @apply hover:border-dental-700 transition-colors;
 }

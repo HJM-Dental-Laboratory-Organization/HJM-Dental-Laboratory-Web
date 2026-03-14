@@ -1,144 +1,109 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { authService } from '../services';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-interface User {
-  id: string;
+export interface User {
+  userID: number;
+  username: string;
   email: string;
-  name: string;
-  role: 'admin' | 'user';
+  fullName: string;
+  role: 'admin' | 'staff' | 'technician';
+  status: 'active' | 'inactive' | 'suspended';
+  createdAt: string;
+  updatedAt: string;
 }
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
+  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (name: string, email: string, password: string, inviteCode: string) => Promise<{ success: boolean; error?: string }>;
-  acceptInvite: (inviteCode: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => Promise<void> | void;
-  resetPassword: (email: string) => Promise<{ success: boolean; error?: string; data?: any }>;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  register: (data: any) => Promise<void>;
+  updateUser: (data: Partial<User>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Initialize auth state from localStorage on mount
+  useEffect(() => {
+    const storedToken = localStorage.getItem('authToken');
+    const storedUser = localStorage.getItem('user');
+
+    if (storedToken && storedUser) {
+      try {
+        setToken(storedToken);
+        setUser(JSON.parse(storedUser));
+      } catch (error) {
+        console.error('Failed to restore auth state:', error);
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+      }
+    }
+
+    setIsLoading(false);
+  }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await authService.login(email, password);
-      const { token, user } = response.data;
-      if (!token || !user) {
-        console.error('Invalid response structure:', response.data);
-        return { success: false, error: 'Invalid server response' };
-      }
-      localStorage.setItem('hjm_auth_token', token);
-      localStorage.setItem('hjm_user', JSON.stringify(user));
-      setUser(user);
-      return { success: true };
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || err.message || 'Login failed';
-      const errorDetails = {
-        status: err.response?.status,
-        statusText: err.response?.statusText,
-        error: errorMessage,
-        responseData: err.response?.data,
-        message: err.message,
-        code: err.code,
-        requestUrl: err.config?.url,
-        requestBaseURL: err.config?.baseURL
-      };
-      console.error('[Auth] Login error:', JSON.stringify(errorDetails, null, 2));
-      console.error('[Auth] Backend response was:', err.response?.data);
-      return { success: false, error: errorMessage };
+      // API call will be implemented in Phase 2
+      // For now, this is a placeholder
+      throw new Error('Login not yet implemented');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const register = async (name: string, email: string, password: string, inviteCode: string) => {
+  const logout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+  };
+
+  const register = async (data: any) => {
     setIsLoading(true);
     try {
-      const response = await authService.register(name, email, password, inviteCode);
-      return { success: true };
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Registration failed';
-      return { success: false, error: errorMessage };
+      // API call will be implemented in Phase 2
+      throw new Error('Register not yet implemented');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const acceptInvite = async (inviteCode: string, email: string, password: string) => {
+  const updateUser = async (data: Partial<User>) => {
     setIsLoading(true);
     try {
-      // Derive a display name from the email if not provided
-      const localPart = email.split('@')[0] || email;
-      const name = localPart;
-      // Register but do not auto-login. Redirect to login screen instead.
-      await authService.register(name, email, password, inviteCode);
-      return { success: true };
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Failed to accept invite';
-      return { success: false, error: errorMessage };
+      // API call will be implemented in Phase 2
+      throw new Error('Update user not yet implemented');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = async () => {
-    try {
-      await authService.logout();
-    } catch (e) {
-      // ignore
-    } finally {
-      localStorage.removeItem('hjm_auth_token');
-      localStorage.removeItem('hjm_user');
-      setUser(null);
-    }
+  const value: AuthContextType = {
+    user,
+    token,
+    isAuthenticated: !!token && !!user,
+    isLoading,
+    login,
+    logout,
+    register,
+    updateUser,
   };
 
-  const resetPassword = async (email: string) => {
-    try {
-      const response = await authService.forgotPassword(email);
-      return { success: true, data: response.data };
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Failed to process request';
-      return { success: false, error: errorMessage };
-    }
-  };
-
-  // Check auth on mount
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = localStorage.getItem('hjm_auth_token');
-      const storedUser = localStorage.getItem('hjm_user');
-      if (token && storedUser) {
-        try {
-          const response = await authService.getCurrentUser();
-          setUser(response.data);
-        } catch (e) {
-          localStorage.removeItem('hjm_auth_token');
-          localStorage.removeItem('hjm_user');
-          setUser(null);
-        }
-      }
-      setIsLoading(false);
-    };
-    checkAuth();
-  }, []);
-
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout, resetPassword, acceptInvite }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return context;
 };
