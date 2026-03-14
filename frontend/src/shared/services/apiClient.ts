@@ -6,6 +6,8 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 import { getEnv, envConfig } from '../utils/env';
+import { logger } from './logger';
+import { errorHandler } from './errorHandler';
 
 /**
  * Standard API response format
@@ -46,35 +48,7 @@ const generateRequestId = (): string => {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 };
 
-/**
- * Get environment variable with fallback
- * Supports both Vite (import.meta.env) and Node.js (process.env)
- */
-const getEnvVar = (key: string, fallback: string = ''): string => {
-  return getEnv(key, fallback);
-};
 
-/**
- * Logger utility for API calls
- */
-const logger = {
-  debug: (message: string, data?: any) => {
-    if (envConfig.logLevel === 'debug') {
-      console.log(`[API DEBUG] ${message}`, data);
-    }
-  },
-  info: (message: string, data?: any) => {
-    if (['debug', 'info'].includes(envConfig.logLevel)) {
-      console.log(`[API INFO] ${message}`, data);
-    }
-  },
-  warn: (message: string, data?: any) => {
-    console.warn(`[API WARN] ${message}`, data);
-  },
-  error: (message: string, data?: any) => {
-    console.error(`[API ERROR] ${message}`, data);
-  },
-};
 
 /**
  * Create and configure axios instance
@@ -148,11 +122,14 @@ const createApiClient = (): AxiosInstance => {
       const status = error.response?.status;
       const data = error.response?.data as any;
 
-      logger.error(`[${requestId}] Error ${status}`, {
+      logger.error(`[${requestId}] Error ${status}`, error, {
         message: error.message,
         data,
       });
 
+      // Use error handler to process error
+      const errorResponse = errorHandler.handle(error);
+      
       // Handle specific error codes
       if (status === 401) {
         // Unauthorized - redirect to login
@@ -161,105 +138,9 @@ const createApiClient = (): AxiosInstance => {
         localStorage.removeItem(tokenKey);
         localStorage.removeItem('user');
         window.location.href = '/login';
-
-        return Promise.reject(
-          new ApiError(
-            'UNAUTHORIZED',
-            'Session expired, please login again',
-            401,
-            data
-          )
-        );
       }
 
-      if (status === 403) {
-        // Forbidden - user lacks permission
-        logger.warn('Access forbidden');
-        return Promise.reject(
-          new ApiError(
-            'FORBIDDEN',
-            "You don't have permission to perform this action",
-            403,
-            data
-          )
-        );
-      }
-
-      if (status === 429) {
-        // Rate limited
-        logger.warn('Rate limit exceeded');
-        return Promise.reject(
-          new ApiError(
-            'RATE_LIMITED',
-            'Too many requests, please wait before trying again',
-            429,
-            data
-          )
-        );
-      }
-
-      if (status === 404) {
-        // Not found
-        logger.warn('Resource not found');
-        return Promise.reject(
-          new ApiError(
-            'NOT_FOUND',
-            'Resource not found',
-            404,
-            data
-          )
-        );
-      }
-
-      if (status === 400) {
-        // Validation error
-        logger.warn('Validation error', data);
-        return Promise.reject(
-          new ApiError(
-            'VALIDATION_ERROR',
-            data?.message || 'Validation failed',
-            400,
-            data?.errors || data
-          )
-        );
-      }
-
-      if (status === 500) {
-        // Server error
-        logger.error('Server error');
-        return Promise.reject(
-          new ApiError(
-            'SERVER_ERROR',
-            'Server error, please try again later',
-            500,
-            data
-          )
-        );
-      }
-
-      if (!status) {
-        // Network error
-        logger.error('Network error', error.message);
-        return Promise.reject(
-          new ApiError(
-            'NETWORK_ERROR',
-            'Connection failed, please check your internet connection',
-            undefined,
-            { originalError: error.message }
-          )
-        );
-      }
-
-      // Generic error
-      logger.error('Unknown error', error);
-      return Promise.reject(
-        new ApiError(
-          'UNKNOWN_ERROR',
-          error.message || 'An unexpected error occurred',
-          status,
-          data
-        )
-      );
+      return Promise.reject(errorResponse);
     }
   );
 
