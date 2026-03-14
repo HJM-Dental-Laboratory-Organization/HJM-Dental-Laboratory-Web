@@ -13,7 +13,13 @@ export * from './formatters';
 export * from './errors';
 
 // Environment utilities
-export { getEnvVar, validateEnv } from './env';
+export { getEnv, envConfig } from './env';
 
 // Class name utilities
 export { cn } from './cn';
+
+// Helper functions
+export * from './helpers';
+
+// Date utilities
+export * from './dateUtils';
