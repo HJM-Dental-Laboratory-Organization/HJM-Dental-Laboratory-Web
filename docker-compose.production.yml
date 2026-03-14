@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: ghcr.io/hjm-dental/frontend:latest
+    container_name: hjm-frontend-production
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=${PRODUCTION_API_URL:-http://localhost:3001/api}
+      - VITE_ENV=production
+      - NODE_ENV=production
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - hjm-network
+    labels:
+      - "com.hjm.environment=production"
+      - "com.hjm.service=frontend"
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  nginx:
+    image: nginx:alpine
+    container_name: hjm-nginx-production
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.production.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/cache:/var/cache/nginx:rw
+    depends_on:
+      - frontend
+    restart: always
+    networks:
+      - hjm-network
+    labels:
+      - "com.hjm.environment=production"
+      - "com.hjm.service=nginx"
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+
+networks:
+  hjm-network:
+    driver: bridge
