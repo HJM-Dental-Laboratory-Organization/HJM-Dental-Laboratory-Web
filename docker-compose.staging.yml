@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: ghcr.io/hjm-dental/frontend:staging-latest
+    container_name: hjm-frontend-staging
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=${STAGING_API_URL:-http://localhost:3001/api}
+      - VITE_ENV=staging
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - hjm-network
+    labels:
+      - "com.hjm.environment=staging"
+      - "com.hjm.service=frontend"
+
+  nginx:
+    image: nginx:alpine
+    container_name: hjm-nginx-staging
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.staging.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+    restart: unless-stopped
+    networks:
+      - hjm-network
+    labels:
+      - "com.hjm.environment=staging"
+      - "com.hjm.service=nginx"
+
+networks:
+  hjm-network:
+    driver: bridge
