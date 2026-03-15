@@ -4,7 +4,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 
 import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
+import { ProtectedRoute } from './shared/components/Navigation';
 import Layout from './components/Layout';
 import Login from './components/Login';
 import Register from './components/Register';
