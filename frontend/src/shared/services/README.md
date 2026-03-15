@@ -2,6 +2,183 @@
 
 This directory contains shared services used across the frontend application.
 
+## Token Manager (`tokenManager.ts`)
+
+The Token Manager Service provides secure storage, retrieval, and management of JWT authentication tokens. It implements a dual-storage strategy combining localStorage (for persistence) and memory (for performance).
+
+### Features
+
+- **Dual Storage**: Tokens stored in both localStorage (persistent) and memory (fast access)
+- **Token Validation**: Check token expiration and time until expiration
+- **Token Decoding**: Decode JWT payload without verification (for reading claims)
+- **Refresh Token Support**: Manage both access and refresh tokens
+- **Error Handling**: Graceful error handling for storage failures
+- **Session Restoration**: Restore tokens from storage on app initialization
+- **Singleton Pattern**: Single instance across the application
+
+### Core Methods
+
+#### Store and Retrieve Tokens
+
+```typescript
+import { tokenManager } from '@/shared/services/tokenManager';
+
+// Store token
+tokenManager.storeToken('eyJhbGc...');
+
+// Get token
+const token = tokenManager.getToken();
+
+// Check if token exists
+if (tokenManager.hasToken()) {
+  // User is authenticated
+}
+
+// Clear token
+tokenManager.clearToken();
+```
+
+#### Refresh Token Management
+
+```typescript
+// Store refresh token
+tokenManager.storeRefreshToken('refresh_token_123');
+
+// Get refresh token
+const refreshToken = tokenManager.getRefreshToken();
+
+// Check if refresh token exists
+if (tokenManager.hasRefreshToken()) {
+  // Can refresh token
+}
+
+// Clear refresh token
+tokenManager.clearRefreshToken();
+```
+
+#### Token Validation
+
+```typescript
+// Check if token is expired (includes 60-second buffer)
+if (tokenManager.isTokenExpired(token)) {
+  // Token needs refresh
+}
+
+// Get token expiration date
+const expiresAt = tokenManager.getTokenExpiration(token);
+
+// Get seconds until expiration
+const secondsLeft = tokenManager.getTimeUntilExpiration(token);
+if (secondsLeft && secondsLeft < 300) {
+  // Token expires in less than 5 minutes
+}
+```
+
+#### Token Decoding
+
+```typescript
+// Decode JWT payload (without verification)
+const payload = tokenManager.decodeToken(token);
+if (payload) {
+  console.log(`User ID: ${payload.sub}`);
+  console.log(`Expires: ${new Date(payload.exp * 1000)}`);
+}
+```
+
+#### Session Management
+
+```typescript
+// Restore tokens from localStorage to memory on app initialization
+tokenManager.restoreFromStorage();
+
+// Clear all tokens (both access and refresh)
+tokenManager.clearAllTokens();
+
+// Clear memory tokens (but keep localStorage)
+tokenManager.clearMemory();
+```
+
+### Integration with API Client
+
+The API client automatically uses the Token Manager:
+
+```typescript
+// In apiClient.ts request interceptor
+const token = tokenManager.getToken();
+if (token) {
+  config.headers['Authorization'] = `Bearer ${token}`;
+}
+
+// In apiClient.ts response interceptor
+if (status === 401) {
+  tokenManager.clearAllTokens();
+  window.location.href = '/login';
+}
+```
+
+### Integration with AuthContext
+
+AuthContext uses Token Manager for token storage:
+
+```typescript
+// On login
+tokenManager.storeToken(newToken);
+
+// On logout
+tokenManager.clearAllTokens();
+
+// On app initialization
+tokenManager.restoreFromStorage();
+```
+
+### Usage Example
+
+```typescript
+import { tokenManager } from '@/shared/services/tokenManager';
+
+// Login flow
+const response = await authService.login(email, password);
+tokenManager.storeToken(response.token);
+
+// Check token before making requests
+const token = tokenManager.getToken();
+if (token && tokenManager.isTokenExpired(token)) {
+  // Refresh token
+  const newResponse = await authService.refreshToken();
+  tokenManager.storeToken(newResponse.token);
+}
+
+// Logout
+tokenManager.clearAllTokens();
+window.location.href = '/login';
+```
+
+### Testing
+
+The Token Manager includes 68 comprehensive tests covering:
+
+- Token storage and retrieval
+- Token expiration checking
+- Token decoding
+- Error handling
+- Session restoration
+- Integration scenarios
+
+Run tests with:
+
+```bash
+npm test -- tokenManager.test.ts
+```
+
+### Security Considerations
+
+- Tokens are stored in localStorage, which is vulnerable to XSS attacks
+- Use Content Security Policy (CSP) headers to mitigate XSS
+- The `decodeToken()` method does NOT verify the token signature
+- For security validation, rely on the backend to verify tokens
+
+For detailed documentation, see [TOKEN_MANAGEMENT.md](./TOKEN_MANAGEMENT.md)
+
 ## API Client (`apiClient.ts`)
 
 The API client is a centralized HTTP client built on top of axios that handles all communication with the backend API.

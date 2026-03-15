@@ -13,6 +13,7 @@ export * from './utils';
 export { apiClient } from './services/apiClient';
 export { errorHandler } from './services/errorHandler';
 export { logger } from './services/logger';
+export { tokenManager } from './services/tokenManager';
 
 // Export components
 export { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
