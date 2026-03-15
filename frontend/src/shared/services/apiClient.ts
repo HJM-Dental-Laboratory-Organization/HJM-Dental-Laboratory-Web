@@ -8,6 +8,7 @@ import axios, {
 import { getEnv, envConfig } from '../utils/env';
 import { logger } from './logger';
 import { errorHandler } from './errorHandler';
+import { tokenManager } from './tokenManager';
 
 /**
  * Standard API response format
@@ -73,9 +74,8 @@ const createApiClient = (): AxiosInstance => {
       const requestId = generateRequestId();
       config.headers['X-Request-ID'] = requestId;
 
-      // Add token from localStorage if available
-      const tokenKey = envConfig.tokenKey;
-      const token = localStorage.getItem(tokenKey);
+      // Add token from tokenManager if available
+      const token = tokenManager.getToken();
       if (token) {
         config.headers['Authorization'] = `Bearer ${token}`;
       }
@@ -132,11 +132,9 @@ const createApiClient = (): AxiosInstance => {
       
       // Handle specific error codes
       if (status === 401) {
-        // Unauthorized - redirect to login
-        logger.warn('Unauthorized access - redirecting to login');
-        const tokenKey = envConfig.tokenKey;
-        localStorage.removeItem(tokenKey);
-        localStorage.removeItem('user');
+        // Unauthorized - clear tokens and redirect to login
+        logger.warn('Unauthorized access - clearing tokens and redirecting to login');
+        tokenManager.clearAllTokens();
         window.location.href = '/login';
       }
 
