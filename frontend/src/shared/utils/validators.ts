@@ -1,136 +1,297 @@
 /**
- * Form validation utilities
- * Provides validation functions for common form fields
+ * Form Validators
+ * Comprehensive validation functions for common form fields
+ * Validates: Requirements 12 (Form Validation)
  */
 
 /**
- * Validates email format
- * @param email - Email address to validate
- * @returns Error message if invalid, empty string if valid
+ * Validator function type
+ * Returns error message if invalid, undefined if valid
  */
-export const validateEmail = (email: string): string => {
+export type ValidatorFn = (value: any) => string | undefined;
+
+/**
+ * Validation result type
+ */
+export interface ValidationResult {
+  isValid: boolean;
+  error?: string;
+}
+
+/**
+ * Email validator - RFC 5322 format validation
+ * Validates: Requirements 12.1 (email format validation)
+ */
+export const validateEmail = (email: string): ValidationResult => {
   if (!email) {
-    return 'Email is required';
+    return { isValid: false, error: 'Email is required' };
   }
+
+  // RFC 5322 simplified regex pattern
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
   if (!emailRegex.test(email)) {
-    return 'Invalid email format';
+    return { isValid: false, error: 'Please enter a valid email address' };
   }
-  return '';
+
+  return { isValid: true };
 };
 
 /**
- * Validates password complexity
- * Requirements: 8+ characters, at least one uppercase, one lowercase, one number
- * @param password - Password to validate
- * @returns Error message if invalid, empty string if valid
+ * Password validator - minimum 8 characters, uppercase, lowercase, number
+ * Validates: Requirements 12.2 (password complexity)
  */
-export const validatePassword = (password: string): string => {
+export const validatePassword = (password: string): ValidationResult => {
   if (!password) {
-    return 'Password is required';
+    return { isValid: false, error: 'Password is required' };
   }
+
   if (password.length < 8) {
-    return 'Password must be at least 8 characters';
+    return { isValid: false, error: 'Password must be at least 8 characters' };
   }
+
   if (!/[A-Z]/.test(password)) {
-    return 'Password must contain at least one uppercase letter';
+    return { isValid: false, error: 'Password must contain at least one uppercase letter' };
   }
+
   if (!/[a-z]/.test(password)) {
-    return 'Password must contain at least one lowercase letter';
+    return { isValid: false, error: 'Password must contain at least one lowercase letter' };
   }
+
   if (!/\d/.test(password)) {
-    return 'Password must contain at least one number';
+    return { isValid: false, error: 'Password must contain at least one number' };
   }
-  return '';
+
+  return { isValid: true };
 };
 
 /**
- * Validates required field is not empty
- * @param value - Value to validate
- * @param fieldName - Name of the field for error message
- * @returns Error message if invalid, empty string if valid
+ * Required field validator
+ * Validates: Requirements 12.3 (required fields validation)
  */
-export const validateRequired = (value: string | number | boolean, fieldName: string = 'This field'): string => {
-  if (value === '' || value === null || value === undefined) {
-    return `${fieldName} is required`;
+export const validateRequired = (value: any, fieldName: string = 'This field'): ValidationResult => {
+  if (value === null || value === undefined || value === '') {
+    return { isValid: false, error: `${fieldName} is required` };
   }
-  return '';
+
+  if (typeof value === 'string' && value.trim() === '') {
+    return { isValid: false, error: `${fieldName} is required` };
+  }
+
+  if (Array.isArray(value) && value.length === 0) {
+    return { isValid: false, error: `${fieldName} is required` };
+  }
+
+  return { isValid: true };
 };
 
 /**
- * Validates numeric field contains valid number
- * @param value - Value to validate
- * @returns Error message if invalid, empty string if valid
+ * Numeric field validator - positive numbers, valid range
+ * Validates: Requirements 12.4 (numeric fields validation)
  */
-export const validateNumber = (value: string | number): string => {
+export const validateNumeric = (
+  value: any,
+  options: { min?: number; max?: number; allowNegative?: boolean } = {}
+): ValidationResult => {
+  const { min, max, allowNegative = false } = options;
+
   if (value === '' || value === null || value === undefined) {
-    return 'This field is required';
+    return { isValid: false, error: 'Please enter a number' };
   }
+
   const num = Number(value);
+
   if (isNaN(num)) {
-    return 'Must be a valid number';
+    return { isValid: false, error: 'Please enter a valid number' };
   }
-  return '';
+
+  if (!allowNegative && num < 0) {
+    return { isValid: false, error: 'Number must be positive' };
+  }
+
+  if (min !== undefined && num < min) {
+    return { isValid: false, error: `Number must be at least ${min}` };
+  }
+
+  if (max !== undefined && num > max) {
+    return { isValid: false, error: `Number must be at most ${max}` };
+  }
+
+  return { isValid: true };
 };
 
 /**
- * Validates date field contains valid date
- * @param value - Date string to validate (ISO format or common formats)
- * @returns Error message if invalid, empty string if valid
+ * Date field validator - valid date format, future dates if needed
+ * Validates: Requirements 12.5 (date fields validation)
  */
-export const validateDate = (value: string): string => {
+export const validateDate = (
+  value: any,
+  options: { requireFuture?: boolean; requirePast?: boolean } = {}
+): ValidationResult => {
+  const { requireFuture = false, requirePast = false } = options;
+
   if (!value) {
-    return 'Date is required';
+    return { isValid: false, error: 'Date is required' };
   }
+
   const date = new Date(value);
+
   if (isNaN(date.getTime())) {
-    return 'Invalid date format';
+    return { isValid: false, error: 'Please enter a valid date' };
   }
-  return '';
+
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  if (requireFuture) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    if (date < tomorrow) {
+      return { isValid: false, error: 'Date must be in the future' };
+    }
+  }
+
+  if (requirePast) {
+    if (date > now) {
+      return { isValid: false, error: 'Date must be in the past' };
+    }
+  }
+
+  return { isValid: true };
 };
 
 /**
- * Validates minimum length
- * @param value - Value to validate
- * @param minLength - Minimum length required
- * @returns Error message if invalid, empty string if valid
+ * Name validator - minimum 2 characters, maximum 100 characters
+ * Validates: Requirements 12 (form validation)
  */
-export const validateMinLength = (value: string, minLength: number): string => {
-  if (!value) {
-    return 'This field is required';
+export const validateName = (name: string): ValidationResult => {
+  if (!name) {
+    return { isValid: false, error: 'Name is required' };
   }
+
+  const trimmedName = name.trim();
+
+  if (trimmedName.length < 2) {
+    return { isValid: false, error: 'Name must be at least 2 characters' };
+  }
+
+  if (trimmedName.length > 100) {
+    return { isValid: false, error: 'Name must be at most 100 characters' };
+  }
+
+  return { isValid: true };
+};
+
+/**
+ * Phone number validator - format (XXX) XXX-XXXX
+ * Validates: Requirements 12 (form validation)
+ */
+export const validatePhoneNumber = (phone: string): ValidationResult => {
+  if (!phone) {
+    return { isValid: false, error: 'Phone number is required' };
+  }
+
+  // Remove all non-digit characters
+  const digitsOnly = phone.replace(/\D/g, '');
+
+  if (digitsOnly.length !== 10) {
+    return { isValid: false, error: 'Phone number must be 10 digits' };
+  }
+
+  return { isValid: true };
+};
+
+/**
+ * URL validator - valid URL format
+ * Validates: Requirements 12 (form validation)
+ */
+export const validateURL = (url: string): ValidationResult => {
+  if (!url) {
+    return { isValid: false, error: 'URL is required' };
+  }
+
+  try {
+    new URL(url);
+    return { isValid: true };
+  } catch {
+    return { isValid: false, error: 'Please enter a valid URL' };
+  }
+};
+
+/**
+ * Invitation code validator - alphanumeric format
+ * Validates: Requirements 12 (form validation)
+ */
+export const validateInvitationCode = (code: string): ValidationResult => {
+  if (!code) {
+    return { isValid: false, error: 'Invitation code is required' };
+  }
+
+  const trimmedCode = code.trim();
+
+  if (!/^[a-zA-Z0-9]+$/.test(trimmedCode)) {
+    return { isValid: false, error: 'Invitation code must contain only letters and numbers' };
+  }
+
+  if (trimmedCode.length < 6) {
+    return { isValid: false, error: 'Invitation code must be at least 6 characters' };
+  }
+
+  return { isValid: true };
+};
+
+/**
+ * Min length validator
+ */
+export const validateMinLength = (value: string, minLength: number): ValidationResult => {
+  if (!value) {
+    return { isValid: false, error: `Minimum length is ${minLength} characters` };
+  }
+
   if (value.length < minLength) {
-    return `Must be at least ${minLength} characters`;
+    return { isValid: false, error: `Minimum length is ${minLength} characters` };
   }
-  return '';
+
+  return { isValid: true };
 };
 
 /**
- * Validates maximum length
- * @param value - Value to validate
- * @param maxLength - Maximum length allowed
- * @returns Error message if invalid, empty string if valid
+ * Max length validator
  */
-export const validateMaxLength = (value: string, maxLength: number): string => {
-  if (value && value.length > maxLength) {
-    return `Must not exceed ${maxLength} characters`;
-  }
-  return '';
-};
-
-/**
- * Validates value matches pattern
- * @param value - Value to validate
- * @param pattern - Regex pattern to match
- * @param message - Custom error message
- * @returns Error message if invalid, empty string if valid
- */
-export const validatePattern = (value: string, pattern: RegExp, message: string = 'Invalid format'): string => {
+export const validateMaxLength = (value: string, maxLength: number): ValidationResult => {
   if (!value) {
-    return 'This field is required';
+    return { isValid: true };
   }
-  if (!pattern.test(value)) {
-    return message;
+
+  if (value.length > maxLength) {
+    return { isValid: false, error: `Maximum length is ${maxLength} characters` };
   }
-  return '';
+
+  return { isValid: true };
+};
+
+/**
+ * Match validator - for confirming passwords, etc.
+ */
+export const validateMatch = (value: string, matchValue: string, fieldName: string = 'Field'): ValidationResult => {
+  if (value !== matchValue) {
+    return { isValid: false, error: `${fieldName} does not match` };
+  }
+
+  return { isValid: true };
+};
+
+/**
+ * Compose multiple validators
+ * Returns first error found, or undefined if all valid
+ */
+export const composeValidators = (validators: ValidatorFn[]) => (value: any): string | undefined => {
+  for (const validator of validators) {
+    const error = validator(value);
+    if (error) {
+      return error;
+    }
+  }
+  return undefined;
 };
