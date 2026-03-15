@@ -11,3 +11,5 @@ export { Footer } from './Layout/Footer';
 // Table components
 export { DataTable } from './Tables/DataTable';
 export type { DataTableColumn, RowAction, DataTableProps } from './Tables/DataTable';
+export { Pagination } from './Tables/Pagination';
+export type { PaginationProps } from './Tables/Pagination';
