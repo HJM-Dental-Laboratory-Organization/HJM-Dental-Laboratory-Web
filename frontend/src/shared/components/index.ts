@@ -1,6 +1,8 @@
 // Navigation components
 export { default as ProtectedRoute } from './Navigation/ProtectedRoute';
 export { default as RoleBasedRoute } from './Navigation/RoleBasedRoute';
+export { default as Breadcrumb } from './Navigation/Breadcrumb';
+export type { BreadcrumbItem, BreadcrumbProps } from './Navigation/Breadcrumb';
 
 // Layout components
 export { default as Layout } from './Layout/Layout';
