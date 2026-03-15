@@ -40,3 +40,9 @@ export { Spinner } from './Loading/Spinner';
 export type { SpinnerProps } from './Loading/Spinner';
 export { Skeleton } from './Loading/Skeleton';
 export type { SkeletonProps } from './Loading/Skeleton';
+
+// UI components
+export { Button } from './ui/button';
+export type { ButtonProps } from './ui/button';
+export { Link } from './ui/link';
+export type { LinkProps, InternalLinkProps, ExternalLinkProps } from './ui/link';
