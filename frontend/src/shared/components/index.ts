@@ -33,3 +33,8 @@ export { default as Modal } from './Modals/Modal';
 export type { ModalProps } from './Modals/Modal';
 export { default as ConfirmDialog } from './Modals/ConfirmDialog';
 export type { ConfirmDialogProps } from './Modals/ConfirmDialog';
+// Loading components
+export { Spinner } from './Loading/Spinner';
+export type { SpinnerProps } from './Loading/Spinner';
+export { Skeleton } from './Loading/Skeleton';
+export type { SkeletonProps } from './Loading/Skeleton';
