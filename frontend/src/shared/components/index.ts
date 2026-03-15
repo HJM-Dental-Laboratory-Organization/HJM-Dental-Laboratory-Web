@@ -1,5 +1,6 @@
 // Navigation components
 export { default as ProtectedRoute } from './Navigation/ProtectedRoute';
+export { default as RoleBasedRoute } from './Navigation/RoleBasedRoute';
 
 // Layout components
 export { default as Layout } from './Layout/Layout';
