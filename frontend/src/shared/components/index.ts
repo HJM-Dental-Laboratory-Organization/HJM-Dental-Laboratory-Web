@@ -7,3 +7,7 @@ export { default as Layout } from './Layout/Layout';
 export { Header } from './Layout/Header';
 export { Sidebar } from './Layout/Sidebar';
 export { Footer } from './Layout/Footer';
+
+// Table components
+export { DataTable } from './Tables/DataTable';
+export type { DataTableColumn, RowAction, DataTableProps } from './Tables/DataTable';
