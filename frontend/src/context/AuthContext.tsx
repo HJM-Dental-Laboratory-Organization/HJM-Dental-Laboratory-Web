@@ -1,15 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-
-export interface User {
-  userID: number;
-  username: string;
-  email: string;
-  fullName: string;
-  role: 'admin' | 'staff' | 'technician';
-  status: 'active' | 'inactive' | 'suspended';
-  createdAt: string;
-  updatedAt: string;
-}
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { api } from '../services/axiosInstance';
+import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
+import { User, LoginCredentials, RegisterPayload, UpdateUserPayload } from '../types';
 
 export interface AuthContextType {
   user: User | null;
@@ -18,21 +10,24 @@ export interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  register: (data: any) => Promise<void>;
-  updateUser: (data: Partial<User>) => Promise<void>;
+  register: (data: RegisterPayload) => Promise<void>;
+  updateUser: (data: UpdateUserPayload) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize auth state from localStorage on mount
+  /**
+   * Initialize auth state from localStorage on mount
+   * Restores user session if token exists
+   */
   useEffect(() => {
-    const storedToken = localStorage.getItem('authToken');
-    const storedUser = localStorage.getItem('user');
+    const storedToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
 
     if (storedToken && storedUser) {
       try {
@@ -40,51 +35,95 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(JSON.parse(storedUser));
       } catch (error) {
         console.error('Failed to restore auth state:', error);
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('user');
+        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+        localStorage.removeItem(STORAGE_KEYS.USER);
       }
     }
 
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  /**
+   * Authenticate user with email and password
+   * Stores token and user data in state and localStorage
+   */
+  const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // API call will be implemented in Phase 2
-      // For now, this is a placeholder
-      throw new Error('Login not yet implemented');
+      const credentials: LoginCredentials = { email, password };
+      const response = await api.post(API_ENDPOINTS.LOGIN, credentials);
+      
+      const { token: newToken, user: newUser } = response.data.data;
+
+      // Store token and user in state
+      setToken(newToken);
+      setUser(newUser);
+
+      // Persist to localStorage
+      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken);
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const logout = () => {
+  /**
+   * Clear authentication and redirect to login
+   * Removes token and user from state and localStorage
+   */
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-  };
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    
+    // Redirect to login page
+    window.location.href = '/login';
+  }, []);
 
-  const register = async (data: any) => {
+  /**
+   * Register new user account
+   * Automatically logs in user after successful registration
+   */
+  const register = useCallback(async (data: RegisterPayload) => {
     setIsLoading(true);
     try {
-      // API call will be implemented in Phase 2
-      throw new Error('Register not yet implemented');
+      const response = await api.post(API_ENDPOINTS.REGISTER, data);
+      
+      const { token: newToken, user: newUser } = response.data.data;
+
+      // Store token and user in state
+      setToken(newToken);
+      setUser(newUser);
+
+      // Persist to localStorage
+      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken);
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const updateUser = async (data: Partial<User>) => {
+  /**
+   * Update user profile information
+   * Updates user data in state and localStorage
+   */
+  const updateUser = useCallback(async (data: UpdateUserPayload) => {
     setIsLoading(true);
     try {
-      // API call will be implemented in Phase 2
-      throw new Error('Update user not yet implemented');
+      const response = await api.put(API_ENDPOINTS.ME, data);
+      
+      const updatedUser = response.data.data;
+
+      // Update user in state
+      setUser(updatedUser);
+
+      // Update in localStorage
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const value: AuthContextType = {
     user,
@@ -100,6 +139,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+/**
+ * Hook to access authentication context
+ * Must be used within AuthProvider
+ */
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
