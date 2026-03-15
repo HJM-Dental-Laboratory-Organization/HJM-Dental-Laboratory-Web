@@ -13,3 +13,7 @@ export { DataTable } from './Tables/DataTable';
 export type { DataTableColumn, RowAction, DataTableProps } from './Tables/DataTable';
 export { Pagination } from './Tables/Pagination';
 export type { PaginationProps } from './Tables/Pagination';
+
+// Form components
+export { FormField } from './Forms/FormField';
+export type { FormFieldProps } from './Forms/FormField';
