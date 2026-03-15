@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import { api } from '../services/axiosInstance';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
 import { User, LoginCredentials, RegisterPayload, UpdateUserPayload } from '../types';
+import { tokenManager } from '../shared/services/tokenManager';
 
 export interface AuthContextType {
   user: User | null;
@@ -26,7 +27,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * Restores user session if token exists
    */
   useEffect(() => {
-    const storedToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    // Restore tokens from storage to memory
+    tokenManager.restoreFromStorage();
+    
+    const storedToken = tokenManager.getToken();
     const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
 
     if (storedToken && storedUser) {
@@ -35,7 +39,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(JSON.parse(storedUser));
       } catch (error) {
         console.error('Failed to restore auth state:', error);
-        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+        tokenManager.clearAllTokens();
         localStorage.removeItem(STORAGE_KEYS.USER);
       }
     }
@@ -55,12 +59,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       
       const { token: newToken, user: newUser } = response.data.data;
 
-      // Store token and user in state
+      // Store token using tokenManager (both localStorage and memory)
+      tokenManager.storeToken(newToken);
+      
+      // Store user in state and localStorage
       setToken(newToken);
       setUser(newUser);
-
-      // Persist to localStorage
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken);
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
     } finally {
       setIsLoading(false);
@@ -74,7 +78,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    
+    // Clear all tokens using tokenManager
+    tokenManager.clearAllTokens();
+    
+    // Clear user data
     localStorage.removeItem(STORAGE_KEYS.USER);
     
     // Redirect to login page
@@ -92,12 +100,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       
       const { token: newToken, user: newUser } = response.data.data;
 
-      // Store token and user in state
+      // Store token using tokenManager (both localStorage and memory)
+      tokenManager.storeToken(newToken);
+      
+      // Store user in state and localStorage
       setToken(newToken);
       setUser(newUser);
-
-      // Persist to localStorage
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken);
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
     } finally {
       setIsLoading(false);
