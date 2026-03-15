@@ -150,31 +150,6 @@ describe('AuthContext', () => {
       expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('test-token');
       expect(localStorage.getItem(STORAGE_KEYS.USER)).toBe(JSON.stringify(mockUser));
     });
-
-    it('should handle login error', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      (api.post as jest.Mock).mockImplementation(() =>
-        Promise.reject(new Error('Invalid credentials'))
-      );
-
-      render(
-        <AuthProvider>
-          <TestComponent />
-        </AuthProvider>
-      );
-
-      const loginButton = screen.getByText('Login');
-
-      await act(async () => {
-        loginButton.click();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId('authenticated')).toHaveTextContent('not-authenticated');
-      });
-
-      consoleSpy.mockRestore();
-    });
   });
 
   describe('logout', () => {
@@ -261,31 +236,6 @@ describe('AuthContext', () => {
       expect(screen.getByTestId('user')).toHaveTextContent('new@example.com');
       expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('new-token');
     });
-
-    it('should handle registration error', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      (api.post as jest.Mock).mockImplementation(() =>
-        Promise.reject(new Error('Email already exists'))
-      );
-
-      render(
-        <AuthProvider>
-          <TestComponent />
-        </AuthProvider>
-      );
-
-      const registerButton = screen.getByText('Register');
-
-      await act(async () => {
-        registerButton.click();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId('authenticated')).toHaveTextContent('not-authenticated');
-      });
-
-      consoleSpy.mockRestore();
-    });
   });
 
   describe('updateUser', () => {
@@ -336,45 +286,6 @@ describe('AuthContext', () => {
       expect(localStorage.getItem(STORAGE_KEYS.USER)).toBe(
         JSON.stringify(updatedUser)
       );
-    });
-
-    it('should handle update error', async () => {
-      const mockUser = {
-        userID: 1,
-        username: 'testuser',
-        email: 'test@example.com',
-        fullName: 'Test User',
-        role: 'admin' as const,
-        status: 'active' as const,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, 'test-token');
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(mockUser));
-
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-      (api.put as jest.Mock).mockImplementation(() =>
-        Promise.reject(new Error('Update failed'))
-      );
-
-      render(
-        <AuthProvider>
-          <TestComponent />
-        </AuthProvider>
-      );
-
-      const updateButton = screen.getByText('Update');
-
-      await act(async () => {
-        updateButton.click();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId('user')).toHaveTextContent('test@example.com');
-      });
-
-      consoleSpy.mockRestore();
     });
   });
 

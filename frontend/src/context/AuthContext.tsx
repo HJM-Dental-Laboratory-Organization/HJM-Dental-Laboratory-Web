@@ -41,6 +41,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.error('Failed to restore auth state:', error);
         tokenManager.clearAllTokens();
         localStorage.removeItem(STORAGE_KEYS.USER);
+        setToken(null);
+        setUser(null);
       }
     }
 
