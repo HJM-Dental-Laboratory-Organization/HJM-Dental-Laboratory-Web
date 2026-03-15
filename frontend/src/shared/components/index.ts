@@ -27,3 +27,9 @@ export { default as ErrorBoundary } from './Alerts/ErrorBoundary';
 export type { ErrorBoundaryProps } from './Alerts/ErrorBoundary';
 export { default as ToastContainer } from './Alerts/ToastContainer';
 export type { ToastContainerProps } from './Alerts/ToastContainer';
+
+// Modal components
+export { default as Modal } from './Modals/Modal';
+export type { ModalProps } from './Modals/Modal';
+export { default as ConfirmDialog } from './Modals/ConfirmDialog';
+export type { ConfirmDialogProps } from './Modals/ConfirmDialog';
