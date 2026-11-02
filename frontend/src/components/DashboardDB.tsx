@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Box, CircularProgress, Alert } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
+import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
 
 interface Update {
@@ -49,45 +50,83 @@ const DashboardDB: React.FC = () => {
 
   // Fetch dashboard data from API
   useEffect(() => {
+    let isMounted = true
+
     const fetchDashboardData = async () => {
       try {
         setLoading(true)
         setError(null)
 
-        // Fetch status overview (KPIs)
-        const statusRes = await api.get('/dashboard/status-overview')
-        const statusData = statusRes.data.data.summary
-        setKpis({
-          total: statusData.totalCases || 0,
-          accepted: statusData.accepted || 0,
-          declined: statusData.declined || 0,
-          pending: statusData.pending || 0,
-        })
+        // 1. Fetch status overview (KPIs)
+        try {
+          const statusRes = await api.get('/dashboard/status-overview')
+          const statusData = statusRes.data?.data?.summary || statusRes.data?.data || {}
+          if (isMounted) {
+            setKpis({
+              total: statusData.totalCases || statusData.totalJobOrders || 0,
+              accepted: statusData.accepted || 0,
+              declined: statusData.declined || 0,
+              pending: statusData.pending || 0,
+            })
+          }
+        } catch (statusErr) {
+          // Fallback to /dashboard/stats
+          const fallbackRes = await api.get('/dashboard/stats')
+          const stats = fallbackRes.data?.data || {}
+          const byStatus = stats.jobOrdersByStatus || {}
+          const total = stats.totalJobOrders || 0
+          const accepted = (byStatus.accepted || 0) + (byStatus.completed || 0)
+          const declined = (byStatus.declined || 0) + (byStatus.cancelled || 0)
+          if (isMounted) {
+            setKpis({
+              total,
+              accepted,
+              declined,
+              pending: Math.max(0, total - (accepted + declined)),
+            })
+          }
+        }
 
-        // Fetch recent updates
-        const updatesRes = await api.get('/dashboard/current-updates?limit=10')
-        setUpdates(updatesRes.data.data || [])
+        // 2. Fetch recent updates (guarded)
+        try {
+          const updatesRes = await api.get('/dashboard/current-updates?limit=10')
+          if (isMounted) setUpdates(updatesRes.data?.data || [])
+        } catch (e) {
+          console.warn('Current updates fallback:', e)
+        }
 
-        // Fetch notifications
-        const notificationsRes = await api.get('/notifications?limit=10')
-        setNotifications(notificationsRes.data.data || [])
+        // 3. Fetch notifications (guarded)
+        try {
+          const notificationsRes = await api.get('/notifications?limit=10')
+          if (isMounted) setNotifications(notificationsRes.data?.data || [])
+        } catch (e) {
+          console.warn('Notifications fallback:', e)
+        }
 
-        // Fetch daily stats
-        const dailyRes = await api.get('/dashboard/daily-cases?days=10')
-        setDailyData(dailyRes.data.data.daily || [])
+        // 4. Fetch daily stats (guarded)
+        try {
+          const dailyRes = await api.get('/dashboard/daily-cases?days=10')
+          if (isMounted) setDailyData(dailyRes.data?.data?.daily || [])
+        } catch (e) {
+          console.warn('Daily cases fallback:', e)
+        }
 
-        setLoading(false)
-      } catch (err) {
+        if (isMounted) setLoading(false)
+      } catch (err: any) {
         console.error('Error fetching dashboard data:', err)
-        setError('Failed to load dashboard data')
-        setLoading(false)
+        if (isMounted) {
+          setError('Failed to load some dashboard data. Displaying cached/available overview.')
+          setLoading(false)
+        }
       }
     }
 
     fetchDashboardData()
-    // Refresh every 30 seconds
     const interval = setInterval(fetchDashboardData, 30000)
-    return () => clearInterval(interval)
+    return () => {
+      isMounted = false
+      clearInterval(interval)
+    }
   }, [])
 
   const filteredNotifications =
@@ -246,16 +285,24 @@ const DashboardDB: React.FC = () => {
     )
   }
 
-  if (error) {
-    return (
-      <Box sx={{ bgcolor: bgColor, color: textColor, p: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Box>
-    )
-  }
-
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
+      <DashboardHeader
+        subtitle="Overview of lab activities, job orders, and real-time statistics"
+        stats={[
+          { label: 'Total Cases', value: kpis.total },
+          { label: 'Accepted', value: kpis.accepted, color: '#39d98a' },
+          { label: 'Pending', value: kpis.pending, color: '#ffb020' },
+          { label: 'Declined', value: kpis.declined, color: '#ff4d4f' },
+        ]}
+      />
+
+      {error && (
+        <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+
       <Box sx={{ display: 'grid', gridTemplateColumns: '1.2fr .8fr', gap: '16px' }}>
         {/* Left Column */}
         <Box>
