@@ -1,4 +1,6 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { api } from '../services/axiosInstance'
 import { Box, Tooltip, Snackbar, Alert } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
 
@@ -52,6 +54,31 @@ const DashboardOut: React.FC = () => {
   const [showModal, setShowModal] = useState(false)
   const [isEditMode, setIsEditMode] = useState(false)
   const [showAllCustomers, setShowAllCustomers] = useState(false)
+  const [adminMode, setAdminMode] = useState(false)
+
+  // Fetch real clients from database API
+  useEffect(() => {
+    const fetchDentists = async () => {
+      try {
+        const res = await api.get('/clients')
+        const clientData = res.data?.data || res.data || []
+        if (Array.isArray(clientData) && clientData.length > 0) {
+          const mapped: Dentist[] = clientData.map((client: any) => ({
+            fullName: client.clientName || 'Dr. Client',
+            clinicName: client.clinicName || `Clinic #${client.clinicID || 1}`,
+            address: client.clinicAddress || client.address || 'Dental Street',
+            phone: client.phone || 'N/A',
+            mobile: client.contactInfo || '0917-0000000',
+            email: client.email || (client.contactInfo && client.contactInfo.includes('@') ? client.contactInfo : `dentist${client.clientID}@clinic.com`),
+          }))
+          setDentists(mapped)
+        }
+      } catch (err) {
+        console.warn('Could not load live dentists from API:', err)
+      }
+    }
+    fetchDentists()
+  }, [])
   const [formData, setFormData] = useState<Dentist>({
     fullName: '',
     clinicName: '',
@@ -192,93 +219,14 @@ const DashboardOut: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* Welcome Card */}
-      <Box
-        sx={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '16px',
-        }}
-      >
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '24px',
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
-          <Box>
-            <p style={{ margin: '0 0 8px 0', fontSize: '15px', fontWeight: 500 }}>
-              Welcome to Out-Cases!
-            </p>
-            <Box sx={{ display: 'flex', gap: '24px', marginTop: '6px' }}>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>Out-Cases</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  12
-                </b>
-              </Box>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>In-Cases</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  20
-                </b>
-              </Box>
-            </Box>
-          </Box>
-          <img
-            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='20' fill='%23e7ecf3'/%3E%3C/svg%3E"
-            alt="User"
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '50%',
-              background: panelColor,
-              objectFit: 'cover',
-            }}
-          />
-        </Box>
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: '22px',
-            fontWeight: 700,
-            color: '#2f7dff',
-            minWidth: '160px',
-            justifyContent: 'center',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span id="clock">--:--:--</span>
-        </Box>
-      </Box>
+      <DashboardHeader
+        title="Out-Cases & Customer Directory"
+        subtitle="Manage client clinics, contact records, and external dentists"
+        stats={[
+          { label: 'Total Dentists', value: dentists.length },
+          { label: 'View Mode', value: showAllCustomers ? 'All Rows' : 'Paginated', color: '#38bdf8' },
+        ]}
+      />
 
       {/* Out-Cases Table Section */}
       <Box
