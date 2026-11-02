@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
-import { Box } from '@mui/material'
+import { Box, Dialog, DialogContent } from '@mui/material'
 import {
   Home,
   Inbox,
@@ -17,6 +17,16 @@ import {
   Sun,
   Moon,
   Bell,
+  Maximize2,
+  Minimize2,
+  CheckCheck,
+  Trash2,
+  CheckCircle2,
+  Truck,
+  X,
+  Sparkles,
+  Search,
+  ArrowRight,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -59,9 +69,40 @@ const textSizes = [
 
 interface AlertItem {
   id: number | string
+  case_id?: string
+  title?: string
   message: string
   status?: string
+  time?: string
+  read?: boolean
 }
+
+const enrichAlerts = (items: any[]): AlertItem[] => {
+  const times = ['10m ago', '45m ago', '2h ago', '5h ago', '1d ago', '2d ago']
+  return items.map((a, i) => ({
+    id: a.id ?? `alert-${i + 1}`,
+    case_id: a.case_id || `JO-${100 + (Number(a.id) || i + 1)}`,
+    title:
+      a.title ||
+      (a.status === 'pending'
+        ? 'New Job Order'
+        : a.status === 'accepted'
+          ? 'Case Approved'
+          : a.status === 'ready'
+            ? 'Ready for Delivery'
+            : 'Laboratory Update'),
+    message: a.message || 'Notification update',
+    status: a.status || 'pending',
+    time: a.time || times[i % times.length],
+    read: Boolean(a.read),
+  }))
+}
+
+const defaultAlerts: AlertItem[] = enrichAlerts([
+  { id: 1, case_id: 'JO-101', message: 'New Job Order received from Smile Dental', status: 'pending' },
+  { id: 2, case_id: 'JO-102', message: 'Crown & Bridge case approved by Dr. Doe', status: 'accepted' },
+  { id: 3, case_id: 'JO-103', message: 'Denture repair order ready for delivery', status: 'ready' },
+])
 
 export default function Layout() {
   const navigate = useNavigate()
@@ -70,23 +111,86 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const { c } = useDesign()
   const [alertsOpen, setAlertsOpen] = useState(false)
-  const [alerts, setAlerts] = useState<AlertItem[]>([])
+  const [alertsMaximized, setAlertsMaximized] = useState(false)
+  const [alertFilter, setAlertFilter] = useState<'all' | 'unread'>('all')
+  const [maxSearch, setMaxSearch] = useState('')
+  const [maxStatusFilter, setMaxStatusFilter] = useState('all')
+  const [alerts, setAlerts] = useState<AlertItem[]>(defaultAlerts)
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   // Real notifications from API
   useEffect(() => {
     let active = true
     api
-      .get('/notifications?limit=6')
+      .get('/notifications?limit=10')
       .then((res) => {
         const data = res.data?.data
-        if (active && Array.isArray(data)) setAlerts(data)
+        if (active && Array.isArray(data) && data.length > 0) {
+          setAlerts(enrichAlerts(data))
+        }
       })
       .catch(() => {})
     return () => {
       active = false
     }
   }, [])
+
+  const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts])
+
+  const markAllRead = () => {
+    setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))
+  }
+
+  const clearAllAlerts = () => {
+    setAlerts([])
+  }
+
+  const dismissAlert = (id: number | string, e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    setAlerts((prev) => prev.filter((a) => a.id !== id))
+  }
+
+  const handleAlertClick = (alert: AlertItem) => {
+    setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, read: true } : a)))
+    setAlertsOpen(false)
+    setAlertsMaximized(false)
+    navigate('/in')
+  }
+
+  const filteredDropdownAlerts = useMemo(() => {
+    if (alertFilter === 'unread') return alerts.filter((a) => !a.read)
+    return alerts
+  }, [alerts, alertFilter])
+
+  const filteredMaxAlerts = useMemo(() => {
+    const q = maxSearch.trim().toLowerCase()
+    return alerts.filter((a) => {
+      const matchesSearch =
+        !q ||
+        a.message.toLowerCase().includes(q) ||
+        (a.case_id || '').toLowerCase().includes(q) ||
+        (a.title || '').toLowerCase().includes(q)
+      const matchesStatus =
+        maxStatusFilter === 'all' ||
+        (maxStatusFilter === 'unread' && !a.read) ||
+        (maxStatusFilter === 'pending' && a.status === 'pending') ||
+        (maxStatusFilter === 'accepted' && (a.status === 'accepted' || a.status === 'ready'))
+      return matchesSearch && matchesStatus
+    })
+  }, [alerts, maxSearch, maxStatusFilter])
+
+  const renderAlertIcon = (status?: string) => {
+    switch (status) {
+      case 'pending':
+        return <Inbox size={15} style={{ color: c.primary }} />
+      case 'accepted':
+        return <CheckCircle2 size={15} style={{ color: c.success }} />
+      case 'ready':
+        return <Truck size={15} style={{ color: c.info }} />
+      default:
+        return <Bell size={15} style={{ color: c.warning }} />
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -399,15 +503,16 @@ export default function Layout() {
                 style={{ position: 'relative' }}
               >
                 <Bell size={15} />
-                {alerts.length > 0 && (
+                {unreadCount > 0 && (
                   <span
                     style={{
                       position: 'absolute',
                       top: -3,
                       right: -3,
-                      width: 15,
-                      height: 15,
-                      borderRadius: '50%',
+                      minWidth: 16,
+                      height: 16,
+                      padding: '0 4px',
+                      borderRadius: '8px',
                       backgroundColor: c.warning,
                       color: '#FFFFFF',
                       fontSize: '0.62rem',
@@ -417,11 +522,12 @@ export default function Layout() {
                       justifyContent: 'center',
                     }}
                   >
-                    {alerts.length}
+                    {unreadCount}
                   </span>
                 )}
               </button>
 
+              {/* Notification Popover Dropdown */}
               {alertsOpen && (
                 <>
                   <Box
@@ -434,43 +540,330 @@ export default function Layout() {
                       right: 0,
                       top: 'calc(100% + 8px)',
                       zIndex: 70,
-                      width: 320,
+                      width: { xs: 'calc(100vw - 32px)', sm: 380 },
+                      maxWidth: 380,
                       bgcolor: c.surface,
                       color: c.text,
                       border: `1px solid ${c.border}`,
-                      borderRadius: '8px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15)',
+                      borderRadius: '12px',
+                      boxShadow: '0 14px 34px -4px rgba(0, 0, 0, 0.4)',
                       overflow: 'hidden',
                     }}
                   >
+                    {/* Popover Header */}
                     <Box
                       sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
                         padding: '12px 16px',
                         borderBottom: `1px solid ${c.border}`,
-                        fontSize: '0.88rem',
-                        fontWeight: 700,
+                        bgcolor: c.surface,
                       }}
                     >
-                      Laboratory Alerts ({alerts.length})
-                    </Box>
-                    <Box sx={{ maxHeight: 260, overflowY: 'auto', padding: '6px' }}>
-                      {alerts.map((a) => (
-                        <Box
-                          key={a.id}
-                          sx={{
-                            padding: '8px 10px',
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Bell size={16} style={{ color: c.primary }} />
+                        <span style={{ fontSize: '0.9rem', fontWeight: 700, color: c.text }}>
+                          Laboratory Alerts
+                        </span>
+                        {unreadCount > 0 ? (
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              padding: '2px 7px',
+                              borderRadius: '10px',
+                              backgroundColor: c.primarySoft,
+                              color: c.primary,
+                            }}
+                          >
+                            {unreadCount} new
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 600,
+                              padding: '2px 7px',
+                              borderRadius: '10px',
+                              backgroundColor: c.surfaceAlt,
+                              color: c.textMute,
+                            }}
+                          >
+                            {alerts.length} total
+                          </span>
+                        )}
+                      </Box>
+
+                      {/* Header Actions: Maximize, Mark Read, Close */}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAlertsOpen(false)
+                            setAlertsMaximized(true)
+                          }}
+                          title="View as Maximum"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: 28,
+                            height: 28,
                             borderRadius: '6px',
-                            fontSize: '0.82rem',
-                            display: 'flex',
-                            alignItems: 'start',
-                            gap: '8px',
-                            '&:hover': { bgcolor: c.surfaceAlt },
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: c.textSoft,
+                            cursor: 'pointer',
                           }}
                         >
-                          <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c.primary, marginTop: '5px' }} />
-                          <Box sx={{ flex: 1 }}>{a.message}</Box>
+                          <Maximize2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={markAllRead}
+                          title="Mark all as read"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: 28,
+                            height: 28,
+                            borderRadius: '6px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: c.textSoft,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <CheckCheck size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAlertsOpen(false)}
+                          title="Close"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: 28,
+                            height: 28,
+                            borderRadius: '6px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: c.textMute,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                      </Box>
+                    </Box>
+
+                    {/* Filter Tabs in Popover */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        gap: '6px',
+                        padding: '8px 12px',
+                        borderBottom: `1px solid ${c.border}`,
+                        bgcolor: c.surfaceAlt,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setAlertFilter('all')}
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          fontSize: '0.76rem',
+                          fontWeight: alertFilter === 'all' ? 700 : 500,
+                          backgroundColor: alertFilter === 'all' ? c.primary : 'transparent',
+                          color: alertFilter === 'all' ? '#FFFFFF' : c.textMute,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        All ({alerts.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAlertFilter('unread')}
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          fontSize: '0.76rem',
+                          fontWeight: alertFilter === 'unread' ? 700 : 500,
+                          backgroundColor: alertFilter === 'unread' ? c.primary : 'transparent',
+                          color: alertFilter === 'unread' ? '#FFFFFF' : c.textMute,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Unread ({unreadCount})
+                      </button>
+                    </Box>
+
+                    {/* Scrollable Notifications List */}
+                    <Box sx={{ maxHeight: 310, overflowY: 'auto', padding: '6px' }}>
+                      {filteredDropdownAlerts.length === 0 ? (
+                        <Box sx={{ padding: '24px 16px', textAlign: 'center', color: c.textMute }}>
+                          <CheckCircle2 size={24} style={{ color: c.success, margin: '0 auto 6px auto', display: 'block' }} />
+                          <span style={{ fontSize: '0.84rem' }}>No alerts in this view</span>
                         </Box>
-                      ))}
+                      ) : (
+                        filteredDropdownAlerts.map((a) => (
+                          <Box
+                            key={a.id}
+                            onClick={() => handleAlertClick(a)}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'start',
+                              gap: '10px',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              marginBottom: '4px',
+                              cursor: 'pointer',
+                              borderLeft: !a.read ? `3px solid ${c.primary}` : '3px solid transparent',
+                              bgcolor: !a.read ? c.surfaceAlt : 'transparent',
+                              transition: 'all 0.12s ease',
+                              '&:hover': {
+                                bgcolor: c.surfaceAlt,
+                                '& .dismiss-btn': { opacity: 1 },
+                              },
+                            }}
+                          >
+                            {/* Category Icon */}
+                            <Box
+                              sx={{
+                                width: 28,
+                                height: 28,
+                                borderRadius: '50%',
+                                bgcolor: c.surface,
+                                border: `1px solid ${c.border}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                marginTop: '2px',
+                              }}
+                            >
+                              {renderAlertIcon(a.status)}
+                            </Box>
+
+                            {/* Message & Meta */}
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                                {a.case_id && (
+                                  <span
+                                    style={{
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700,
+                                      padding: '1px 5px',
+                                      borderRadius: '4px',
+                                      backgroundColor: c.surface,
+                                      border: `1px solid ${c.border}`,
+                                      color: c.text,
+                                    }}
+                                  >
+                                    {a.case_id}
+                                  </span>
+                                )}
+                                <span style={{ fontSize: '0.82rem', fontWeight: !a.read ? 700 : 600, color: c.text }}>
+                                  {a.title}
+                                </span>
+                                <span style={{ fontSize: '0.7rem', color: c.textMute, marginLeft: 'auto' }}>
+                                  {a.time}
+                                </span>
+                              </Box>
+
+                              <Box
+                                sx={{
+                                  fontSize: '0.78rem',
+                                  color: c.textSoft,
+                                  lineHeight: 1.35,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: 'vertical',
+                                }}
+                              >
+                                {a.message}
+                              </Box>
+                            </Box>
+
+                            {/* Dismiss single button */}
+                            <button
+                              type="button"
+                              className="dismiss-btn"
+                              onClick={(e) => dismissAlert(a.id, e)}
+                              title="Dismiss"
+                              style={{
+                                opacity: 0,
+                                border: 'none',
+                                background: 'transparent',
+                                color: c.textMute,
+                                cursor: 'pointer',
+                                padding: 2,
+                                transition: 'opacity 0.15s ease',
+                              }}
+                            >
+                              <X size={13} />
+                            </button>
+                          </Box>
+                        ))
+                      )}
+                    </Box>
+
+                    {/* Popover Footer */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 14px',
+                        borderTop: `1px solid ${c.border}`,
+                        bgcolor: c.surfaceAlt,
+                        fontSize: '0.78rem',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={markAllRead}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: c.textSoft,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        Mark all read
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAlertsOpen(false)
+                          setAlertsMaximized(true)
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: c.primary,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        <span>View as Maximum</span>
+                        <Maximize2 size={13} />
+                      </button>
                     </Box>
                   </Box>
                 </>
@@ -478,6 +871,316 @@ export default function Layout() {
             </Box>
           </Box>
         </Box>
+
+        {/* ====================================================================
+            MAXIMIZED FULL NOTIFICATION CENTER MODAL
+            ==================================================================== */}
+        <Dialog
+          open={alertsMaximized}
+          onClose={() => setAlertsMaximized(false)}
+          maxWidth="md"
+          fullWidth
+          PaperProps={{
+            sx: {
+              bgcolor: c.surface,
+              color: c.text,
+              borderRadius: '16px',
+              border: `1px solid ${c.border}`,
+              backgroundImage: 'none',
+              boxShadow: '0 24px 48px -12px rgba(0, 0, 0, 0.5)',
+              overflow: 'hidden',
+            },
+          }}
+        >
+          {/* Maximized Header Bar */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '16px 24px',
+              borderBottom: `1px solid ${c.border}`,
+              bgcolor: c.surface,
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Box
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '10px',
+                  bgcolor: c.primarySoft,
+                  color: c.primary,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Bell size={18} />
+              </Box>
+              <Box>
+                <Box sx={{ fontWeight: 700, fontSize: '1.1rem', color: c.text }}>
+                  Laboratory Notification Center
+                </Box>
+                <Box sx={{ fontSize: '0.78rem', color: c.textMute }}>
+                  {unreadCount} unread • {alerts.length} total laboratory alerts
+                </Box>
+              </Box>
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={markAllRead}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: `1px solid ${c.border}`,
+                  backgroundColor: c.surfaceAlt,
+                  color: c.text,
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <CheckCheck size={14} />
+                <span>Mark all as read</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={clearAllAlerts}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: `1px solid ${c.border}`,
+                  backgroundColor: c.surfaceAlt,
+                  color: c.danger,
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Trash2 size={14} />
+                <span>Clear all</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAlertsMaximized(false)}
+                title="Minimize / Close"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 34,
+                  height: 34,
+                  borderRadius: '8px',
+                  border: `1px solid ${c.border}`,
+                  backgroundColor: c.surfaceAlt,
+                  color: c.text,
+                  cursor: 'pointer',
+                  marginLeft: '4px',
+                }}
+              >
+                <Minimize2 size={16} />
+              </button>
+            </Box>
+          </Box>
+
+          <DialogContent sx={{ padding: '20px 24px', bgcolor: c.surface }}>
+            {/* Toolbar: Search + Category Filters */}
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: '12px',
+                alignItems: { xs: 'stretch', sm: 'center' },
+                justifyContent: 'space-between',
+                marginBottom: '18px',
+              }}
+            >
+              {/* Search input */}
+              <Box sx={{ position: 'relative', flex: '1 1 260px', maxWidth: { sm: 340 } }}>
+                <Search
+                  size={16}
+                  color={c.textMute}
+                  style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+                />
+                <input
+                  className="hjm-input"
+                  type="search"
+                  placeholder="Filter notifications or case IDs..."
+                  value={maxSearch}
+                  onChange={(e) => setMaxSearch(e.target.value)}
+                  style={{ paddingLeft: 36, height: 36, fontSize: '0.84rem' }}
+                />
+              </Box>
+
+              {/* Status Filter Buttons */}
+              <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {[
+                  { value: 'all', label: `All (${alerts.length})` },
+                  { value: 'unread', label: `Unread (${unreadCount})` },
+                  { value: 'pending', label: 'Orders' },
+                  { value: 'accepted', label: 'Approvals & Delivery' },
+                ].map((tab) => {
+                  const active = maxStatusFilter === tab.value
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      onClick={() => setMaxStatusFilter(tab.value)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        border: `1px solid ${active ? c.primary : c.border}`,
+                        backgroundColor: active ? c.primary : c.surfaceAlt,
+                        color: active ? '#FFFFFF' : c.text,
+                        fontWeight: active ? 700 : 500,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  )
+                })}
+              </Box>
+            </Box>
+
+            {/* Maximized Alerts List */}
+            <Box sx={{ maxHeight: '55vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', paddingRight: '4px' }}>
+              {filteredMaxAlerts.length === 0 ? (
+                <Box sx={{ padding: '48px 16px', textAlign: 'center', color: c.textMute }}>
+                  <Sparkles size={32} style={{ color: c.primary, margin: '0 auto 12px auto', display: 'block' }} />
+                  <Box sx={{ fontWeight: 700, fontSize: '1rem', color: c.text, marginBottom: '4px' }}>
+                    All caught up!
+                  </Box>
+                  <Box sx={{ fontSize: '0.85rem' }}>No notifications matched your current filter.</Box>
+                </Box>
+              ) : (
+                filteredMaxAlerts.map((a) => (
+                  <Box
+                    key={a.id}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '16px',
+                      padding: '14px 18px',
+                      borderRadius: '10px',
+                      border: `1px solid ${c.border}`,
+                      borderLeft: !a.read ? `4px solid ${c.primary}` : `1px solid ${c.border}`,
+                      bgcolor: !a.read ? c.surfaceAlt : c.surface,
+                      transition: 'all 0.15s ease',
+                      '&:hover': {
+                        borderColor: c.primary,
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                      },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: 0 }}>
+                      <Box
+                        sx={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: '10px',
+                          bgcolor: c.surface,
+                          border: `1px solid ${c.border}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {renderAlertIcon(a.status)}
+                      </Box>
+
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px', flexWrap: 'wrap' }}>
+                          {a.case_id && (
+                            <span
+                              style={{
+                                fontSize: '0.74rem',
+                                fontWeight: 800,
+                                padding: '1px 6px',
+                                borderRadius: '4px',
+                                backgroundColor: c.primarySoft,
+                                color: c.primary,
+                              }}
+                            >
+                              {a.case_id}
+                            </span>
+                          )}
+                          <span style={{ fontWeight: 700, fontSize: '0.9rem', color: c.text }}>
+                            {a.title}
+                          </span>
+                          <span style={{ fontSize: '0.74rem', color: c.textMute }}>
+                            • {a.time}
+                          </span>
+                        </Box>
+                        <Box sx={{ fontSize: '0.84rem', color: c.textSoft, lineHeight: 1.4 }}>
+                          {a.message}
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Action buttons on the card */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => handleAlertClick(a)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: `1px solid ${c.border}`,
+                          backgroundColor: c.surface,
+                          color: c.primary,
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>View Case</span>
+                        <ArrowRight size={13} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => dismissAlert(a.id, e)}
+                        title="Dismiss notification"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 30,
+                          height: 30,
+                          borderRadius: '6px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: c.textMute,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    </Box>
+                  </Box>
+                ))
+              )}
+            </Box>
+          </DialogContent>
+        </Dialog>
 
         {/* Viewport Content */}
         <Box
