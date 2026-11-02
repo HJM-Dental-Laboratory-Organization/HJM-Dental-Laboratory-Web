@@ -160,13 +160,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 sx={{
                   bgcolor: c.surface,
                   border: `1px solid ${c.border}`,
-                  borderRadius: '10px',
+                  borderRadius: '12px',
                   padding: '16px 20px',
                   boxShadow: c.shadow,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '12px',
+                  transition: 'all 0.15s ease',
+                  '&:hover': {
+                    borderColor: c.borderStrong,
+                    boxShadow: '0 6px 18px -2px rgba(15, 23, 42, 0.12)',
+                  },
                 }}
               >
                 <Box>

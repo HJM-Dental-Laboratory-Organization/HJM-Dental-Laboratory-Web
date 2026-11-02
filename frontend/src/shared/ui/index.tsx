@@ -429,3 +429,204 @@ export const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Modular Table Pagination (Shared across In-Cases, Out-Cases, etc.) */
+/* ------------------------------------------------------------------ */
+
+export interface PaginationProps {
+  page: number
+  totalPages: number
+  onPageChange: (newPage: number) => void
+  disabled?: boolean
+  totalItems?: number
+  pageSize?: number
+  itemLabel?: string
+  className?: string
+}
+
+export const getTruncatedPageNumbers = (current: number, total: number): (number | 'ellipsis')[] => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, 'ellipsis', total]
+  }
+  if (current >= total - 2) {
+    return [1, 'ellipsis', total - 3, total - 2, total - 1, total]
+  }
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total]
+}
+
+export const Pagination: React.FC<PaginationProps> = ({
+  page,
+  totalPages,
+  onPageChange,
+  disabled = false,
+  totalItems,
+  pageSize,
+  itemLabel = 'records',
+  className = '',
+}) => {
+  const { c } = useDesign()
+  const safePage = Math.min(Math.max(1, page), Math.max(1, totalPages))
+  const pageNumbers = getTruncatedPageNumbers(safePage, totalPages)
+
+  const hasRange = typeof totalItems === 'number' && typeof pageSize === 'number'
+  const startIndex = hasRange ? (safePage - 1) * pageSize : 0
+  const endIndex = hasRange ? Math.min(startIndex + pageSize, totalItems) : 0
+
+  return (
+    <Box
+      className={className}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: hasRange ? 'space-between' : 'flex-end',
+        padding: '14px 20px',
+        borderTop: `1px solid ${c.border}`,
+        bgcolor: c.surface,
+        fontSize: '0.85rem',
+        color: c.textMute,
+        flexWrap: 'wrap',
+        gap: '12px',
+      }}
+    >
+      {/* Range Summary on the Left */}
+      {hasRange && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span>Showing</span>
+          <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {totalItems === 0 ? 0 : startIndex + 1}
+          </strong>
+          <span>to</span>
+          <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {endIndex}
+          </strong>
+          <span>of</span>
+          <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {totalItems}
+          </strong>
+          <span>{itemLabel}</span>
+        </Box>
+      )}
+
+      {/* Numbered Controls on the Right */}
+      {totalPages > 1 && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          {/* Previous Page Button */}
+          <button
+            type="button"
+            disabled={disabled || safePage <= 1}
+            onClick={() => onPageChange(Math.max(1, safePage - 1))}
+            aria-label="Previous page"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '4px',
+              height: 34,
+              padding: '0 10px',
+              borderRadius: '7px',
+              border: `1px solid ${c.border}`,
+              backgroundColor: c.surfaceAlt,
+              color: safePage <= 1 ? c.textMute : c.text,
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: safePage <= 1 || disabled ? 'not-allowed' : 'pointer',
+              opacity: safePage <= 1 || disabled ? 0.4 : 1,
+              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            ← Prev
+          </button>
+
+          {/* Number Buttons & Ellipsis */}
+          {pageNumbers.map((p, idx) => {
+            if (p === 'ellipsis') {
+              return (
+                <span
+                  key={`ellipsis-${idx}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 24,
+                    height: 34,
+                    color: c.textMute,
+                    fontSize: '0.86rem',
+                    userSelect: 'none',
+                  }}
+                >
+                  …
+                </span>
+              )
+            }
+
+            const isActive = p === safePage
+            return (
+              <button
+                key={`page-${p}`}
+                type="button"
+                disabled={disabled}
+                onClick={() => onPageChange(p)}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={`Page ${p}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: 34,
+                  height: 34,
+                  padding: '0 6px',
+                  borderRadius: '7px',
+                  border: `1.5px solid ${isActive ? c.primary : c.border}`,
+                  backgroundColor: isActive ? c.primary : c.surfaceAlt,
+                  color: isActive ? '#FFFFFF' : c.text,
+                  fontWeight: isActive ? 800 : 600,
+                  fontSize: '0.86rem',
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                  boxShadow: isActive
+                    ? '0 2px 6px rgba(13, 148, 136, 0.35)'
+                    : '0 1px 2px rgba(15, 23, 42, 0.04)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {p}
+              </button>
+            )
+          })}
+
+          {/* Next Page Button */}
+          <button
+            type="button"
+            disabled={disabled || safePage >= totalPages}
+            onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+            aria-label="Next page"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '4px',
+              height: 34,
+              padding: '0 10px',
+              borderRadius: '7px',
+              border: `1px solid ${c.border}`,
+              backgroundColor: c.surfaceAlt,
+              color: safePage >= totalPages ? c.textMute : c.text,
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: safePage >= totalPages || disabled ? 'not-allowed' : 'pointer',
+              opacity: safePage >= totalPages || disabled ? 0.4 : 1,
+              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            Next →
+          </button>
+        </Box>
+      )}
+    </Box>
+  )
+}
+

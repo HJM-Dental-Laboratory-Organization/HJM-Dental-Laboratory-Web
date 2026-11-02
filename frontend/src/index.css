@@ -142,28 +142,33 @@ body {
 .hjm-btn--primary {
   background-color: var(--c-primary, #0D9488);
   color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.35), 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .hjm-btn--primary:hover:not(:disabled) {
   background-color: var(--c-primary-hover, #0F766E);
-  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.3);
+  box-shadow: 0 4px 10px rgba(13, 148, 136, 0.4);
 }
 
 .hjm-btn--secondary {
   background-color: var(--c-surface, #FFFFFF);
   color: var(--c-text, #0F172A);
-  border: 1px solid var(--c-border, #E2E8F0);
+  border: 1px solid var(--c-border, #CBD5E1);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .hjm-btn--secondary:hover:not(:disabled) {
   background-color: var(--c-surface-alt, #F1F5F9);
-  border-color: var(--c-border-strong, #CBD5E1);
+  border-color: var(--c-border-strong, #94A3B8);
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1);
 }
 
 .hjm-btn--danger {
   background-color: var(--c-danger, #DC2626);
   color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.3);
 }
 .hjm-btn--danger:hover:not(:disabled) {
   opacity: 0.92;
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.4);
 }
 
 .hjm-btn--ghost {
@@ -185,7 +190,8 @@ body {
   border-radius: 6px;
   background-color: var(--c-surface, #FFFFFF);
   color: var(--c-text-soft, #475569);
-  border: 1px solid var(--c-border, #E2E8F0);
+  border: 1px solid var(--c-border, #CBD5E1);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -193,6 +199,8 @@ body {
 }
 .hjm-chrome-btn:hover {
   background-color: var(--c-surface-alt, #F1F5F9);
+  border-color: var(--c-border-strong, #94A3B8);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
   color: var(--c-text, #0F172A);
 }
 
@@ -205,15 +213,16 @@ body {
   padding: 8px 12px;
   font-size: 0.92rem;
   border-radius: 6px;
-  border: 1px solid var(--c-border, #E2E8F0);
+  border: 1px solid var(--c-border, #CBD5E1);
   background-color: var(--c-surface, #FFFFFF);
   color: var(--c-text, #0F172A);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   box-sizing: border-box;
 }
 .hjm-input:focus {
   border-color: var(--c-primary, #0D9488);
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18), 0 1px 2px rgba(15, 23, 42, 0.05);
   outline: none;
 }
 

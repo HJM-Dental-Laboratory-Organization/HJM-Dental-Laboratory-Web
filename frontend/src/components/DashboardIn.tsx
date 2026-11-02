@@ -11,11 +11,9 @@ import {
   ArrowDown,
   Layers,
   Stethoscope,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Card, ConfirmDialog, EmptyState, StatusPill, getStatusMeta, useToast } from '../shared/ui'
+import { Button, Card, ConfirmDialog, EmptyState, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
 import { useDesign } from '../theme/design'
 import { clientService, jobOrderService } from '../services'
 import { Client } from '../types/api'
@@ -55,20 +53,6 @@ const statusFilters = [
   { value: 'in progress', label: 'In progress' },
   { value: 'completed', label: 'Completed' },
 ]
-
-/** Generates standard pagination items: 1, 2, 3, ..., last */
-const getPageNumbers = (current: number, total: number): (number | 'ellipsis')[] => {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1)
-  }
-  if (current <= 3) {
-    return [1, 2, 3, 4, 'ellipsis', total]
-  }
-  if (current >= total - 2) {
-    return [1, 'ellipsis', total - 3, total - 2, total - 1, total]
-  }
-  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total]
-}
 
 /* ------------------------------------------------------------------ */
 /* Component                                                           */
@@ -244,7 +228,6 @@ const DashboardIn: React.FC = () => {
   const startIndex = (safePage - 1) * pageSize
   const endIndex = Math.min(startIndex + pageSize, sortedOrders.length)
   const pagedOrders = sortedOrders.slice(startIndex, endIndex)
-  const pageNumbers = getPageNumbers(safePage, totalPages)
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -346,6 +329,7 @@ const DashboardIn: React.FC = () => {
                 borderRadius: '8px',
                 bgcolor: c.surfaceAlt,
                 border: `1px solid ${c.border}`,
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
                 fontSize: '0.82rem',
               }}
             >
@@ -365,6 +349,7 @@ const DashboardIn: React.FC = () => {
                 borderRadius: '8px',
                 bgcolor: c.surfaceAlt,
                 border: `1px solid ${c.border}`,
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
                 fontSize: '0.82rem',
               }}
             >
@@ -583,147 +568,16 @@ const DashboardIn: React.FC = () => {
           </div>
         )}
 
-        {/* Table Footer with Summary on Left & Numbered Pagination (1, 2, 3, ... last) on Right */}
+        {/* Shared Modular Table Pagination */}
         {sortedOrders.length > 0 && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '14px 20px',
-              borderTop: `1px solid ${c.border}`,
-              bgcolor: c.surface,
-              fontSize: '0.85rem',
-              color: c.textMute,
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
-            {/* Left: Range and Total Counter */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span>Showing</span>
-              <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {sortedOrders.length === 0 ? 0 : startIndex + 1}
-              </strong>
-              <span>to</span>
-              <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {endIndex}
-              </strong>
-              <span>of</span>
-              <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {sortedOrders.length}
-              </strong>
-              <span>cases</span>
-            </Box>
-
-            {/* Right: Numbered Pagination Controls (1, 2, 3, ... last) */}
-            {totalPages > 1 && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                {/* Previous Page Button */}
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  aria-label="Previous page"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minWidth: 32,
-                    height: 32,
-                    padding: '0 8px',
-                    borderRadius: '7px',
-                    border: `1px solid ${c.border}`,
-                    backgroundColor: c.surfaceAlt,
-                    color: safePage <= 1 ? c.textMute : c.text,
-                    cursor: safePage <= 1 ? 'not-allowed' : 'pointer',
-                    opacity: safePage <= 1 ? 0.35 : 1,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-
-                {/* Page Number Buttons: 1, 2, 3, ... (last) */}
-                {pageNumbers.map((p, idx) => {
-                  if (p === 'ellipsis') {
-                    return (
-                      <span
-                        key={`ellipsis-${idx}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: 24,
-                          height: 32,
-                          color: c.textMute,
-                          fontSize: '0.85rem',
-                          userSelect: 'none',
-                        }}
-                      >
-                        …
-                      </span>
-                    )
-                  }
-
-                  const isActive = p === safePage
-                  return (
-                    <button
-                      key={`page-${p}`}
-                      type="button"
-                      onClick={() => setPage(p)}
-                      aria-current={isActive ? 'page' : undefined}
-                      aria-label={`Page ${p}`}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        minWidth: 32,
-                        height: 32,
-                        padding: '0 6px',
-                        borderRadius: '7px',
-                        border: `1.5px solid ${isActive ? c.primary : c.border}`,
-                        backgroundColor: isActive ? c.primary : c.surfaceAlt,
-                        color: isActive ? '#FFFFFF' : c.text,
-                        fontWeight: isActive ? 800 : 600,
-                        fontSize: '0.84rem',
-                        cursor: 'pointer',
-                        boxShadow: isActive ? `0 2px 8px ${c.primarySoft}` : 'none',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {p}
-                    </button>
-                  )
-                })}
-
-                {/* Next Page Button */}
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Next page"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minWidth: 32,
-                    height: 32,
-                    padding: '0 8px',
-                    borderRadius: '7px',
-                    border: `1px solid ${c.border}`,
-                    backgroundColor: c.surfaceAlt,
-                    color: safePage >= totalPages ? c.textMute : c.text,
-                    cursor: safePage >= totalPages ? 'not-allowed' : 'pointer',
-                    opacity: safePage >= totalPages ? 0.35 : 1,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </Box>
-            )}
-          </Box>
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={sortedOrders.length}
+            pageSize={pageSize}
+            itemLabel="cases"
+            onPageChange={setPage}
+          />
         )}
       </Card>
 

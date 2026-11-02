@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
-import { Card, Button, Field, Modal, ConfirmDialog, useToast } from '../shared/ui'
+import { Card, Button, Field, Modal, ConfirmDialog, useToast, Pagination } from '../shared/ui'
 import { PlusCircle, Search, Edit3, Trash2, Users, Mail, MapPin, Building2, UserCheck } from 'lucide-react'
 
 export interface Dentist {
@@ -348,62 +348,31 @@ const DashboardOut: React.FC = () => {
           </table>
         </div>
 
-        {/* Pagination & Count */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: 18,
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <span style={{ fontSize: 14, color: c.textMute }}>
-            Showing {filteredDentists.length === 0 ? 0 : startIndex + 1} to{' '}
-            {Math.min(startIndex + rowsPerPage, filteredDentists.length)} of {filteredDentists.length} dentists
-          </span>
+        {/* Shared Modular Pagination & Count */}
+        {!showAllCustomers && filteredDentists.length > 0 && (
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredDentists.length}
+            pageSize={rowsPerPage}
+            itemLabel="dentists"
+            onPageChange={setCurrentPage}
+          />
+        )}
 
-          {!showAllCustomers && totalPages > 1 && (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button
-                variant="secondary"
-                size="md"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              >
-                ← Prev
-              </Button>
-              {Array.from({ length: totalPages }).map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setCurrentPage(i + 1)}
-                  style={{
-                    minWidth: 36,
-                    height: 36,
-                    borderRadius: 6,
-                    border: `1.5px solid ${currentPage === i + 1 ? c.primary : c.border}`,
-                    backgroundColor: currentPage === i + 1 ? c.primary : 'transparent',
-                    color: currentPage === i + 1 ? '#FFFFFF' : c.text,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {i + 1}
-                </button>
-              ))}
-              <Button
-                variant="secondary"
-                size="md"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              >
-                Next →
-              </Button>
-            </div>
-          )}
-        </div>
+        {showAllCustomers && filteredDentists.length > 0 && (
+          <div
+            style={{
+              padding: '14px 20px',
+              borderTop: `1px solid ${c.border}`,
+              backgroundColor: c.surface,
+              fontSize: '0.85rem',
+              color: c.textMute,
+            }}
+          >
+            <span>Showing all <strong style={{ color: c.text }}>{filteredDentists.length}</strong> dentists (unpaginated)</span>
+          </div>
+        )}
       </Card>
 
       {/* Add / Edit Dentist Modal */}

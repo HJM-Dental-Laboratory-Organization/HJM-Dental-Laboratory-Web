@@ -196,7 +196,7 @@ const DashboardDB: React.FC = () => {
               }
             />
           ) : (
-            <div style={{ overflowX: 'auto', borderRadius: '6px', border: `1px solid ${c.border}` }}>
+            <div style={{ overflowX: 'auto', borderRadius: '8px', border: `1px solid ${c.border}`, boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)' }}>
               <table className="hjm-table">
                 <thead>
                   <tr>
@@ -291,10 +291,16 @@ const DashboardDB: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
+                    padding: '11px 16px',
                     borderRadius: '8px',
                     bgcolor: c.surfaceAlt,
                     border: `1px solid ${c.border}`,
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    transition: 'all 0.15s ease',
+                    '&:hover': {
+                      borderColor: c.borderStrong,
+                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                    },
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -309,10 +315,16 @@ const DashboardDB: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
+                    padding: '11px 16px',
                     borderRadius: '8px',
                     bgcolor: c.surfaceAlt,
                     border: `1px solid ${c.border}`,
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    transition: 'all 0.15s ease',
+                    '&:hover': {
+                      borderColor: c.borderStrong,
+                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                    },
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -327,10 +339,16 @@ const DashboardDB: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
+                    padding: '11px 16px',
                     borderRadius: '8px',
                     bgcolor: c.surfaceAlt,
                     border: `1px solid ${c.border}`,
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    transition: 'all 0.15s ease',
+                    '&:hover': {
+                      borderColor: c.borderStrong,
+                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                    },
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
