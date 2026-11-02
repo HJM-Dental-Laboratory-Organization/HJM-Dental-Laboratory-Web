@@ -1,64 +1,60 @@
+/*
+ * HJM "Clinic Paper" base styles.
+ * Colour tokens are injected at runtime from src/theme/design.ts (applyCssVars) so that
+ * light/dark stay in one place. The values below are only the first-paint fallback.
+ */
 :root {
-  /* Design Tokens - Dark Mode (Crisp Slate & Vibrant Accents) */
-  --bg: #0b0f19;
-  --panel: #131b2e;
-  --panel-2: #1e293b;
-  --text: #ffffff;
-  --text-secondary: #94a3b8;
-  --muted: #64748b;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --accent: #10b981;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --ring: #3b82f666;
-  --border: #334155;
-  --border-focus: #38bdf8;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  --radius: 12px;
-  --gap: 20px;
+  --bg: #f3efe6;
+  --surface: #ffffff;
+  --surface-alt: #f9f6ef;
+  --sunken: #ece6d8;
+  --border: #d9d2c2;
+  --border-strong: #8c8676;
+  --text: #1c2b2d;
+  --text-soft: #40504f;
+  --text-mute: #5b6767;
+  --primary: #0b6b63;
+  --primary-hover: #085650;
+  --primary-soft: #ddf0ec;
+  --on-primary: #ffffff;
+  --success: #17753a;
+  --success-soft: #dff3e5;
+  --warning: #8f4a00;
+  --warning-soft: #fcebcf;
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+  --danger-soft: #fbe3e0;
+  --info: #1f4fa3;
+  --info-soft: #e1eafb;
+  --focus: #c2570c;
+  --shadow: 0 1px 2px rgba(28, 43, 45, 0.06), 0 8px 22px rgba(28, 43, 45, 0.07);
+  --nav-bg: #0c3b38;
+  --nav-text: #eaf5f2;
+  --nav-mute: #a9cbc5;
+  --nav-hover: rgba(255, 255, 255, 0.12);
+  --nav-active-bg: #fbf8f1;
+  --nav-active-text: #0c3b38;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Legacy aliases still referenced by a few older components */
+  --muted: var(--text-mute);
+  --border-focus: var(--focus);
   --ui-scale: 1;
 
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  line-height: 1.6;
-  font-weight: 400;
-  font-size: 16px;
-  letter-spacing: 0.2px;
-
-  color-scheme: light dark;
+  font-family: var(--font-body);
+  font-size: 112.5%; /* 18px base: comfortable default for older readers */
+  line-height: 1.55;
   color: var(--text);
   background-color: var(--bg);
-
-  font-synthesis: none;
+  color-scheme: light;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-[data-theme='light'] {
-  /* Design Tokens - Light Mode (Clean Slate & High Contrast Text) */
-  --bg: #f8fafc;
-  --panel: #ffffff;
-  --panel-2: #f1f5f9;
-  --text: #0f172a;
-  --text-secondary: #334155;
-  --muted: #64748b;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --accent: #059669;
-  --danger: #dc2626;
-  --warning: #d97706;
-  --border: #cbd5e1;
-  --border-focus: #2563eb;
-  --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -73,69 +69,315 @@ body {
 }
 
 body {
-  margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-size: 16px;
-  line-height: 1.6;
-  letter-spacing: 0.2px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
 #root {
   width: 100%;
   min-height: 100vh;
-  margin: 0 auto;
-  text-align: left;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0;
 }
 
 a {
-  font-weight: 600;
   color: var(--primary);
-  text-decoration: underline;
+  font-weight: 600;
   text-underline-offset: 3px;
 }
 
-a:hover {
-  color: var(--primary-hover);
+/* ---------- Accessibility ---------- */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
-/* High Contrast Input & Button Focus Rings for Accessibility */
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-button:focus-visible {
-  outline: 3px solid var(--border-focus) !important;
-  outline-offset: 2px !important;
-}
-
-/* Elderly-friendly Big Buttons */
-.btn-large {
-  min-height: 48px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: 700;
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -64px;
+  z-index: 3000;
+  padding: 12px 18px;
   border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  border: 2px solid var(--focus);
+  transition: top 0.15s;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Buttons ---------- */
+.hjm-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.05s;
 }
 
-.btn-large:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+.hjm-btn--md {
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 0.94rem;
 }
 
-.btn-large:active {
-  transform: translateY(0);
+.hjm-btn--full {
+  width: 100%;
 }
 
-/* Clean Custom Scrollbar */
+.hjm-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hjm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hjm-btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.hjm-btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.hjm-btn--secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.hjm-btn--secondary:hover:not(:disabled) {
+  background: var(--sunken);
+}
+
+.hjm-btn--secondary[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hjm-btn--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.hjm-btn--danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.hjm-btn--ghost {
+  background: transparent;
+  color: var(--primary);
+}
+
+.hjm-btn--ghost:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.spin-icon {
+  animation: hjm-spin 0.9s linear infinite;
+}
+
+@keyframes hjm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Forms ---------- */
+.hjm-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hjm-label .req {
+  color: var(--danger);
+}
+
+.hjm-hint {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--text-mute);
+}
+
+.hjm-error {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.hjm-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.hjm-input::placeholder {
+  color: var(--text-mute);
+  opacity: 1;
+}
+
+.hjm-input:focus {
+  border-color: var(--primary);
+}
+
+.hjm-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+textarea.hjm-input {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+select.hjm-input {
+  cursor: pointer;
+}
+
+/* ---------- Data tables ---------- */
+.hjm-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hjm-table th {
+  padding: 14px 18px;
+  background: var(--sunken);
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hjm-table td {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.hjm-table tbody tr:hover {
+  background: var(--surface-alt);
+}
+
+/* ---------- Top navigation tabs ---------- */
+.hjm-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  color: var(--nav-text);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.hjm-nav-tab:hover {
+  background: var(--nav-hover);
+}
+
+.hjm-nav-tab[aria-current='page'] {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
+  font-weight: 800;
+}
+
+.hjm-nav-tab:focus-visible {
+  outline-color: #ffd699;
+}
+
+.hjm-chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: var(--nav-text);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.hjm-chrome-btn:hover {
+  background: var(--nav-hover);
+}
+
+.hjm-chrome-btn[aria-pressed='true'] {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
+  border-color: var(--nav-active-bg);
+}
+
+/* ---------- Scrollbars ---------- */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
@@ -143,10 +385,29 @@ button:focus-visible {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 5px;
+  background: var(--border-strong);
+  border-radius: 8px;
+  border: 3px solid var(--bg);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+/* ---------- Action tiles ---------- */
+.hjm-tile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+
+.hjm-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
 }

@@ -12,7 +12,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('darkMode')
-    return saved !== null ? JSON.parse(saved) : true
+    return saved !== null ? JSON.parse(saved) : false
   })
   const [uiScale, setUiScale] = useState(() => {
     const saved = localStorage.getItem('uiScale')
@@ -32,7 +32,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     const savedDarkMode = localStorage.getItem('darkMode')
-    const isDark = savedDarkMode !== null ? JSON.parse(savedDarkMode) : true
+    const isDark = savedDarkMode !== null ? JSON.parse(savedDarkMode) : false
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 
     const savedUiScale = localStorage.getItem('uiScale')

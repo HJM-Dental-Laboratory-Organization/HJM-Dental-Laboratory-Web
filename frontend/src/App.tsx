@@ -1,9 +1,11 @@
+import { useEffect, useMemo } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 
-import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext'
+import { ThemeProvider as CustomThemeProvider, useTheme } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
+import { darkColors, lightColors, fonts, applyCssVars } from './theme/design'
 import { ProtectedRoute } from './shared/components/Navigation'
 import Layout from './components/Layout'
 import Login from './components/Login'
@@ -23,58 +25,77 @@ import ExternalData from './components/ExternalData'
 import Settings from './components/Settings'
 import About from './components/About'
 
-const theme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: {
-      main: '#1976d2',
-    },
-    secondary: {
-      main: '#dc004e',
-    },
-    success: {
-      main: '#2e7d32',
-    },
-    warning: {
-      main: '#ed6c02',
-    },
-  },
-})
+/** Builds the MUI theme from the same tokens the rest of the UI uses. */
+function ThemedApp() {
+  const { darkMode } = useTheme()
+  const c = darkMode ? darkColors : lightColors
+
+  useEffect(() => {
+    applyCssVars(c)
+  }, [c])
+
+  const theme = useMemo(
+    () =>
+      createTheme({
+        palette: {
+          mode: darkMode ? 'dark' : 'light',
+          primary: { main: c.primary, contrastText: c.onPrimary },
+          error: { main: c.danger },
+          success: { main: c.success },
+          warning: { main: c.warning },
+          info: { main: c.info },
+          background: { default: c.bg, paper: c.surface },
+          text: { primary: c.text, secondary: c.textSoft },
+          divider: c.border,
+        },
+        shape: { borderRadius: 14 },
+        typography: {
+          fontFamily: fonts.body,
+          button: { textTransform: 'none', fontWeight: 700 },
+        },
+      }),
+    [darkMode, c],
+  )
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/admin/invite" element={<AdminRegister />} />
+        <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<DashboardDB />} />
+          <Route path="in" element={<DashboardIn />} />
+          <Route path="out" element={<DashboardOut />} />
+          <Route path="prices" element={<DashboardPrices />} />
+          <Route path="due" element={<DashboardDue />} />
+          <Route path="statement" element={<StatementOfAccount />} />
+          <Route path="pickup" element={<PickupMonitoring />} />
+          <Route path="external" element={<ExternalData />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="about" element={<About />} />
+        </Route>
+      </Routes>
+    </ThemeProvider>
+  )
+}
 
 function App() {
   return (
     <CustomThemeProvider>
       <AuthProvider>
-        <ThemeProvider theme={theme}>
-          <CssBaseline />
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/admin/invite" element={<AdminRegister />} />
-            <Route path="/accept-invite" element={<AcceptInvite />} />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Layout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<DashboardDB />} />
-              <Route path="in" element={<DashboardIn />} />
-              <Route path="out" element={<DashboardOut />} />
-              <Route path="prices" element={<DashboardPrices />} />
-              <Route path="due" element={<DashboardDue />} />
-              <Route path="statement" element={<StatementOfAccount />} />
-              <Route path="pickup" element={<PickupMonitoring />} />
-              <Route path="external" element={<ExternalData />} />
-              <Route path="settings" element={<Settings />} />
-              <Route path="about" element={<About />} />
-            </Route>
-          </Routes>
-        </ThemeProvider>
+        <ThemedApp />
       </AuthProvider>
     </CustomThemeProvider>
   )
