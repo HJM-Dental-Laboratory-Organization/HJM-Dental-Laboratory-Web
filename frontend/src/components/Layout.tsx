@@ -76,6 +76,23 @@ export default function Layout() {
     return () => clearInterval(interval)
   }, [])
 
+  const u = user as any
+  const displayName =
+    u?.name ||
+    u?.fullName ||
+    (u?.firstName && u?.lastName ? `${u.firstName} ${u.lastName}` : '') ||
+    u?.username ||
+    (u?.email ? u.email.split('@')[0] : 'Administrator')
+
+  const initials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((w: string) => w[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase() || 'AD'
+
   const handleNavigation = (path: string) => {
     navigate(path)
   }
@@ -592,9 +609,9 @@ export default function Layout() {
                   fontSize: '12px',
                 }}
               >
-                {user?.name?.charAt(0).toUpperCase() || 'ED'}
+                {initials}
               </Box>
-              <span style={{ fontSize: '14px' }}>{user?.name || 'E.delacruz'}</span>
+              <span style={{ fontSize: '14px' }}>{displayName}</span>
             </Box>
 
             {showUserMenu && (

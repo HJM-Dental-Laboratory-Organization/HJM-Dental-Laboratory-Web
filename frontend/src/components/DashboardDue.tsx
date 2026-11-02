@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Box } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
+import DashboardHeader from '../shared/components/DashboardHeader'
 
 interface DueItem {
   id?: number
@@ -168,93 +169,14 @@ const DashboardDue: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* Welcome Card */}
-      <Box
-        sx={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '16px',
-        }}
-      >
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '24px',
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
-          <Box>
-            <p style={{ margin: '0 0 8px 0', fontSize: '15px', fontWeight: 500 }}>
-              Welcome to Due Date Monitoring!
-            </p>
-            <Box sx={{ display: 'flex', gap: '24px', marginTop: '6px' }}>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>Due Today</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  8
-                </b>
-              </Box>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>All Cases</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  {dueItems.length}
-                </b>
-              </Box>
-            </Box>
-          </Box>
-          <img
-            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='20' fill='%23e7ecf3'/%3E%3C/svg%3E"
-            alt="User"
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '50%',
-              background: panelColor,
-              objectFit: 'cover',
-            }}
-          />
-        </Box>
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: '22px',
-            fontWeight: 700,
-            color: '#2f7dff',
-            minWidth: '160px',
-            justifyContent: 'center',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span id="clock">--:--:--</span>
-        </Box>
-      </Box>
+      <DashboardHeader
+        title="Due Date Monitoring"
+        subtitle="Track impending delivery deadlines and case milestones"
+        stats={[
+          { label: 'Total Due', value: dueItems.length },
+          { label: 'Page', value: `${currentPage} of ${totalPages || 1}` },
+        ]}
+      />
 
       {/* Due Date Monitoring Section */}
       <Box
