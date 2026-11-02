@@ -1,435 +1,191 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Box, CircularProgress, Alert, Tooltip, Snackbar } from '@mui/material'
-import { useTheme } from '../context/ThemeContext'
-import DashboardHeader from '../shared/components/DashboardHeader'
-import { api } from '../services/axiosInstance'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Box, CircularProgress } from '@mui/material'
 import {
   Inbox,
   Send,
   FileText,
   Calendar,
-  RotateCw,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  TrendingUp,
-  Activity,
-  Layers,
   ChevronRight,
-  Truck,
-  CheckCircle,
+  Layers,
+  PieChart,
+  BarChart3,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { Button, Card, EmptyState, SectionLabel, StatusPill, getStatusMeta, useToast } from '../shared/ui'
+import { useDesign, toneColors, Tone } from '../theme/design'
+import { api } from '../services/axiosInstance'
 
-interface Update {
-  id: number
-  case_id: string
-  message: string
-  status: 'ok' | 'pend' | 'err'
-  created_at: string
-}
-
-interface Notification {
-  id: number
-  case_id: string
-  message: string
-  status: 'accepted' | 'declined' | 'pending'
+interface Summary {
+  total: number
+  accepted: number
+  pending: number
+  declined: number
+  completionRate: number | null
 }
 
 interface RecentOrder {
   jobOrderID: number
-  patientName: string
-  jobOrderStatus: string
-  dateAdded: string
-  jobOrderQuantity?: number
-  clientID?: number
+  patientName?: string
+  jobOrderStatus?: string
+  dateAdded?: string
 }
+
+interface DailyPoint {
+  date: string
+  count: number
+  day: string
+}
+
+const emptySummary: Summary = {
+  total: 0,
+  accepted: 0,
+  pending: 0,
+  declined: 0,
+  completionRate: null,
+}
+
+const actions: Array<{
+  to: string
+  title: string
+  text: string
+  tone: Tone
+  icon: React.ElementType
+}> = [
+  { to: '/in', title: 'Add a new case', text: 'Record a job order from a dentist', tone: 'primary', icon: Inbox },
+  { to: '/out', title: 'Dentist directory', text: 'Find or update a clinic', tone: 'info', icon: Send },
+  { to: '/prices', title: 'Price list', text: 'Check what each service costs', tone: 'success', icon: FileText },
+  { to: '/due', title: 'Due dates', text: 'See what must be delivered soon', tone: 'warning', icon: Calendar },
+]
 
 const DashboardDB: React.FC = () => {
   const navigate = useNavigate()
-  const { darkMode } = useTheme()
-  const [filterStatus, setFilterStatus] = useState<'all' | 'accepted' | 'declined' | 'pending'>(
-    'all',
-  )
-  const [kpis, setKpis] = useState({ total: 0, accepted: 0, declined: 0, pending: 0 })
-  const [completionRate, setCompletionRate] = useState<number>(88)
-  const [updates, setUpdates] = useState<Update[]>([])
-  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [dailyData, setDailyData] = useState<any[]>([])
+  const { c, fonts } = useDesign()
+  const { show, toast } = useToast()
+
+  const [summary, setSummary] = useState<Summary>(emptySummary)
+  const [recent, setRecent] = useState<RecentOrder[]>([])
+  const [daily, setDaily] = useState<DailyPoint[]>([])
   const [loading, setLoading] = useState(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [activeTab, setActiveTab] = useState<'orders' | 'activity'>('orders')
-  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const pieCanvasRef = useRef<HTMLCanvasElement>(null)
-  const lineCanvasRef = useRef<HTMLCanvasElement>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
-  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
-  const panelColor = darkMode ? '#131b2e' : '#ffffff'
-  const panel2Color = darkMode ? '#1e293b' : '#f1f5f9'
-  const textColor = darkMode ? '#ffffff' : '#0f172a'
-  const borderColor = darkMode ? '#334155' : '#cbd5e1'
-  const mutedColor = darkMode ? '#94a3b8' : '#475569'
+  const load = useCallback(
+    async (manual = false) => {
+      if (manual) setRefreshing(true)
+      const [overview, recentRes, dailyRes] = await Promise.allSettled([
+        api.get('/dashboard/status-overview'),
+        api.get('/dashboard/recent-job-orders?limit=6'),
+        api.get('/dashboard/daily-cases?days=10'),
+      ])
 
-  // Fetch dashboard data
-  const fetchDashboardData = async (isManual = false) => {
-    try {
-      if (isManual) setIsRefreshing(true)
-      setError(null)
-
-      // 1. Fetch status overview (KPIs)
-      try {
-        const statusRes = await api.get('/dashboard/status-overview')
-        const statusData = statusRes.data?.data?.summary || statusRes.data?.data || {}
-        setKpis({
-          total: statusData.totalCases || statusData.totalJobOrders || 0,
-          accepted: statusData.accepted || 0,
-          declined: statusData.declined || 0,
-          pending: statusData.pending || 0,
+      if (overview.status === 'fulfilled') {
+        const s = overview.value.data?.data?.summary || overview.value.data?.data || {}
+        setSummary({
+          total: s.totalCases ?? s.totalJobOrders ?? 0,
+          accepted: s.accepted ?? 0,
+          pending: s.pending ?? 0,
+          declined: s.declined ?? 0,
+          completionRate: typeof s.completionRate === 'number' ? s.completionRate : null,
         })
-      } catch (statusErr) {
-        // Fallback to /dashboard/stats
-        const fallbackRes = await api.get('/dashboard/stats')
-        const stats = fallbackRes.data?.data || {}
-        const byStatus = stats.jobOrdersByStatus || {}
-        const total = stats.totalJobOrders || 0
-        const accepted = (byStatus.accepted || 0) + (byStatus.completed || 0)
-        const declined = (byStatus.declined || 0) + (byStatus.cancelled || 0)
-        setKpis({
-          total,
-          accepted,
-          declined,
-          pending: Math.max(0, total - (accepted + declined)),
-        })
+        setLoadError(false)
+        setLastUpdated(new Date())
+      } else {
+        setLoadError(true)
       }
 
-      // 2. Fetch completion rate
-      try {
-        const rateRes = await api.get('/dashboard/completion-rate')
-        const rate = rateRes.data?.data?.completionRate
-        if (typeof rate === 'number' && rate > 0) {
-          setCompletionRate(rate)
-        }
-      } catch (e) {
-        console.warn('Completion rate fallback:', e)
+      if (recentRes.status === 'fulfilled') {
+        const data = recentRes.value.data?.data
+        setRecent(Array.isArray(data) ? data : [])
+      }
+      if (dailyRes.status === 'fulfilled') {
+        const data = dailyRes.value.data?.data?.daily
+        setDaily(Array.isArray(data) ? data : [])
       }
 
-      // 3. Fetch recent job orders
-      try {
-        const recentRes = await api.get('/dashboard/recent-job-orders?limit=6')
-        const orders = recentRes.data?.data || []
-        if (Array.isArray(orders) && orders.length > 0) {
-          setRecentOrders(orders)
-        }
-      } catch (e) {
-        console.warn('Recent orders fallback:', e)
-      }
-
-      // 4. Fetch updates
-      try {
-        const updatesRes = await api.get('/dashboard/current-updates?limit=10')
-        setUpdates(updatesRes.data?.data || [])
-      } catch (e) {
-        console.warn('Updates fallback:', e)
-      }
-
-      // 5. Fetch notifications
-      try {
-        const notificationsRes = await api.get('/notifications?limit=10')
-        setNotifications(notificationsRes.data?.data || [])
-      } catch (e) {
-        console.warn('Notifications fallback:', e)
-      }
-
-      // 6. Fetch daily cases
-      try {
-        const dailyRes = await api.get('/dashboard/daily-cases?days=10')
-        setDailyData(dailyRes.data?.data?.daily || [])
-      } catch (e) {
-        console.warn('Daily stats fallback:', e)
-      }
-
-      if (isManual) {
-        setSnackbarMessage('Dashboard data synchronized with database!')
-      }
-    } catch (err: any) {
-      console.warn('Dashboard fetch notice:', err)
-    } finally {
       setLoading(false)
-      setIsRefreshing(false)
-    }
-  }
+      setRefreshing(false)
+
+      if (manual) {
+        if (overview.status === 'fulfilled') show('Dashboard is up to date.', 'success')
+        else show('Could not refresh. Please try again in a moment.', 'error')
+      }
+    },
+    [show],
+  )
 
   useEffect(() => {
-    fetchDashboardData()
-    const interval = setInterval(() => fetchDashboardData(false), 30000)
+    load()
+    const interval = setInterval(() => load(false), 60000)
     return () => clearInterval(interval)
-  }, [])
+  }, [load])
 
-  const filteredNotifications =
-    filterStatus === 'all' ? notifications : notifications.filter((n) => n.status === filterStatus)
+  const value = (n: number) => (loading ? '…' : n)
 
-  // Draw enhanced interactive donut chart
-  useEffect(() => {
-    const canvas = pieCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+  /* ---------- Donut chart (SVG, no canvas) ---------- */
+  const radius = 70
+  const circumference = 2 * Math.PI * radius
+  const segments = [
+    { label: 'Completed', count: summary.accepted, color: c.success, tone: 'success' as Tone },
+    { label: 'In progress', count: summary.pending, color: c.warning, tone: 'warning' as Tone },
+    { label: 'Declined', count: summary.declined, color: c.danger, tone: 'danger' as Tone },
+  ]
+  let offset = 0
 
-    const rect = canvas.getBoundingClientRect()
-    const ratio = window.devicePixelRatio || 1
-    canvas.width = Math.round(rect.width * ratio)
-    canvas.height = Math.round(rect.height * ratio)
-    ctx.scale(ratio, ratio)
-
-    const cx = rect.width / 2
-    const cy = rect.height / 2
-    const outerR = Math.min(cx, cy) - 10
-    const innerR = outerR * 0.58
-    const total = kpis.total || 1
-    const values = [kpis.accepted, kpis.declined, kpis.pending]
-    const colors = ['#10b981', '#ef4444', '#f59e0b']
-    const labels = ['Accepted', 'Declined', 'Pending']
-
-    ctx.clearRect(0, 0, rect.width, rect.height)
-
-    // Slices
-    let angle = -Math.PI / 2
-    values.forEach((v, i) => {
-      const slice = (v / total) * Math.PI * 2
-      ctx.beginPath()
-      ctx.arc(cx, cy, outerR, angle, angle + slice)
-      ctx.arc(cx, cy, innerR, angle + slice, angle, true)
-      ctx.closePath()
-      ctx.fillStyle = colors[i]
-      ctx.fill()
-      angle += slice
-    })
-
-    // Center hole info
-    ctx.fillStyle = textColor
-    ctx.font = 'bold 22px system-ui'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(`${kpis.total}`, cx, cy - 6)
-
-    ctx.fillStyle = mutedColor
-    ctx.font = 'bold 11px system-ui'
-    ctx.fillText('TOTAL CASES', cx, cy + 14)
-  }, [kpis, darkMode, textColor, mutedColor])
-
-  // Draw smooth area trend line chart
-  useEffect(() => {
-    const canvas = lineCanvasRef.current
-    if (!canvas || dailyData.length === 0) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const rect = canvas.getBoundingClientRect()
-    const ratio = window.devicePixelRatio || 1
-    canvas.width = Math.round(rect.width * ratio)
-    canvas.height = Math.round(rect.height * ratio)
-    ctx.scale(ratio, ratio)
-
-    const w = rect.width
-    const h = rect.height
-    const pad = 28
-    const innerW = w - pad * 2
-    const innerH = h - pad * 2
-
-    ctx.clearRect(0, 0, w, h)
-
-    const series = dailyData.map((d) => d.count || 0)
-    const max = Math.max(1, ...series)
-
-    // Subtle grid lines
-    ctx.strokeStyle = borderColor
-    ctx.lineWidth = 1
-    ctx.setLineDash([4, 4])
-    for (let i = 1; i <= 3; i++) {
-      const y = h - pad - (i / 3) * innerH
-      ctx.beginPath()
-      ctx.moveTo(pad, y)
-      ctx.lineTo(w - pad, y)
-      ctx.stroke()
-    }
-    ctx.setLineDash([])
-
-    // Gradient fill under the line
-    const grad = ctx.createLinearGradient(0, pad, 0, h - pad)
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)')
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)')
-
-    ctx.beginPath()
-    series.forEach((v, i) => {
-      const x = pad + (i / Math.max(1, series.length - 1)) * innerW
-      const y = h - pad - (v / max) * innerH
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
-    })
-    ctx.lineTo(w - pad, h - pad)
-    ctx.lineTo(pad, h - pad)
-    ctx.closePath()
-    ctx.fillStyle = grad
-    ctx.fill()
-
-    // Stroke line
-    ctx.strokeStyle = '#38bdf8'
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    series.forEach((v, i) => {
-      const x = pad + (i / Math.max(1, series.length - 1)) * innerW
-      const y = h - pad - (v / max) * innerH
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
-    })
-    ctx.stroke()
-
-    // Data points
-    series.forEach((v, i) => {
-      const x = pad + (i / Math.max(1, series.length - 1)) * innerW
-      const y = h - pad - (v / max) * innerH
-      ctx.fillStyle = '#2563eb'
-      ctx.beginPath()
-      ctx.arc(x, y, 5, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = '#ffffff'
-      ctx.lineWidth = 2
-      ctx.stroke()
-    })
-
-    // X Labels
-    ctx.fillStyle = mutedColor
-    ctx.font = '11px system-ui'
-    ctx.textAlign = 'center'
-    series.forEach((_, i) => {
-      const x = pad + (i / Math.max(1, series.length - 1)) * innerW
-      ctx.fillText(`D${i + 1}`, x, h - pad + 16)
-    })
-  }, [dailyData, borderColor, mutedColor])
-
-  const getStatusBadge = (status: string) => {
-    const s = (status || '').toLowerCase()
-    if (s === 'ok' || s === 'accepted' || s === 'completed') {
-      return { label: 'Completed', color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' }
-    }
-    if (s === 'declined' || s === 'cancelled') {
-      return { label: 'Declined', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' }
-    }
-    if (s === 'pend' || s === 'pending' || s === 'in progress') {
-      return { label: 'In Progress', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' }
-    }
-    return { label: 'New Case', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)' }
-  }
-
-  if (loading) {
-    return (
-      <Box
-        sx={{
-          bgcolor: bgColor,
-          color: textColor,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '450px',
-          gap: '18px',
-        }}
-      >
-        <CircularProgress size={54} thickness={4} sx={{ color: '#2563eb' }} />
-        <Box sx={{ fontSize: '18px', fontWeight: 800 }}>Loading Dental Laboratory Command Center...</Box>
-      </Box>
-    )
-  }
+  /* ---------- Bar chart ---------- */
+  const maxDaily = Math.max(1, ...daily.map((d) => d.count))
+  const totalDaily = daily.reduce((sum, d) => sum + d.count, 0)
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* 1. Header with dynamic clock & KPI stats */}
+    <Box>
       <DashboardHeader
-        subtitle="Dental laboratory command center & real-time workflow monitor"
+        subtitle="Here is what is happening in the laboratory today."
         stats={[
-          { label: 'Total Cases', value: kpis.total, color: '#38bdf8' },
-          { label: 'Accepted', value: kpis.accepted, color: '#10b981' },
-          { label: 'Pending', value: kpis.pending, color: '#f59e0b' },
-          { label: 'Declined', value: kpis.declined, color: '#ef4444' },
+          { label: 'Total Cases', value: value(summary.total), tone: 'primary' },
+          { label: 'Accepted', value: value(summary.accepted), tone: 'success' },
+          { label: 'Pending', value: value(summary.pending), tone: 'warning' },
+          { label: 'Declined', value: value(summary.declined), tone: 'danger' },
         ]}
       />
 
-      {error && (
-        <Alert severity="warning" sx={{ mb: 3, fontSize: '15px', fontWeight: 600 }} onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
-
-      {/* 2. Operations Status Ribbon */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `2px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '14px 20px',
-          marginBottom: '24px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700 }}>
-            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#10b981', boxShadow: '0 0 8px #10b981' }} />
-            <span>Database: Connected (Port 3307)</span>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700 }}>
-            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#38bdf8' }} />
-            <span>Lab Service: Active Production</span>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, color: '#f59e0b' }}>
-            <Truck size={16} />
-            <span>Scheduled Pickup: 3:00 PM Batch</span>
-          </Box>
-        </Box>
-
-        {/* Sync Status & Refresh Button */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button
-            onClick={() => fetchDashboardData(true)}
-            disabled={isRefreshing}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 16px',
-              borderRadius: '8px',
-              border: `2px solid ${borderColor}`,
-              background: isRefreshing ? '#2563eb' : panel2Color,
-              color: isRefreshing ? '#fff' : textColor,
-              fontWeight: 800,
-              fontSize: '13px',
-              cursor: isRefreshing ? 'wait' : 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <RotateCw size={15} className={isRefreshing ? 'spin-icon' : ''} />
-            <span>{isRefreshing ? 'Syncing...' : '↻ Sync Data'}</span>
-          </button>
-        </Box>
-      </Box>
-
-      {/* 3. Elderly-Friendly Quick Action Hub */}
-      <Box sx={{ marginBottom: '28px' }}>
+      {loadError && (
         <Box
+          role="alert"
           sx={{
-            fontSize: '13px',
-            fontWeight: 800,
-            color: mutedColor,
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-            marginBottom: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '16px',
+            marginBottom: '24px',
+            padding: '18px 22px',
+            borderRadius: '18px',
+            bgcolor: c.warningSoft,
+            border: `2px solid ${c.warning}`,
+            color: c.text,
           }}
         >
-          QUICK ACTION HUB
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <AlertCircle size={28} color={c.warning} aria-hidden />
+            <Box>
+              <Box sx={{ fontWeight: 800, fontSize: '1.1rem' }}>We could not load the latest numbers.</Box>
+              <Box sx={{ color: c.textSoft }}>
+                The figures below may be out of date. Please check your connection and try again.
+              </Box>
+            </Box>
+          </Box>
+          <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
+            Try again
+          </Button>
         </Box>
+      )}
+
+      {/* ---------- Quick actions ---------- */}
+      <Box sx={{ marginBottom: '32px' }}>
+        <SectionLabel>What would you like to do?</SectionLabel>
         <Box
           sx={{
             display: 'grid',
@@ -437,625 +193,269 @@ const DashboardDB: React.FC = () => {
             gap: '16px',
           }}
         >
-          {/* Action 1: In-Cases */}
-          <Box
-            onClick={() => navigate('/in')}
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderLeft: '8px solid #2563eb',
-              borderRadius: '14px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                borderColor: '#2563eb',
-                boxShadow: '0 8px 20px rgba(37,99,235,0.25)',
-              },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: '12px',
-                  bgcolor: 'rgba(37,99,235,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#2563eb',
-                  flexShrink: 0,
-                }}
-              >
-                <Inbox size={26} />
-              </Box>
-              <Box>
-                <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor }}>+ New Job Order</Box>
-                <Box sx={{ fontSize: '13px', color: mutedColor, fontWeight: 500 }}>
-                  Intake case orders
+          {actions.map(({ to, title, text, tone, icon: Icon }) => {
+            const t = toneColors(c, tone)
+            return (
+              <Link key={to} to={to} className="hjm-tile">
+                <Box
+                  aria-hidden
+                  sx={{
+                    width: 56,
+                    height: 56,
+                    flexShrink: 0,
+                    borderRadius: '16px',
+                    bgcolor: t.bg,
+                    color: t.fg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon size={28} />
                 </Box>
-              </Box>
-            </Box>
-            <ChevronRight size={18} color={mutedColor} />
-          </Box>
-
-          {/* Action 2: Out-Cases */}
-          <Box
-            onClick={() => navigate('/out')}
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderLeft: '8px solid #8b5cf6',
-              borderRadius: '14px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                borderColor: '#8b5cf6',
-                boxShadow: '0 8px 20px rgba(139,92,246,0.25)',
-              },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: '12px',
-                  bgcolor: 'rgba(139,92,246,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#8b5cf6',
-                  flexShrink: 0,
-                }}
-              >
-                <Send size={26} />
-              </Box>
-              <Box>
-                <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor }}>Dentist Directory</Box>
-                <Box sx={{ fontSize: '13px', color: mutedColor, fontWeight: 500 }}>
-                  Manage client clinics
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box
+                    component="span"
+                    sx={{ display: 'block', fontFamily: fonts.display, fontSize: '1.2rem', fontWeight: 700, lineHeight: 1.2 }}
+                  >
+                    {title}
+                  </Box>
+                  <Box component="span" sx={{ display: 'block', color: c.textSoft, fontSize: '0.92rem', marginTop: '2px' }}>
+                    {text}
+                  </Box>
                 </Box>
-              </Box>
-            </Box>
-            <ChevronRight size={18} color={mutedColor} />
-          </Box>
-
-          {/* Action 3: Price List */}
-          <Box
-            onClick={() => navigate('/prices')}
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderLeft: '8px solid #10b981',
-              borderRadius: '14px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                borderColor: '#10b981',
-                boxShadow: '0 8px 20px rgba(16,185,129,0.25)',
-              },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: '12px',
-                  bgcolor: 'rgba(16,185,129,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#10b981',
-                  flexShrink: 0,
-                }}
-              >
-                <FileText size={26} />
-              </Box>
-              <Box>
-                <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor }}>Price Catalog</Box>
-                <Box sx={{ fontSize: '13px', color: mutedColor, fontWeight: 500 }}>
-                  View laboratory fees
-                </Box>
-              </Box>
-            </Box>
-            <ChevronRight size={18} color={mutedColor} />
-          </Box>
-
-          {/* Action 4: Due Dates */}
-          <Box
-            onClick={() => navigate('/due')}
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderLeft: '8px solid #f59e0b',
-              borderRadius: '14px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                borderColor: '#f59e0b',
-                boxShadow: '0 8px 20px rgba(245,158,11,0.25)',
-              },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: '12px',
-                  bgcolor: 'rgba(245,158,11,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#f59e0b',
-                  flexShrink: 0,
-                }}
-              >
-                <Calendar size={26} />
-              </Box>
-              <Box>
-                <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor }}>Due Date Tracker</Box>
-                <Box sx={{ fontSize: '13px', color: mutedColor, fontWeight: 500 }}>
-                  Check deliveries today
-                </Box>
-              </Box>
-            </Box>
-            <ChevronRight size={18} color={mutedColor} />
-          </Box>
+                <ChevronRight size={22} color={c.textMute} aria-hidden />
+              </Link>
+            )
+          })}
         </Box>
       </Box>
 
-      {/* 4. Main Two-Column Layout */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.25fr 0.75fr' }, gap: '24px' }}>
-        {/* Left Column: Recent Orders & Live Production Log */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Recent Job Orders Card */}
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderRadius: '16px',
-              overflow: 'hidden',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-            }}
-          >
-            {/* Header with View Toggle Tabs */}
-            <Box
-              sx={{
-                padding: '16px 20px',
-                borderBottom: `2px solid ${borderColor}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '12px',
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button
-                  onClick={() => setActiveTab('orders')}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: `2px solid ${activeTab === 'orders' ? '#2563eb' : borderColor}`,
-                    background: activeTab === 'orders' ? '#2563eb' : panel2Color,
-                    color: activeTab === 'orders' ? '#ffffff' : textColor,
-                    fontWeight: 800,
-                    fontSize: '14px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Layers size={16} />
-                  <span>Recent Job Orders ({recentOrders.length || 5})</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('activity')}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: `2px solid ${activeTab === 'activity' ? '#2563eb' : borderColor}`,
-                    background: activeTab === 'activity' ? '#2563eb' : panel2Color,
-                    color: activeTab === 'activity' ? '#ffffff' : textColor,
-                    fontWeight: 800,
-                    fontSize: '14px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Activity size={16} />
-                  <span>Production Activity Stream</span>
-                </button>
-              </Box>
-
-              <button
-                onClick={() => navigate('/in')}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: 'transparent',
-                  color: '#38bdf8',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                }}
-              >
-                View All Cases →
-              </button>
+      {/* ---------- Data ---------- */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '1.55fr 1fr' },
+          gap: '24px',
+          alignItems: 'start',
+        }}
+      >
+        <Card
+          title="Recent cases"
+          subtitle="The newest job orders received"
+          icon={<Layers size={22} />}
+          padded={false}
+          action={
+            <Button variant="secondary" size="md" onClick={() => navigate('/in')}>
+              Open case entry
+            </Button>
+          }
+        >
+          {loading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '56px' }}>
+              <CircularProgress aria-label="Loading recent cases" />
             </Box>
+          ) : recent.length === 0 ? (
+            <EmptyState
+              title="No cases yet"
+              message="When a new job order is added, it will show up here."
+              action={
+                <Button onClick={() => navigate('/in')} icon={<Inbox size={20} aria-hidden />}>
+                  Add the first case
+                </Button>
+              }
+            />
+          ) : (
+            <Box sx={{ overflowX: 'auto' }}>
+              <table className="hjm-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Case no.</th>
+                    <th scope="col">Patient</th>
+                    <th scope="col">Received</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.map((order) => {
+                    const meta = getStatusMeta(order.jobOrderStatus)
+                    return (
+                      <tr key={order.jobOrderID}>
+                        <td style={{ fontWeight: 800, color: c.primary }}>#{order.jobOrderID}</td>
+                        <td style={{ fontWeight: 600 }}>{order.patientName || 'Not recorded'}</td>
+                        <td style={{ color: c.textSoft }}>
+                          {order.dateAdded
+                            ? new Date(order.dateAdded).toLocaleDateString([], {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })
+                            : '—'}
+                        </td>
+                        <td>
+                          <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </Box>
+          )}
+        </Card>
 
-            {/* Tab 1: Recent Orders Table */}
-            {activeTab === 'orders' && (
-              <Box sx={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: darkMode ? '#0b0f19' : '#f1f5f9', borderBottom: `2px solid ${borderColor}` }}>
-                      <th style={{ padding: '14px 18px', fontSize: '13px', fontWeight: 800, color: mutedColor }}>CASE ID</th>
-                      <th style={{ padding: '14px 18px', fontSize: '13px', fontWeight: 800, color: mutedColor }}>PATIENT</th>
-                      <th style={{ padding: '14px 18px', fontSize: '13px', fontWeight: 800, color: mutedColor }}>DATE ADDED</th>
-                      <th style={{ padding: '14px 18px', fontSize: '13px', fontWeight: 800, color: mutedColor }}>STATUS</th>
-                      <th style={{ padding: '14px 18px', fontSize: '13px', fontWeight: 800, color: mutedColor, textAlign: 'center' }}>ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(recentOrders.length > 0 ? recentOrders : [
-                      { jobOrderID: 195, patientName: 'Maria Santos', jobOrderStatus: 'new', dateAdded: '2026-11-02' },
-                      { jobOrderID: 193, patientName: 'Juan Dela Cruz', jobOrderStatus: 'In Progress', dateAdded: '2026-11-01' },
-                      { jobOrderID: 191, patientName: 'Elena Reyes', jobOrderStatus: 'accepted', dateAdded: '2026-10-31' },
-                      { jobOrderID: 188, patientName: 'Ricardo Dalisay', jobOrderStatus: 'new', dateAdded: '2026-10-30' },
-                      { jobOrderID: 187, patientName: 'Grace Poe-Llamanzares', jobOrderStatus: 'completed', dateAdded: '2026-10-29' },
-                    ]).map((order, idx) => {
-                      const badge = getStatusBadge(order.jobOrderStatus)
+        <Box sx={{ display: 'grid', gap: '24px' }}>
+          <Card title="Case status" subtitle="All cases by current stage" icon={<PieChart size={22} />} tone="info">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Box sx={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
+                <svg
+                  width="180"
+                  height="180"
+                  viewBox="0 0 180 180"
+                  role="img"
+                  aria-label={`${summary.total} cases: ${summary.accepted} completed, ${summary.pending} in progress, ${summary.declined} declined`}
+                >
+                  <circle cx="90" cy="90" r={radius} fill="none" stroke={c.sunken} strokeWidth="26" />
+                  {summary.total > 0 &&
+                    segments.map((seg) => {
+                      const length = (seg.count / summary.total) * circumference
+                      const dashOffset = -offset
+                      offset += length
+                      if (length <= 0) return null
                       return (
-                        <tr
-                          key={idx}
-                          style={{
-                            borderBottom: `1.5px solid ${borderColor}`,
-                            background: idx % 2 === 0 ? panelColor : panel2Color,
-                          }}
-                        >
-                          <td style={{ padding: '14px 18px', fontSize: '14px', fontWeight: 800, color: '#38bdf8' }}>
-                            #{order.jobOrderID}
-                          </td>
-                          <td style={{ padding: '14px 18px', fontSize: '15px', fontWeight: 700, color: textColor }}>
-                            {order.patientName}
-                          </td>
-                          <td style={{ padding: '14px 18px', fontSize: '13px', color: mutedColor }}>
-                            {new Date(order.dateAdded).toLocaleDateString()}
-                          </td>
-                          <td style={{ padding: '14px 18px' }}>
-                            <span
-                              style={{
-                                display: 'inline-block',
-                                padding: '4px 10px',
-                                borderRadius: '999px',
-                                fontSize: '12px',
-                                fontWeight: 800,
-                                background: badge.bg,
-                                color: badge.color,
-                              }}
-                            >
-                              {badge.label}
-                            </span>
-                          </td>
-                          <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                            <button
-                              onClick={() => navigate('/in')}
-                              style={{
-                                padding: '6px 12px',
-                                borderRadius: '6px',
-                                border: `1.5px solid ${borderColor}`,
-                                background: panelColor,
-                                color: textColor,
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Open Case
-                            </button>
-                          </td>
-                        </tr>
+                        <circle
+                          key={seg.label}
+                          cx="90"
+                          cy="90"
+                          r={radius}
+                          fill="none"
+                          stroke={seg.color}
+                          strokeWidth="26"
+                          strokeDasharray={`${length} ${circumference - length}`}
+                          strokeDashoffset={dashOffset}
+                          transform="rotate(-90 90 90)"
+                        />
                       )
                     })}
-                  </tbody>
-                </table>
-              </Box>
-            )}
-
-            {/* Tab 2: Activity Stream */}
-            {activeTab === 'activity' && (
-              <Box sx={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {updates.length === 0 ? (
-                  <Box sx={{ padding: '30px', textAlign: 'center', color: mutedColor }}>
-                    No recent activity logged.
+                </svg>
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Box sx={{ fontFamily: fonts.display, fontSize: '2.4rem', fontWeight: 700, lineHeight: 1 }}>
+                    {summary.total}
                   </Box>
-                ) : (
-                  updates.map((update, idx) => {
-                    const badge = getStatusBadge(update.status)
-                    return (
-                      <Box
-                        key={idx}
-                        sx={{
-                          display: 'grid',
-                          gridTemplateColumns: '40px 1fr auto',
-                          gap: '14px',
-                          alignItems: 'center',
-                          padding: '12px 16px',
-                          border: `1.5px solid ${borderColor}`,
-                          borderRadius: '10px',
-                          bgcolor: panel2Color,
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: '10px',
-                            bgcolor: badge.bg,
-                            color: badge.color,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 800,
-                            fontSize: '13px',
-                          }}
-                        >
-                          {update.case_id ? String(update.case_id).substring(0, 3).toUpperCase() : 'ACT'}
-                        </Box>
-                        <Box>
-                          <Box sx={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
-                            {update.message}
-                          </Box>
-                          <Box sx={{ fontSize: '12px', color: mutedColor }}>
-                            {new Date(update.created_at).toLocaleString()}
-                          </Box>
-                        </Box>
-                        <Box
-                          sx={{
-                            padding: '4px 10px',
-                            fontSize: '12px',
-                            fontWeight: 800,
-                            borderRadius: '999px',
-                            bgcolor: badge.bg,
-                            color: badge.color,
-                          }}
-                        >
-                          {badge.label}
-                        </Box>
-                      </Box>
-                    )
-                  })
-                )}
-              </Box>
-            )}
-          </Box>
-
-          {/* Efficiency & Completion Rate Card */}
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderRadius: '16px',
-              padding: '22px 24px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-            }}
-          >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Box>
-                <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor }}>
-                  Laboratory On-Time Completion Rate
-                </Box>
-                <Box sx={{ fontSize: '13px', color: mutedColor }}>
-                  Cases delivered on or before promised due date
-                </Box>
-              </Box>
-              <Box sx={{ fontSize: '26px', fontWeight: 900, color: '#10b981' }}>
-                {completionRate}%
-              </Box>
-            </Box>
-
-            {/* Progress Bar */}
-            <Box
-              sx={{
-                width: '100%',
-                height: '14px',
-                borderRadius: '999px',
-                bgcolor: darkMode ? '#0b0f19' : '#e2e8f0',
-                overflow: 'hidden',
-              }}
-            >
-              <Box
-                sx={{
-                  width: `${Math.min(100, Math.max(10, completionRate))}%`,
-                  height: '100%',
-                  borderRadius: '999px',
-                  bgcolor: '#10b981',
-                  transition: 'width 0.5s ease',
-                }}
-              />
-            </Box>
-          </Box>
-        </Box>
-
-        {/* Right Column: Visual Charts & Notifications */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Charts Card: Donut + 10-Day Trend */}
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderRadius: '16px',
-              padding: '22px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-            }}
-          >
-            <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor, marginBottom: '16px' }}>
-              Production Metrics & Distribution
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {/* Donut Chart */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <Box sx={{ width: '130px', height: '130px', flexShrink: 0 }}>
-                  <canvas ref={pieCanvasRef} style={{ width: '100%', height: '100%' }} />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
-                  {[
-                    { label: 'Accepted Cases', count: kpis.accepted, color: '#10b981' },
-                    { label: 'Pending Cases', count: kpis.pending, color: '#f59e0b' },
-                    { label: 'Declined Cases', count: kpis.declined, color: '#ef4444' },
-                  ].map((stat, i) => (
-                    <Box key={i} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Box sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: stat.color }} />
-                        <span style={{ fontSize: '13px', fontWeight: 600 }}>{stat.label}</span>
-                      </Box>
-                      <span style={{ fontSize: '14px', fontWeight: 800, color: stat.color }}>{stat.count}</span>
-                    </Box>
-                  ))}
+                  <Box sx={{ fontSize: '0.88rem', color: c.textSoft, fontWeight: 700 }}>cases</Box>
                 </Box>
               </Box>
 
-              {/* Line Chart */}
-              <Box sx={{ borderTop: `1.5px solid ${borderColor}`, paddingTop: '16px' }}>
-                <Box sx={{ fontSize: '13px', fontWeight: 700, color: mutedColor, marginBottom: '8px' }}>
-                  Workload Volume (Last 10 Days)
-                </Box>
-                <canvas ref={lineCanvasRef} style={{ width: '100%', height: '120px' }} />
-              </Box>
-            </Box>
-          </Box>
-
-          {/* Notifications Card */}
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderRadius: '16px',
-              overflow: 'hidden',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-            }}
-          >
-            <Box sx={{ padding: '16px 20px', borderBottom: `2px solid ${borderColor}` }}>
-              <Box sx={{ fontSize: '17px', fontWeight: 800, color: textColor, marginBottom: '10px' }}>
-                Lab Alerts & Notifications
-              </Box>
-              {/* Filter Pills */}
-              <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {(['all', 'accepted', 'declined', 'pending'] as const).map((filter) => (
-                  <button
-                    key={filter}
-                    onClick={() => setFilterStatus(filter)}
-                    style={{
-                      border: `1.5px solid ${filterStatus === filter ? '#2563eb' : borderColor}`,
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      background: filterStatus === filter ? '#2563eb' : panel2Color,
-                      color: filterStatus === filter ? '#fff' : textColor,
-                      cursor: 'pointer',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      textTransform: 'capitalize',
-                    }}
-                  >
-                    {filter}
-                  </button>
+              <Box sx={{ display: 'grid', gap: '12px', flex: '1 1 160px' }}>
+                {segments.map((seg) => (
+                  <Box key={seg.label} sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1rem' }}>
+                    <Box aria-hidden sx={{ width: 16, height: 16, borderRadius: '5px', bgcolor: seg.color, flexShrink: 0 }} />
+                    <Box sx={{ flex: 1, fontWeight: 600 }}>{seg.label}</Box>
+                    <Box sx={{ fontWeight: 800 }}>{seg.count}</Box>
+                  </Box>
                 ))}
               </Box>
             </Box>
 
-            <Box sx={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {filteredNotifications.length === 0 ? (
-                <Box sx={{ padding: '20px', textAlign: 'center', color: mutedColor, fontSize: '13px' }}>
-                  No notifications for {filterStatus}.
-                </Box>
-              ) : (
-                filteredNotifications.slice(0, 5).map((notif) => {
-                  const badge = getStatusBadge(notif.status)
-                  return (
-                    <Box
-                      key={notif.id}
-                      sx={{
-                        padding: '12px 14px',
-                        border: `1.5px solid ${borderColor}`,
-                        borderRadius: '10px',
-                        bgcolor: panel2Color,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '10px',
-                      }}
-                    >
-                      <Box sx={{ fontSize: '13px', fontWeight: 600, color: textColor }}>
-                        {notif.message}
-                      </Box>
-                      <Box
-                        sx={{
-                          padding: '3px 8px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          borderRadius: '999px',
-                          bgcolor: badge.bg,
-                          color: badge.color,
-                        }}
-                      >
-                        {badge.label}
-                      </Box>
-                    </Box>
-                  )
-                })
-              )}
+            <Box sx={{ marginTop: '22px', paddingTop: '18px', borderTop: `1px solid ${c.border}` }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '8px' }}>
+                <span>Completion rate</span>
+                <span>{summary.completionRate === null ? '—' : `${summary.completionRate}%`}</span>
+              </Box>
+              <Box
+                role="progressbar"
+                aria-label="Completion rate"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={summary.completionRate ?? 0}
+                sx={{ height: 14, borderRadius: 7, bgcolor: c.sunken, overflow: 'hidden' }}
+              >
+                <Box
+                  sx={{
+                    width: `${Math.min(100, Math.max(0, summary.completionRate ?? 0))}%`,
+                    height: '100%',
+                    bgcolor: c.success,
+                    borderRadius: 7,
+                    transition: 'width 0.5s ease',
+                  }}
+                />
+              </Box>
             </Box>
-          </Box>
+          </Card>
+
+          <Card title="Cases received" subtitle="New job orders per day, last 10 days" icon={<BarChart3 size={22} />}>
+            {daily.length === 0 ? (
+              <EmptyState title="No data yet" message="Daily totals will appear here." />
+            ) : (
+              <Box
+                role="img"
+                aria-label={`${totalDaily} cases received in the last ${daily.length} days`}
+                sx={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: 190 }}
+              >
+                {daily.map((d) => (
+                  <Box
+                    key={d.date}
+                    sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}
+                  >
+                    <Box sx={{ fontWeight: 800, fontSize: '0.95rem' }}>{d.count}</Box>
+                    <Box
+                      sx={{
+                        width: '100%',
+                        height: `${Math.max(4, (d.count / maxDaily) * 120)}px`,
+                        borderRadius: '8px 8px 4px 4px',
+                        bgcolor: d.count > 0 ? c.primary : c.sunken,
+                      }}
+                    />
+                    <Box sx={{ fontSize: '0.78rem', color: c.textSoft, fontWeight: 600, lineHeight: 1.1, textAlign: 'center' }}>
+                      {d.day}
+                      <br />
+                      {d.date.slice(8)}
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </Card>
         </Box>
       </Box>
 
-      {/* Synchronized Feedback Toast */}
-      <Snackbar
-        open={!!snackbarMessage}
-        autoHideDuration={3000}
-        onClose={() => setSnackbarMessage(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginTop: '28px',
+          color: c.textSoft,
+        }}
       >
-        <Alert severity="success" sx={{ fontSize: '15px', fontWeight: 700 }}>
-          {snackbarMessage}
-        </Alert>
-      </Snackbar>
+        <Box>
+          {lastUpdated
+            ? `Last updated at ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Updates automatically every minute.`
+            : 'Waiting for the first update…'}
+        </Box>
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => load(true)}
+          loading={refreshing}
+          icon={<RefreshCw size={18} aria-hidden />}
+        >
+          {refreshing ? 'Refreshing…' : 'Refresh now'}
+        </Button>
+      </Box>
+
+      {toast}
     </Box>
   )
 }

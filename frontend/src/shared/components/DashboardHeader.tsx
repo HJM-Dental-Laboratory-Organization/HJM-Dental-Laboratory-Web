@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react'
-import { Box, Typography, Chip } from '@mui/material'
+import { Box } from '@mui/material'
+import { CheckCircle2, Clock, XCircle, Layers, Info } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
+import { useDesign, toneColors, Tone } from '../../theme/design'
 
 export interface StatItem {
   label: string
   value: string | number
+  tone?: Tone
+  /** @deprecated kept so older call sites compile; the palette now comes from `tone`. */
   color?: string
 }
 
@@ -15,35 +18,30 @@ export interface DashboardHeaderProps {
   stats?: StatItem[]
 }
 
+const statIcon: Record<Tone, React.ReactNode> = {
+  primary: <Layers size={22} aria-hidden />,
+  success: <CheckCircle2 size={22} aria-hidden />,
+  warning: <Clock size={22} aria-hidden />,
+  danger: <XCircle size={22} aria-hidden />,
+  info: <Info size={22} aria-hidden />,
+  neutral: <Info size={22} aria-hidden />,
+}
+
+/**
+ * Page hero: friendly title, live clock and (optionally) headline numbers.
+ * Used at the top of every main page so the user always knows where they are.
+ */
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   title,
   subtitle,
   stats = [],
 }) => {
   const { user } = useAuth()
-  const { darkMode } = useTheme()
-  const [currentTime, setCurrentTime] = useState<string>('--:--:--')
-  const [currentDate, setCurrentDate] = useState<string>('')
+  const { c, fonts } = useDesign()
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date()
-      const pad = (n: number) => String(n).padStart(2, '0')
-      let hours = now.getHours()
-      const ampm = hours >= 12 ? 'PM' : 'AM'
-      hours = hours % 12 || 12
-      setCurrentTime(`${pad(hours)}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ampm}`)
-
-      const options: Intl.DateTimeFormatOptions = {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }
-      setCurrentDate(now.toLocaleDateString(undefined, options))
-    }
-    updateTime()
-    const timer = setInterval(updateTime, 1000)
+    const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
   }, [])
 
@@ -55,198 +53,174 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     u?.username ||
     (u?.email ? u.email.split('@')[0] : 'Administrator')
 
-  const initials = displayName
-    .split(' ')
-    .filter(Boolean)
-    .map((w: string) => w[0])
-    .join('')
-    .substring(0, 2)
-    .toUpperCase() || 'AD'
-
-  const greetingTitle = title || `Good day, ${displayName}!`
-
-  const panelBg = darkMode ? '#131b2e' : '#ffffff'
-  const borderCol = darkMode ? '#334155' : '#cbd5e1'
-  const textCol = darkMode ? '#ffffff' : '#0f172a'
-  const subTextCol = darkMode ? '#94a3b8' : '#475569'
+  const heading = title || `Good day, ${displayName}!`
+  const timeText = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  const dateText = now.toLocaleDateString([], {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        marginBottom: '24px',
-      }}
-    >
-      {/* Top Banner: Greeting + Live Clock */}
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '28px' }}>
       <Box
+        component="header"
         sx={{
-          bgcolor: panelBg,
-          border: `2px solid ${borderCol}`,
-          borderRadius: '16px',
-          padding: { xs: '18px 20px', md: '22px 28px' },
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '20px',
-          boxShadow: darkMode
-            ? '0 8px 24px rgba(0,0,0,0.35)'
-            : '0 4px 20px rgba(15,23,42,0.06)',
+          gap: '24px',
+          padding: { xs: '24px', md: '30px 36px' },
+          borderRadius: '24px',
+          border: `1px solid ${c.border}`,
+          boxShadow: c.shadow,
+          background: `linear-gradient(120deg, ${c.surface} 35%, ${c.primarySoft} 150%)`,
         }}
       >
-        {/* Left: Avatar + Title + Subtitle */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '18px', flex: 1, minWidth: '280px' }}>
+        <Box sx={{ minWidth: 0, flex: '1 1 360px' }}>
           <Box
             sx={{
-              width: 54,
-              height: 54,
-              borderRadius: '50%',
-              bgcolor: '#2563eb',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              fontSize: '0.88rem',
               fontWeight: 800,
-              fontSize: '20px',
-              border: '3px solid #38bdf8',
-              flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(37,99,235,0.35)',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: c.primary,
+              marginBottom: '6px',
             }}
           >
-            {initials}
+            {dateText}
           </Box>
-          <Box>
-            <Typography
-              variant="h5"
-              sx={{
-                fontWeight: 800,
-                fontSize: { xs: '20px', md: '24px' },
-                color: textCol,
-                lineHeight: 1.25,
-                marginBottom: '4px',
-              }}
-            >
-              {greetingTitle}
-            </Typography>
-            {subtitle && (
-              <Typography
-                variant="body1"
-                sx={{
-                  color: subTextCol,
-                  fontSize: '15px',
-                  fontWeight: 500,
-                }}
-              >
-                {subtitle}
-              </Typography>
-            )}
+          <Box
+            component="h1"
+            sx={{
+              m: 0,
+              fontFamily: fonts.display,
+              fontSize: { xs: '1.9rem', md: '2.4rem' },
+              fontWeight: 700,
+              lineHeight: 1.15,
+              color: c.text,
+            }}
+          >
+            {heading}
           </Box>
+          {subtitle && (
+            <Box sx={{ marginTop: '8px', fontSize: '1.08rem', color: c.textSoft, maxWidth: '62ch' }}>
+              {subtitle}
+            </Box>
+          )}
         </Box>
 
-        {/* Right: Live Digital Clock & Date Display */}
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            bgcolor: darkMode ? '#0b0f19' : '#f8fafc',
-            border: `2px solid ${borderCol}`,
-            borderRadius: '12px',
-            padding: '10px 18px',
+            textAlign: 'right',
+            padding: '14px 22px',
+            borderRadius: '18px',
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
           }}
         >
-          <Box sx={{ fontSize: '24px', lineHeight: 1 }}>🕒</Box>
-          <Box sx={{ textAlign: 'right' }}>
-            <Box
-              sx={{
-                fontFamily: 'monospace, system-ui',
-                fontWeight: 800,
-                fontSize: '20px',
-                color: '#38bdf8',
-                letterSpacing: '1px',
-                lineHeight: 1.2,
-              }}
-            >
-              {currentTime}
-            </Box>
-            <Box sx={{ fontSize: '13px', fontWeight: 600, color: subTextCol }}>
-              {currentDate || 'Live Time'}
-            </Box>
-          </Box>
-          <Chip
-            label="Live Time"
-            size="small"
+          <Box
+            component="span"
             sx={{
-              bgcolor: 'rgba(56, 189, 248, 0.15)',
-              color: '#38bdf8',
-              fontWeight: 700,
-              fontSize: '11px',
-              border: '1px solid rgba(56, 189, 248, 0.4)',
-              display: { xs: 'none', sm: 'inline-flex' },
+              display: 'block',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: c.textMute,
             }}
-          />
+          >
+            Live Time
+          </Box>
+          <Box
+            component="time"
+            sx={{
+              display: 'block',
+              fontFamily: fonts.display,
+              fontSize: '2.1rem',
+              fontWeight: 700,
+              color: c.text,
+              fontVariantNumeric: 'tabular-nums',
+              lineHeight: 1.2,
+            }}
+          >
+            {timeText}
+          </Box>
         </Box>
       </Box>
 
-      {/* KPI Stats Row (if provided) */}
       {stats.length > 0 && (
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: {
-              xs: 'repeat(1, 1fr)',
+              xs: '1fr',
               sm: 'repeat(2, 1fr)',
-              md: `repeat(${Math.min(stats.length, 4)}, 1fr)`,
+              lg: `repeat(${Math.min(stats.length, 4)}, 1fr)`,
             },
-            gap: '14px',
+            gap: '16px',
           }}
         >
-          {stats.map((stat, idx) => {
-            const cardColor = stat.color || '#3b82f6'
+          {stats.map((stat) => {
+            const tone = stat.tone ?? 'primary'
+            const t = toneColors(c, tone)
             return (
               <Box
-                key={idx}
+                key={stat.label}
                 sx={{
-                  bgcolor: panelBg,
-                  border: `2px solid ${borderCol}`,
-                  borderLeft: `6px solid ${cardColor}`,
-                  borderRadius: '12px',
-                  padding: '14px 18px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  boxShadow: darkMode
-                    ? '0 4px 12px rgba(0,0,0,0.25)'
-                    : '0 2px 8px rgba(0,0,0,0.04)',
+                  gap: '16px',
+                  padding: '20px 22px',
+                  borderRadius: '20px',
+                  bgcolor: c.surface,
+                  border: `1px solid ${c.border}`,
+                  boxShadow: c.shadow,
                 }}
               >
-                <Box>
-                  <Typography
-                    variant="caption"
+                <Box
+                  aria-hidden
+                  sx={{
+                    width: 52,
+                    height: 52,
+                    flexShrink: 0,
+                    borderRadius: '16px',
+                    bgcolor: t.bg,
+                    color: t.fg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {statIcon[tone]}
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Box
+                    component="span"
                     sx={{
-                      fontSize: '13px',
+                      display: 'block',
+                      fontSize: '0.95rem',
                       fontWeight: 700,
-                      color: subTextCol,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
+                      color: c.textSoft,
                     }}
                   >
                     {stat.label}
-                  </Typography>
-                  <Typography
-                    variant="h4"
+                  </Box>
+                  <Box
+                    component="span"
                     sx={{
-                      fontWeight: 800,
-                      fontSize: '26px',
-                      color: cardColor,
-                      lineHeight: 1.15,
-                      marginTop: '2px',
+                      display: 'block',
+                      fontFamily: fonts.display,
+                      fontSize: '2.2rem',
+                      fontWeight: 700,
+                      lineHeight: 1.1,
+                      color: c.text,
                     }}
                   >
                     {stat.value}
-                  </Typography>
+                  </Box>
                 </Box>
               </Box>
             )

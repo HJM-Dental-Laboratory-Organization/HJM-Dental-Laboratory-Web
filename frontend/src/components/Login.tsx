@@ -1,51 +1,62 @@
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Box } from '@mui/material'
+import { AlertCircle, ClipboardList, Users, Type } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
-import { Eye, EyeOff } from 'lucide-react'
+import { useDesign } from '../theme/design'
+import { Button, Field } from '../shared/ui'
 import './Login.css'
+
+const slideImages = [
+  'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F689e629700e64f1bb4fa3d480b77d5f2?format=webp&width=1200',
+  'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ff3e4ec80ea4741c88f68ceaa9aa77062?format=webp&width=1200',
+  'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ffb9f01de2d1e4ff3abfa9039392f7ea9?format=webp&width=1200',
+]
+
+const highlights = [
+  { icon: ClipboardList, text: 'Follow every case from intake to pickup' },
+  { icon: Users, text: 'Dentist directory and price list in one place' },
+  { icon: Type, text: 'Adjustable text size, light and dark screens' },
+]
+
+/** Turn technical transport errors into something a non-technical user can act on. */
+function friendlyError(message?: string): string {
+  if (!message) return 'We could not sign you in. Please check your details and try again.'
+  if (/status code 5\d\d|network error|timeout|ECONN/i.test(message)) {
+    return 'The system is not responding right now. Please try again in a moment, or contact your administrator.'
+  }
+  return message
+}
 
 const Login: React.FC = () => {
   const navigate = useNavigate()
   const { login } = useAuth()
-  const { darkMode } = useTheme()
+  const { c, fonts } = useDesign()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
-  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
-  const panelColor = darkMode ? '#131b2e' : '#ffffff'
-  const textColor = darkMode ? '#ffffff' : '#0f172a'
-  const borderColor = darkMode ? '#334155' : '#cbd5e1'
-  const mutedColor = darkMode ? '#94a3b8' : '#475569'
-
-  const slideImages = [
-    'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F689e629700e64f1bb4fa3d480b77d5f2?format=webp&width=800',
-    'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ff3e4ec80ea4741c88f68ceaa9aa77062?format=webp&width=800',
-    'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ffb9f01de2d1e4ff3abfa9039392f7ea9?format=webp&width=800',
-  ]
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    setIsLoading(true)
 
+    if (!email.trim() || !password) {
+      setError('Please enter both your email address and your password.')
+      return
+    }
+
+    setIsLoading(true)
     try {
-      if (!email || !password) {
-        setError('Please fill in all fields')
-        return
-      }
       const result = await login(email, password)
-      if (result && (result as any).success) {
+      if (result && result.success) {
         navigate('/')
       } else {
-        setError((result as any).error || 'Invalid credentials or login failed. Please try again.')
+        setError(friendlyError(result?.error))
       }
-    } catch (err) {
-      setError('Invalid credentials or login failed. Please try again.')
+    } catch (err: any) {
+      setError(friendlyError(err?.message))
     } finally {
       setIsLoading(false)
     }
@@ -54,280 +65,236 @@ const Login: React.FC = () => {
   return (
     <Box
       sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         minHeight: '100dvh',
-        bgcolor: bgColor,
-        color: textColor,
-        position: 'relative',
-        overflow: 'hidden',
-        padding: '20px',
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' },
+        bgcolor: c.bg,
+        color: c.text,
       }}
-      className={`login-page ${darkMode ? 'login-page--dark' : 'login-page--light'}`}
     >
-      {/* Slideshow Background */}
-      <div className="slideshow-container">
-        {slideImages.map((image, index) => (
-          <div
-            key={index}
-            className="slideshow-slide"
-            style={{
-              backgroundImage: `url(${image})`,
-              animationDelay: `${index * 6}s`,
-            }}
-          />
-        ))}
-      </div>
-
-      <div
-        className={`slideshow-overlay ${
-          darkMode ? 'slideshow-overlay--dark' : 'slideshow-overlay--light'
-        }`}
-      />
-      <div className="slideshow-vignette" />
-
-      {/* Login Card - High Contrast & Large Readability */}
+      {/* ---------- Welcome panel ---------- */}
       <Box
         sx={{
-          bgcolor: panelColor,
-          border: `2px solid ${borderColor}`,
-          borderRadius: '20px',
-          padding: { xs: '32px 24px', sm: '48px 40px' },
-          width: '100%',
-          maxWidth: '460px',
-          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.4)',
           position: 'relative',
-          zIndex: 10,
+          display: { xs: 'none', md: 'flex' },
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          padding: '56px',
+          overflow: 'hidden',
+          bgcolor: c.navBg,
+          color: '#FFFFFF',
         }}
       >
-        {/* Logo and Title */}
-        <Box sx={{ marginBottom: '28px', textAlign: 'center' }}>
+        <div className="slideshow-container" aria-hidden>
+          {slideImages.map((image, index) => (
+            <div
+              key={image}
+              className="slideshow-slide"
+              style={{ backgroundImage: `url(${image})`, animationDelay: `${index * 6}s` }}
+            />
+          ))}
+        </div>
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 2,
+            background: 'linear-gradient(180deg, rgba(12,59,56,0.55) 0%, rgba(12,59,56,0.94) 72%)',
+          }}
+        />
+        <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 520 }}>
           <Box
+            aria-hidden
             sx={{
-              width: 80,
-              height: 80,
-              margin: '0 auto 16px',
+              width: 64,
+              height: 64,
+              borderRadius: '18px',
+              bgcolor: '#FBF8F1',
+              color: '#0C3B38',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              bgcolor: '#2563eb',
-              borderRadius: '20px',
-              color: '#ffffff',
-              fontSize: '32px',
-              fontWeight: 900,
-              boxShadow: '0 8px 24px rgba(37,99,235,0.4)',
+              fontFamily: fonts.display,
+              fontSize: '1.6rem',
+              fontWeight: 800,
+              marginBottom: '28px',
             }}
           >
             HJM
           </Box>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: '22px',
-              fontWeight: 800,
-              color: textColor,
-              lineHeight: 1.3,
+          <Box
+            component="p"
+            sx={{
+              m: 0,
+              fontFamily: fonts.display,
+              fontSize: '2.8rem',
+              fontWeight: 700,
+              lineHeight: 1.1,
             }}
           >
-            Dental Laboratory Management System
-          </h1>
-          <p style={{ margin: '6px 0 0 0', fontSize: '14px', color: mutedColor, fontWeight: 500 }}>
-            Sign in with your staff or administrator account
-          </p>
-        </Box>
-
-        {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
-          aria-label="Admin login form"
-        >
-          {/* Error Message */}
-          {error && (
-            <Box
-              id="form-error"
-              role="alert"
-              aria-live="polite"
-              sx={{
-                padding: '14px 18px',
-                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                border: '2px solid #ef4444',
-                borderRadius: '10px',
-                color: '#ef4444',
-                fontSize: '15px',
-                fontWeight: 700,
-              }}
-            >
-              {error}
-            </Box>
-          )}
-
-          {/* Email Input */}
-          <div>
-            <label
-              htmlFor="email-input"
-              style={{
-                display: 'block',
-                fontSize: '15px',
-                fontWeight: 800,
-                marginBottom: '6px',
-                color: textColor,
-              }}
-            >
-              Email Address
-            </label>
-            <input
-              id="email-input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. admin@hjmclinic.com"
-              required
-              aria-required="true"
-              aria-describedby={error ? 'form-error' : undefined}
-              aria-invalid={error ? 'true' : 'false'}
-              style={{
-                width: '100%',
-                padding: '14px 16px',
-                fontSize: '16px',
-                fontWeight: 600,
-                backgroundColor: darkMode ? '#0b0f19' : '#f8fafc',
-                border: `2px solid ${borderColor}`,
-                borderRadius: '10px',
-                color: textColor,
-                fontFamily: 'inherit',
-                boxSizing: 'border-box',
-                outline: 'none',
-              }}
-            />
-          </div>
-
-          {/* Password Input with Visibility Toggle */}
-          <div>
-            <label
-              htmlFor="password-input"
-              style={{
-                display: 'block',
-                fontSize: '15px',
-                fontWeight: 800,
-                marginBottom: '6px',
-                color: textColor,
-              }}
-            >
-              Password
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                id="password-input"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password..."
-                required
-                aria-required="true"
-                aria-describedby={error ? 'form-error' : undefined}
-                aria-invalid={error ? 'true' : 'false'}
-                style={{
-                  width: '100%',
-                  padding: '14px 50px 14px 16px',
-                  fontSize: '16px',
-                  fontWeight: 600,
-                  backgroundColor: darkMode ? '#0b0f19' : '#f8fafc',
-                  border: `2px solid ${borderColor}`,
-                  borderRadius: '10px',
-                  color: textColor,
-                  fontFamily: 'inherit',
-                  boxSizing: 'border-box',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'transparent',
-                  border: 'none',
-                  color: mutedColor,
-                  cursor: 'pointer',
-                  padding: '6px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                title={showPassword ? 'Hide password' : 'Show password'}
+            Welcome back to the lab.
+          </Box>
+          <Box component="p" sx={{ margin: '14px 0 32px', fontSize: '1.15rem', color: '#CFE6E1', lineHeight: 1.5 }}>
+            Every case, every dentist and every due date, clearly in one place.
+          </Box>
+          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '14px' }}>
+            {highlights.map(({ icon: Icon, text }) => (
+              <Box
+                component="li"
+                key={text}
+                sx={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '1.05rem', fontWeight: 600 }}
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
-            </div>
-          </div>
+                <Box
+                  aria-hidden
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: 'rgba(255,255,255,0.14)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={20} />
+                </Box>
+                {text}
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      </Box>
 
-          {/* Forgot Password Link */}
-          <div style={{ textAlign: 'right' }}>
-            <Link
-              to="/forgot-password"
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: '#38bdf8',
-                textDecoration: 'none',
+      {/* ---------- Sign-in form ---------- */}
+      <Box
+        component="main"
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: { xs: '24px 16px', md: '48px' },
+        }}
+      >
+        <Box sx={{ width: '100%', maxWidth: 480 }}>
+          <Box
+            sx={{
+              bgcolor: c.surface,
+              border: `1px solid ${c.border}`,
+              borderRadius: '24px',
+              boxShadow: c.shadow,
+              padding: { xs: '28px 22px', sm: '40px' },
+            }}
+          >
+            <Box
+              aria-hidden
+              sx={{
+                display: { xs: 'flex', md: 'none' },
+                width: 56,
+                height: 56,
+                borderRadius: '16px',
+                bgcolor: c.navBg,
+                color: '#FBF8F1',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: fonts.display,
+                fontSize: '1.4rem',
+                fontWeight: 800,
+                marginBottom: '18px',
               }}
             >
-              Forgot password?
-            </Link>
-          </div>
+              HJM
+            </Box>
+            <Box
+              component="h1"
+              sx={{ m: 0, fontFamily: fonts.display, fontSize: '1.9rem', lineHeight: 1.2, color: c.text }}
+            >
+              Dental Laboratory Management System
+            </Box>
+            <Box sx={{ margin: '10px 0 28px', fontSize: '1.05rem', color: c.textSoft }}>
+              Please sign in with your staff account.
+            </Box>
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            aria-busy={isLoading}
-            aria-label={isLoading ? 'Signing in, please wait' : 'Sign in to your account'}
-            style={{
-              padding: '16px',
-              fontSize: '17px',
-              fontWeight: 800,
-              backgroundColor: isLoading ? '#64748b' : '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '10px',
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s ease',
-              marginTop: '6px',
-              boxShadow: '0 4px 16px rgba(37,99,235,0.4)',
-            }}
-          >
-            {isLoading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '22px' }}>
+              {error && (
+                <Box
+                  id="form-error"
+                  role="alert"
+                  sx={{
+                    display: 'flex',
+                    gap: '12px',
+                    alignItems: 'flex-start',
+                    padding: '16px 18px',
+                    borderRadius: '14px',
+                    bgcolor: c.dangerSoft,
+                    border: `2px solid ${c.danger}`,
+                    color: c.danger,
+                    fontSize: '1rem',
+                    fontWeight: 700,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  <AlertCircle size={22} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
+                  <span>{error}</span>
+                </Box>
+              )}
 
-        {/* Footer */}
-        <div
-          style={{
-            marginTop: '24px',
-            paddingTop: '16px',
-            borderTop: `2px solid ${borderColor}`,
-            textAlign: 'center',
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              fontSize: '13px',
-              color: mutedColor,
-              lineHeight: 1.5,
-              fontWeight: 500,
-            }}
-          >
-            Admin & Staff access only.
-            <br />
-            Contact system administrator for account credentials.
-          </p>
-        </div>
+              <Field label="Email address" htmlFor="email-input">
+                <input
+                  id="email-input"
+                  className="hjm-input"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  aria-describedby={error ? 'form-error' : undefined}
+                  aria-invalid={error ? true : undefined}
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="password-input">
+                <Box sx={{ display: 'flex', gap: '10px' }}>
+                  <input
+                    id="password-input"
+                    className="hjm-input"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Your password"
+                    aria-describedby={error ? 'form-error' : undefined}
+                    aria-invalid={error ? true : undefined}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{ minWidth: 92, minHeight: 56 }}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </Button>
+                </Box>
+              </Field>
+
+              <Button type="submit" loading={isLoading} fullWidth>
+                {isLoading ? 'Signing in…' : 'Sign in'}
+              </Button>
+
+              <Box sx={{ textAlign: 'center' }}>
+                <Link to="/forgot-password" style={{ fontSize: '1.02rem' }}>
+                  Forgot your password?
+                </Link>
+              </Box>
+            </form>
+          </Box>
+
+          <Box sx={{ marginTop: '22px', textAlign: 'center', color: c.textMute, fontSize: '0.95rem' }}>
+            Staff access only. Ask your administrator if you need an account.
+          </Box>
+        </Box>
       </Box>
     </Box>
   )

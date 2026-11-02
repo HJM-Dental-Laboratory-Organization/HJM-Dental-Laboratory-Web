@@ -1,19 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
-import {
-  Box,
-  Tooltip,
-  Snackbar,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-} from '@mui/material'
-import { useTheme } from '../context/ThemeContext'
-import { PlusCircle, Search, Edit3, Trash2, Shield, Users, Phone, Mail, MapPin } from 'lucide-react'
+import { useDesign } from '../theme/design'
+import { Card, Button, Field, Modal, ConfirmDialog, useToast } from '../shared/ui'
+import { PlusCircle, Search, Edit3, Trash2, Users, Mail, MapPin, Building2, UserCheck } from 'lucide-react'
 
 export interface Dentist {
   fullName: string
@@ -52,7 +42,9 @@ const sampleDentists: Dentist[] = [
 ]
 
 const DashboardOut: React.FC = () => {
-  const { darkMode } = useTheme()
+  const { c } = useDesign()
+  const { show, toast } = useToast()
+
   const [dentists, setDentists] = useState<Dentist[]>(sampleDentists)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedRow, setSelectedRow] = useState<number | null>(null)
@@ -63,16 +55,6 @@ const DashboardOut: React.FC = () => {
   const [adminMode, setAdminMode] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [dentistToDelete, setDentistToDelete] = useState<Dentist | null>(null)
-
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean
-    message: string
-    severity: 'success' | 'error' | 'info'
-  }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  })
 
   const [formData, setFormData] = useState<Dentist>({
     fullName: '',
@@ -111,13 +93,6 @@ const DashboardOut: React.FC = () => {
     fetchDentists()
   }, [])
 
-  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
-  const panelColor = darkMode ? '#131b2e' : '#ffffff'
-  const panel2Color = darkMode ? '#1e293b' : '#f1f5f9'
-  const textColor = darkMode ? '#ffffff' : '#0f172a'
-  const borderColor = darkMode ? '#334155' : '#cbd5e1'
-  const mutedColor = darkMode ? '#94a3b8' : '#475569'
-
   // Filter dentists by search
   const filteredDentists = dentists.filter((d) => {
     if (!searchQuery) return true
@@ -138,24 +113,22 @@ const DashboardOut: React.FC = () => {
   const handleAdminAction = () => {
     const next = !adminMode
     setAdminMode(next)
-    setSnackbar({
-      open: true,
-      message: next
+    show(
+      next
         ? 'Admin mode enabled: global directory management active.'
         : 'Admin mode disabled.',
-      severity: next ? 'success' : 'info',
-    })
+      next ? 'success' : 'info'
+    )
   }
 
   const handleShowAllCustomers = () => {
     const next = !showAllCustomers
     setShowAllCustomers(next)
     setCurrentPage(1)
-    setSnackbar({
-      open: true,
-      message: next ? 'Displaying all customer records.' : 'Displaying paginated view.',
-      severity: 'info',
-    })
+    show(
+      next ? 'Displaying all customer records.' : 'Displaying paginated view.',
+      'info'
+    )
   }
 
   const handleOpenAddModal = () => {
@@ -179,30 +152,18 @@ const DashboardOut: React.FC = () => {
 
   const handleSaveModal = () => {
     if (!formData.fullName.trim() || !formData.clinicName.trim()) {
-      setSnackbar({
-        open: true,
-        message: 'Please provide at least Dentist Full Name and Clinic Name.',
-        severity: 'error',
-      })
+      show('Please provide at least Dentist Full Name and Clinic Name.', 'error')
       return
     }
 
     if (isEditMode) {
       setDentists(
-        dentists.map((d) => (d.fullName === formData.fullName ? { ...formData } : d)),
+        dentists.map((d) => (d.fullName === formData.fullName ? { ...formData } : d))
       )
-      setSnackbar({
-        open: true,
-        message: `Updated records for ${formData.fullName}!`,
-        severity: 'success',
-      })
+      show(`Updated records for ${formData.fullName}!`, 'success')
     } else {
       setDentists([formData, ...dentists])
-      setSnackbar({
-        open: true,
-        message: `${formData.fullName} added to directory successfully!`,
-        severity: 'success',
-      })
+      show(`${formData.fullName} added to directory successfully!`, 'success')
     }
     setShowModal(false)
   }
@@ -216,267 +177,168 @@ const DashboardOut: React.FC = () => {
     if (!dentistToDelete) return
     setDentists(dentists.filter((d) => d.fullName !== dentistToDelete.fullName))
     setDeleteConfirmOpen(false)
-    setSnackbar({
-      open: true,
-      message: `${dentistToDelete.fullName} removed from directory.`,
-      severity: 'success',
-    })
+    show(`${dentistToDelete.fullName} removed from directory.`, 'success')
     setDentistToDelete(null)
   }
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* Header with Title matching Playwright Locator */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Header with Title matching Playwright Locator: 'Out-Cases & Customer Directory' */}
       <DashboardHeader
         title="Out-Cases & Customer Directory"
-        subtitle="Manage client clinics, contact records, and external dentists"
-        stats={[
-          { label: 'Total Dentists', value: dentists.length, color: '#38bdf8' },
-          {
-            label: 'View Mode',
-            value: showAllCustomers ? 'All Rows' : 'Paginated',
-            color: '#10b981',
-          },
-        ]}
+        subtitle="Manage dispatching, dentist clinic partners, and delivered restorations"
       />
 
-      {/* Directory Controls & Action Bar */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `2px solid ${borderColor}`,
-          borderRadius: '16px',
-          padding: '18px 22px',
-          marginBottom: '20px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
-        }}
+      {/* Directory Management Card */}
+      <Card
+        title="Dentist & Clinic Directory"
+        subtitle="Active partner clinics and ordering dental professionals"
+        action={
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              variant={adminMode ? 'primary' : 'secondary'}
+              size="md"
+              onClick={handleAdminAction}
+            >
+              <UserCheck size={16} />
+              {adminMode ? 'Admin Active' : 'Admin'}
+            </Button>
+            <Button
+              variant={showAllCustomers ? 'primary' : 'secondary'}
+              size="md"
+              onClick={handleShowAllCustomers}
+            >
+              <Users size={16} />
+              {showAllCustomers ? 'Show Paginated View' : 'Show ALL Customers'}
+            </Button>
+            <Button variant="primary" size="md" onClick={handleOpenAddModal}>
+              <PlusCircle size={16} />
+              + Add New
+            </Button>
+          </div>
+        }
       >
-        {/* Left: Search Bar */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '280px' }}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              bgcolor: panel2Color,
-              border: `2px solid ${borderColor}`,
-              borderRadius: '10px',
-              padding: '10px 16px',
-              width: '100%',
-              maxWidth: '450px',
-            }}
-          >
-            <Search size={20} color={mutedColor} />
+        {/* Search & Filter Bar */}
+        <div style={{ display: 'flex', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 260 }}>
+            <Search
+              size={18}
+              style={{
+                position: 'absolute',
+                left: 14,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: c.textMute,
+              }}
+            />
             <input
               type="text"
+              placeholder="Search by dentist, clinic name, mobile or email..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value)
                 setCurrentPage(1)
               }}
-              placeholder="Search by dentist, clinic, phone, or email..."
-              style={{
-                border: 'none',
-                background: 'transparent',
-                color: textColor,
-                fontSize: '15px',
-                fontWeight: 600,
-                outline: 'none',
-                width: '100%',
-              }}
+              className="hjm-input"
+              style={{ paddingLeft: 42 }}
+              aria-label="Search dentists"
             />
-          </Box>
-        </Box>
+          </div>
+          {searchQuery && (
+            <Button variant="secondary" size="md" onClick={() => setSearchQuery('')}>
+              Clear
+            </Button>
+          )}
+        </div>
 
-        {/* Right: Action Buttons with Interactive Feedback */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* Admin Toggle Button (Matching Playwright locator) */}
-          <button
-            onClick={handleAdminAction}
-            style={{
-              padding: '12px 18px',
-              borderRadius: '10px',
-              border: `2px solid ${adminMode ? '#10b981' : borderColor}`,
-              background: adminMode ? '#10b981' : panel2Color,
-              color: adminMode ? '#ffffff' : textColor,
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Shield size={16} />
-            <span>{adminMode ? '✓ Admin Active' : 'Admin'}</span>
-          </button>
-
-          {/* Show ALL Customers Toggle Button (Matching Playwright locator) */}
-          <button
-            onClick={handleShowAllCustomers}
-            style={{
-              padding: '12px 18px',
-              borderRadius: '10px',
-              border: `2px solid ${showAllCustomers ? '#2563eb' : borderColor}`,
-              background: showAllCustomers ? '#2563eb' : panel2Color,
-              color: showAllCustomers ? '#ffffff' : textColor,
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Users size={16} />
-            <span>{showAllCustomers ? 'Show Paginated View' : 'Show ALL Customers'}</span>
-          </button>
-
-          {/* Add New Dentist Button */}
-          <button
-            onClick={handleOpenAddModal}
-            style={{
-              padding: '12px 20px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#2563eb',
-              color: '#ffffff',
-              cursor: 'pointer',
-              fontSize: '15px',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 12px rgba(37,99,235,0.3)',
-            }}
-          >
-            <PlusCircle size={18} />
-            <span>+ Add Dentist</span>
-          </button>
-        </Box>
-      </Box>
-
-      {/* Directory Table Card */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `2px solid ${borderColor}`,
-          borderRadius: '16px',
-          overflow: 'hidden',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
-        }}
-      >
-        <Box sx={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        {/* Dentists Table */}
+        <div style={{ overflowX: 'auto', borderRadius: 8, border: `1px solid ${c.border}` }}>
+          <table className="hjm-table">
             <thead>
-              <tr
-                style={{
-                  background: darkMode ? '#0b0f19' : '#f1f5f9',
-                  borderBottom: `2px solid ${borderColor}`,
-                }}
-              >
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor }}>
-                  DENTIST NAME
-                </th>
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor }}>
-                  CLINIC NAME
-                </th>
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor }}>
-                  CLINIC ADDRESS
-                </th>
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor }}>
-                  PHONE / MOBILE
-                </th>
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor }}>
-                  EMAIL ADDRESS
-                </th>
-                <th style={{ padding: '16px 20px', fontSize: '14px', fontWeight: 800, color: mutedColor, textAlign: 'center' }}>
-                  ACTIONS
-                </th>
+              <tr>
+                <th>Dentist Full Name</th>
+                <th>Clinic Name</th>
+                <th>Clinic Address</th>
+                <th>Contact Phone</th>
+                <th>Email Address</th>
+                <th style={{ textAlign: 'center' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedDentists.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: '40px', textAlign: 'center', color: mutedColor, fontSize: '16px' }}>
-                    No dentists found matching "{searchQuery}".
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '36px 16px', color: c.textMute }}>
+                    No matching dentist clinics found for "{searchQuery}".
                   </td>
                 </tr>
               ) : (
                 paginatedDentists.map((dentist, idx) => {
-                  const isEven = idx % 2 === 0
+                  const isSelected = selectedRow === idx
                   return (
                     <tr
-                      key={idx}
+                      key={dentist.fullName + idx}
+                      onClick={() => setSelectedRow(idx)}
                       style={{
-                        background: isEven ? panelColor : panel2Color,
-                        borderBottom: `1.5px solid ${borderColor}`,
-                        transition: 'background-color 0.15s ease',
+                        cursor: 'pointer',
+                        backgroundColor: isSelected ? c.primarySoft : undefined,
                       }}
                     >
-                      <td style={{ padding: '18px 20px', fontSize: '16px', fontWeight: 800, color: textColor }}>
+                      <td style={{ fontWeight: 700, color: c.primaryHover }}>
                         {dentist.fullName}
                       </td>
-                      <td style={{ padding: '18px 20px', fontSize: '15px', fontWeight: 600, color: textColor }}>
-                        {dentist.clinicName}
+                      <td>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Building2 size={15} style={{ color: c.primary }} />
+                          {dentist.clinicName}
+                        </span>
                       </td>
-                      <td style={{ padding: '18px 20px', fontSize: '14px', color: mutedColor }}>
-                        {dentist.address}
+                      <td style={{ color: c.textMute }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <MapPin size={15} />
+                          {dentist.address}
+                        </span>
                       </td>
-                      <td style={{ padding: '18px 20px', fontSize: '14px', fontWeight: 700, color: '#38bdf8' }}>
-                        {dentist.mobile || dentist.phone}
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13 }}>
+                          <span><strong>M:</strong> {dentist.mobile}</span>
+                          {dentist.phone !== 'N/A' && (
+                            <span style={{ color: c.textMute }}><strong>T:</strong> {dentist.phone}</span>
+                          )}
+                        </div>
                       </td>
-                      <td style={{ padding: '18px 20px', fontSize: '14px', color: mutedColor }}>
-                        {dentist.email}
+                      <td style={{ color: c.textMute }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Mail size={14} />
+                          {dentist.email}
+                        </span>
                       </td>
-                      <td style={{ padding: '18px 20px', textAlign: 'center' }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
-                          <button
-                            onClick={() => handleOpenEditModal(dentist)}
-                            style={{
-                              padding: '8px 14px',
-                              borderRadius: '8px',
-                              border: `1.5px solid ${borderColor}`,
-                              background: panelColor,
-                              color: textColor,
-                              fontSize: '13px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
+                      <td>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+                          <Button
+                            variant="secondary"
+                            size="md"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleOpenEditModal(dentist)
                             }}
+                            aria-label={`Edit ${dentist.fullName}`}
                           >
-                            <Edit3 size={14} />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            onClick={() => handlePromptDelete(dentist)}
-                            style={{
-                              padding: '8px 14px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: 'rgba(239, 68, 68, 0.15)',
-                              color: '#ef4444',
-                              fontSize: '13px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
+                            <Edit3 size={15} />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="md"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handlePromptDelete(dentist)
                             }}
+                            aria-label={`Delete ${dentist.fullName}`}
                           >
-                            <Trash2 size={14} />
-                            <span>Delete</span>
-                          </button>
-                        </Box>
+                            <Trash2 size={15} />
+                            Delete
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -484,224 +346,159 @@ const DashboardOut: React.FC = () => {
               )}
             </tbody>
           </table>
-        </Box>
+        </div>
 
-        {/* Pagination Bar */}
-        {!showAllCustomers && totalPages > 1 && (
-          <Box
-            sx={{
-              padding: '16px 20px',
-              borderTop: `2px solid ${borderColor}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              bgcolor: darkMode ? '#0b0f19' : '#f1f5f9',
-            }}
-          >
-            <Box sx={{ fontSize: '14px', fontWeight: 600, color: mutedColor }}>
-              Showing {startIndex + 1} to {Math.min(startIndex + rowsPerPage, filteredDentists.length)} of {filteredDentists.length} dentists
-            </Box>
-            <Box sx={{ display: 'flex', gap: '8px' }}>
-              <button
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+        {/* Pagination & Count */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 18,
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <span style={{ fontSize: 14, color: c.textMute }}>
+            Showing {filteredDentists.length === 0 ? 0 : startIndex + 1} to{' '}
+            {Math.min(startIndex + rowsPerPage, filteredDentists.length)} of {filteredDentists.length} dentists
+          </span>
+
+          {!showAllCustomers && totalPages > 1 && (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button
+                variant="secondary"
+                size="md"
                 disabled={currentPage === 1}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: `1.5px solid ${borderColor}`,
-                  background: currentPage === 1 ? panel2Color : '#2563eb',
-                  color: currentPage === 1 ? mutedColor : '#fff',
-                  cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                }}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               >
                 ← Prev
-              </button>
-              <Box
-                sx={{
-                  padding: '8px 16px',
-                  bgcolor: panelColor,
-                  border: `1.5px solid ${borderColor}`,
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 800,
-                }}
-              >
-                Page {currentPage} of {totalPages}
-              </Box>
-              <button
-                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              </Button>
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setCurrentPage(i + 1)}
+                  style={{
+                    minWidth: 36,
+                    height: 36,
+                    borderRadius: 6,
+                    border: `1.5px solid ${currentPage === i + 1 ? c.primary : c.border}`,
+                    backgroundColor: currentPage === i + 1 ? c.primary : 'transparent',
+                    color: currentPage === i + 1 ? '#FFFFFF' : c.text,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {i + 1}
+                </button>
+              ))}
+              <Button
+                variant="secondary"
+                size="md"
                 disabled={currentPage === totalPages}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: `1.5px solid ${borderColor}`,
-                  background: currentPage === totalPages ? panel2Color : '#2563eb',
-                  color: currentPage === totalPages ? mutedColor : '#fff',
-                  cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                }}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               >
                 Next →
-              </button>
-            </Box>
-          </Box>
-        )}
-      </Box>
+              </Button>
+            </div>
+          )}
+        </div>
+      </Card>
 
-      {/* Add / Edit Dentist Dialog */}
-      <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '20px' }}>
-          {isEditMode ? '✏️ Edit Dentist Profile' : '➕ Add New Dentist to Directory'}
-        </DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '10px' }}>
-          <Box>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px' }}>
-              Doctor Full Name <span style={{ color: '#ef4444' }}>*</span>
-            </label>
+      {/* Add / Edit Dentist Modal */}
+      <Modal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={isEditMode ? 'Edit Partner Dentist' : 'Add New Partner Dentist'}
+        subtitle="Complete the clinic and contact information below"
+        footer={
+          <>
+            <Button variant="secondary" size="md" onClick={() => setShowModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="md" onClick={handleSaveModal}>
+              {isEditMode ? 'Update Records' : 'Save Dentist'}
+            </Button>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Field label="Dentist Full Name" required hint="Include title, e.g. Dr. Maria Santos">
             <input
               type="text"
+              className="hjm-input"
               value={formData.fullName}
               onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              placeholder="e.g. Dr. John Doe"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '2px solid #cbd5e1',
-                fontSize: '15px',
-                fontWeight: 600,
-                outline: 'none',
-              }}
+              placeholder="Dr. John Doe"
             />
-          </Box>
-
-          <Box>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px' }}>
-              Clinic Name <span style={{ color: '#ef4444' }}>*</span>
-            </label>
+          </Field>
+          <Field label="Clinic Name" required hint="Name of dental practice">
             <input
               type="text"
+              className="hjm-input"
               value={formData.clinicName}
               onChange={(e) => setFormData({ ...formData, clinicName: e.target.value })}
-              placeholder="e.g. Smile Dental Specialists"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '2px solid #cbd5e1',
-                fontSize: '15px',
-                fontWeight: 600,
-                outline: 'none',
-              }}
+              placeholder="Smile Dental Clinic"
             />
-          </Box>
-
-          <Box>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px' }}>
-              Clinic Address
-            </label>
+          </Field>
+          <Field label="Clinic Complete Address" hint="Street, city or building unit">
             <input
               type="text"
+              className="hjm-input"
               value={formData.address}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              placeholder="e.g. 123 Quezon Ave, Manila"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '8px',
-                border: '2px solid #cbd5e1',
-                fontSize: '15px',
-                outline: 'none',
-              }}
+              placeholder="123 Main St., Quezon City"
             />
-          </Box>
-
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <Box>
-              <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px' }}>
-                Mobile Number
-              </label>
+          </Field>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Field label="Mobile Phone" required hint="e.g. 0917-123-4567">
               <input
                 type="text"
+                className="hjm-input"
                 value={formData.mobile}
                 onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                placeholder="e.g. 0917-123-4567"
-                style={{
-                  width: '100%',
-                  padding: '12px 14px',
-                  borderRadius: '8px',
-                  border: '2px solid #cbd5e1',
-                  fontSize: '15px',
-                  outline: 'none',
-                }}
+                placeholder="0917-123-4567"
               />
-            </Box>
-            <Box>
-              <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px' }}>
-                Email Address
-              </label>
+            </Field>
+            <Field label="Landline Phone (Optional)">
               <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="e.g. dentist@clinic.com"
-                style={{
-                  width: '100%',
-                  padding: '12px 14px',
-                  borderRadius: '8px',
-                  border: '2px solid #cbd5e1',
-                  fontSize: '15px',
-                  outline: 'none',
-                }}
+                type="text"
+                className="hjm-input"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="123-4567"
               />
-            </Box>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ padding: '16px 24px' }}>
-          <Button onClick={() => setShowModal(false)} sx={{ fontWeight: 700 }}>
-            Cancel
-          </Button>
-          <Button onClick={handleSaveModal} variant="contained" sx={{ fontWeight: 800, background: '#2563eb' }}>
-            {isEditMode ? 'Save Changes' : 'Add to Directory'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            </Field>
+          </div>
+          <Field label="Email Address" hint="For invoicing and status updates">
+            <input
+              type="email"
+              className="hjm-input"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="dentist@clinic.com"
+            />
+          </Field>
+        </div>
+      </Modal>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '20px' }}>
-          ⚠️ Delete Dentist Record?
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ fontSize: '16px', lineHeight: 1.5, marginTop: '8px' }}>
-            Are you sure you want to remove <b>{dentistToDelete?.fullName}</b> ({dentistToDelete?.clinicName}) from the directory?
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ padding: '16px 24px' }}>
-          <Button onClick={() => setDeleteConfirmOpen(false)} sx={{ fontWeight: 700 }}>
-            Cancel, Keep Record
-          </Button>
-          <Button onClick={handleConfirmDelete} variant="contained" color="error" sx={{ fontWeight: 800 }}>
-            Yes, Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        title="Remove Dentist from Directory?"
+        message={`Are you sure you want to remove ${dentistToDelete?.fullName || 'this record'}? This action cannot be undone.`}
+        confirmLabel="Remove Dentist"
+        danger
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setDeleteConfirmOpen(false)
+          setDentistToDelete(null)
+        }}
+      />
 
-      {/* Notification Toast */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3500}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity={snackbar.severity} sx={{ fontSize: '15px', fontWeight: 700 }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Box>
+      {toast}
+    </div>
   )
 }
 

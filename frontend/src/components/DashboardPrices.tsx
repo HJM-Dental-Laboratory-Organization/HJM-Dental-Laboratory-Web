@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import { Box, Tooltip } from '@mui/material'
-import { useTheme } from '../context/ThemeContext'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Search, Tag, FileText, CheckCircle2 } from 'lucide-react'
+import { useDesign } from '../theme/design'
+import { Card, useToast } from '../shared/ui'
+import { Search, Tag, Sparkles } from 'lucide-react'
 
 export interface Product {
   product: string
@@ -72,17 +72,12 @@ const sampleProducts: Product[] = [
 ]
 
 const DashboardPrices: React.FC = () => {
-  const { darkMode } = useTheme()
+  const { c } = useDesign()
+  const { toast } = useToast()
+
   const [products] = useState<Product[]>(sampleProducts)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
-
-  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
-  const panelColor = darkMode ? '#131b2e' : '#ffffff'
-  const panel2Color = darkMode ? '#1e293b' : '#f1f5f9'
-  const textColor = darkMode ? '#ffffff' : '#0f172a'
-  const borderColor = darkMode ? '#334155' : '#cbd5e1'
-  const mutedColor = darkMode ? '#94a3b8' : '#475569'
 
   const categories = ['All', 'Dentures', 'Retainers', 'Crowns', 'Posts']
 
@@ -96,184 +91,175 @@ const DashboardPrices: React.FC = () => {
   })
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* Header matching Playwright locator */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Header matching Playwright locator: 'Welcome to Price List!' */}
       <DashboardHeader
         title="Price List"
-        subtitle="Standard dental laboratory service fees and product catalog"
-        stats={[
-          { label: 'Total Services', value: products.length, color: '#38bdf8' },
-          { label: 'Categories', value: 4, color: '#10b981' },
-          { label: 'Updated', value: '2026', color: '#f59e0b' },
-        ]}
+        subtitle="Standard laboratory rates, catalog items, and turn-around pricing"
       />
 
-      {/* Search & Category Filter Toolbar */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `2px solid ${borderColor}`,
-          borderRadius: '16px',
-          padding: '18px 22px',
-          marginBottom: '24px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
-        }}
+      {/* Main Pricing Catalog Card */}
+      <Card
+        title="Laboratory Price Catalog"
+        subtitle="Transparent fixed rates for registered dental clinics"
+        action={
+          <span style={{ fontSize: 13, fontWeight: 700, color: c.primary }}>
+            {filteredProducts.length} items listed
+          </span>
+        }
       >
-        {/* Search Input */}
-        <Box
-          sx={{
+        {/* Filter & Search Bar */}
+        <div
+          style={{
             display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            bgcolor: panel2Color,
-            border: `2px solid ${borderColor}`,
-            borderRadius: '10px',
-            padding: '10px 16px',
-            flex: 1,
-            maxWidth: '420px',
-            minWidth: '260px',
+            flexDirection: 'column',
+            gap: 16,
+            marginBottom: 20,
           }}
         >
-          <Search size={20} color={mutedColor} />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search products or descriptions..."
-            style={{
-              border: 'none',
-              background: 'transparent',
-              color: textColor,
-              fontSize: '15px',
-              fontWeight: 600,
-              outline: 'none',
-              width: '100%',
-            }}
-          />
-        </Box>
-
-        {/* Category Filter Pills */}
-        <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '10px 18px',
-                borderRadius: '10px',
-                border: `2px solid ${selectedCategory === cat ? '#2563eb' : borderColor}`,
-                background: selectedCategory === cat ? '#2563eb' : panel2Color,
-                color: selectedCategory === cat ? '#ffffff' : textColor,
-                fontSize: '14px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </Box>
-      </Box>
-
-      {/* Product Cards Grid - High Contrast for Elderly Users */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
-          gap: '20px',
-        }}
-      >
-        {filteredProducts.map((p, idx) => (
-          <Box
-            key={idx}
-            sx={{
-              bgcolor: panelColor,
-              border: `2px solid ${borderColor}`,
-              borderTop: '6px solid #2563eb',
-              borderRadius: '14px',
-              padding: '22px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              gap: '14px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              transition: 'all 0.2s ease',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 8px 24px rgba(37,99,235,0.18)',
-                borderColor: '#2563eb',
-              },
-            }}
-          >
-            <Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <Box
-                  sx={{
-                    fontSize: '12px',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    color: '#38bdf8',
-                    letterSpacing: '0.5px',
-                  }}
-                >
-                  {p.category}
-                </Box>
-                <Box
-                  sx={{
-                    bgcolor: panel2Color,
-                    border: `1.5px solid ${borderColor}`,
-                    borderRadius: '6px',
-                    padding: '2px 8px',
-                    fontSize: '12px',
+          {/* Category Chips */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: c.textMute, marginRight: 4 }}>
+              Filter Category:
+            </span>
+            {categories.map((cat) => {
+              const active = selectedCategory === cat
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: 20,
+                    border: `1.5px solid ${active ? c.primary : c.border}`,
+                    backgroundColor: active ? c.primary : c.surfaceAlt,
+                    color: active ? '#FFFFFF' : c.text,
                     fontWeight: 700,
-                    color: mutedColor,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
                   }}
                 >
-                  {p.unit}
-                </Box>
-              </Box>
+                  {cat}
+                </button>
+              )
+            })}
+          </div>
 
-              <Box sx={{ fontSize: '18px', fontWeight: 800, color: textColor, marginBottom: '6px' }}>
-                {p.product}
-              </Box>
-              <Box sx={{ fontSize: '14px', color: mutedColor, lineHeight: 1.5 }}>
-                {p.description}
-              </Box>
-            </Box>
-
-            <Box
-              sx={{
-                borderTop: `1.5px solid ${borderColor}`,
-                paddingTop: '14px',
-                display: 'flex',
-                alignItems: 'baseline',
-                justifyContent: 'space-between',
+          {/* Search Input */}
+          <div style={{ position: 'relative', maxWidth: 440 }}>
+            <Search
+              size={18}
+              style={{
+                position: 'absolute',
+                left: 14,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: c.textMute,
               }}
-            >
-              <Box sx={{ fontSize: '13px', fontWeight: 700, color: mutedColor }}>
-                Standard Fee:
-              </Box>
-              <Box
-                sx={{
-                  fontSize: '24px',
-                  fontWeight: 900,
-                  color: '#10b981',
-                  letterSpacing: '0.5px',
-                }}
-              >
-                {p.price}
-              </Box>
-            </Box>
-          </Box>
-        ))}
-      </Box>
-    </Box>
+            />
+            <input
+              type="text"
+              placeholder="Search product name or specs..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="hjm-input"
+              style={{ paddingLeft: 42 }}
+              aria-label="Search prices"
+            />
+          </div>
+        </div>
+
+        {/* Catalog Table */}
+        <div style={{ overflowX: 'auto', borderRadius: 8, border: `1px solid ${c.border}` }}>
+          <table className="hjm-table">
+            <thead>
+              <tr>
+                <th>Product / Prosthesis</th>
+                <th>Category</th>
+                <th>Specification & Notes</th>
+                <th>Billing Unit</th>
+                <th style={{ textAlign: 'right' }}>Standard Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '36px 16px', color: c.textMute }}>
+                    No products found matching your search.
+                  </td>
+                </tr>
+              ) : (
+                filteredProducts.map((item, idx) => (
+                  <tr key={item.product + idx}>
+                    <td style={{ fontWeight: 700, color: c.primaryHover }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <Tag size={16} style={{ color: c.primary }} />
+                        {item.product}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          padding: '3px 10px',
+                          borderRadius: 12,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          backgroundColor: c.surfaceAlt,
+                          color: c.text,
+                          border: `1px solid ${c.border}`,
+                        }}
+                      >
+                        {item.category}
+                      </span>
+                    </td>
+                    <td style={{ color: c.textMute, fontSize: 14 }}>
+                      {item.description}
+                    </td>
+                    <td style={{ fontSize: 14 }}>{item.unit}</td>
+                    <td
+                      style={{
+                        textAlign: 'right',
+                        fontSize: 18,
+                        fontWeight: 800,
+                        color: c.primary,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {item.price}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Quality Guarantee Notice */}
+        <div
+          style={{
+            marginTop: 20,
+            padding: 16,
+            borderRadius: 8,
+            backgroundColor: c.surfaceAlt,
+            border: `1px solid ${c.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <Sparkles size={20} style={{ color: c.primary, flexShrink: 0 }} />
+          <div style={{ fontSize: 14, color: c.textMute }}>
+            All prices include complimentary pickup & delivery in Metro Manila for verified partners.
+            Warranty coverage: 1 year for crown ceramics and 6 months for flexible bases.
+          </div>
+        </div>
+      </Card>
+
+      {toast}
+    </div>
   )
 }
 
