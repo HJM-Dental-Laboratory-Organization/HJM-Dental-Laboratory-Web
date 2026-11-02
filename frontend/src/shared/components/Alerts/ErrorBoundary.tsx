@@ -89,7 +89,9 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
               </button>
             </div>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {typeof process !== 'undefined' &&
+              process.env?.NODE_ENV === 'development' &&
+              this.state.error && (
               <details className="mt-6 p-4 bg-gray-100 rounded-lg text-sm">
                 <summary className="font-semibold cursor-pointer text-gray-700">
                   Error Details (Development Only)
