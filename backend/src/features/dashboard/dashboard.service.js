@@ -175,15 +175,21 @@ class DashboardService {
    * Get daily cases overview
    */
   async getDailyCases(days = 10) {
-    const now = new Date();
+    const span = Math.max(1, Math.min(90, parseInt(days, 10) || 10));
+    const rows = await this.dashboardRepository.countJobOrdersPerDay(span);
+    const counts = new Map((rows || []).map((row) => [row.day, Number(row.count)]));
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const toLocalDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    const today = new Date();
     const daily = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(now.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
+    for (let i = span - 1; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const date = toLocalDate(d);
       daily.push({
-        date: dateStr,
-        count: Math.floor(Math.random() * 4) + 1,
+        date,
+        count: counts.get(date) || 0,
         day: d.toLocaleDateString('en-US', { weekday: 'short' })
       });
     }

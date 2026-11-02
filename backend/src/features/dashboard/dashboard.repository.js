@@ -182,6 +182,37 @@ class DashboardRepository extends BaseRepository {
   }
 
   /**
+   * Count job orders created per calendar day for the last N days (today included).
+   * Grouping happens in SQL on the stored DATE so no timezone shifting can occur.
+   * @param {number} days - Number of days to look back
+   * @returns {Promise<Array<{day: string, count: number}>>}
+   */
+  async countJobOrdersPerDay(days = 10) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const safeDays = Math.max(1, Math.min(90, parseInt(days, 10) || 10));
+      const [rows] = await connection.execute(
+        `SELECT DATE_FORMAT(dateAdded, '%Y-%m-%d') AS day, COUNT(*) AS count
+         FROM joborder
+         WHERE dateAdded >= DATE_SUB(CURDATE(), INTERVAL ${safeDays - 1} DAY)
+         GROUP BY DATE_FORMAT(dateAdded, '%Y-%m-%d')`
+      );
+      return rows;
+    } catch (error) {
+      logger.error('Error in countJobOrdersPerDay', {
+        days,
+        error: error.message
+      });
+      throw error;
+    } finally {
+      if (connection) {
+        connection.release();
+      }
+    }
+  }
+
+  /**
    * Get recent activity logs
    * @param {number} limit - Max number of records
    * @returns {Promise<Array>}
