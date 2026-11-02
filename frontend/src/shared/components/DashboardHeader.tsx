@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { Box } from '@mui/material'
-import { CheckCircle2, Clock, XCircle, Layers, Info } from 'lucide-react'
+import { CheckCircle2, Clock, XCircle, Layers, PlusCircle, Calendar } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useDesign, toneColors, Tone } from '../../theme/design'
 
@@ -8,7 +9,6 @@ export interface StatItem {
   label: string
   value: string | number
   tone?: Tone
-  /** @deprecated kept so older call sites compile; the palette now comes from `tone`. */
   color?: string
 }
 
@@ -16,25 +16,23 @@ export interface DashboardHeaderProps {
   title?: string
   subtitle?: string
   stats?: StatItem[]
+  action?: React.ReactNode
 }
 
-const statIcon: Record<Tone, React.ReactNode> = {
-  primary: <Layers size={22} aria-hidden />,
-  success: <CheckCircle2 size={22} aria-hidden />,
-  warning: <Clock size={22} aria-hidden />,
-  danger: <XCircle size={22} aria-hidden />,
-  info: <Info size={22} aria-hidden />,
-  neutral: <Info size={22} aria-hidden />,
+const statToneConfig: Record<Tone, { icon: React.ElementType; colorKey: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
+  primary: { icon: Layers, colorKey: 'primary' },
+  success: { icon: CheckCircle2, colorKey: 'success' },
+  warning: { icon: Clock, colorKey: 'warning' },
+  danger: { icon: XCircle, colorKey: 'danger' },
+  info: { icon: Layers, colorKey: 'info' },
+  neutral: { icon: Layers, colorKey: 'neutral' },
 }
 
-/**
- * Page hero: friendly title, live clock and (optionally) headline numbers.
- * Used at the top of every main page so the user always knows where they are.
- */
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   title,
   subtitle,
   stats = [],
+  action,
 }) => {
   const { user } = useAuth()
   const { c, fonts } = useDesign()
@@ -57,13 +55,14 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const timeText = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
   const dateText = now.toLocaleDateString([], {
     weekday: 'long',
-    month: 'long',
+    month: 'short',
     day: 'numeric',
     year: 'numeric',
   })
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '28px' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '24px' }}>
+      {/* Page Title & Status Strip */}
       <Box
         component="header"
         sx={{
@@ -71,156 +70,146 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '24px',
-          padding: { xs: '24px', md: '30px 36px' },
-          borderRadius: '24px',
-          border: `1px solid ${c.border}`,
-          boxShadow: c.shadow,
-          background: `linear-gradient(120deg, ${c.surface} 35%, ${c.primarySoft} 150%)`,
+          gap: '16px',
         }}
       >
-        <Box sx={{ minWidth: 0, flex: '1 1 360px' }}>
-          <Box
-            sx={{
-              fontSize: '0.88rem',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: c.primary,
-              marginBottom: '6px',
-            }}
-          >
-            {dateText}
-          </Box>
+        <Box sx={{ minWidth: 0 }}>
           <Box
             component="h1"
             sx={{
-              m: 0,
+              margin: 0,
               fontFamily: fonts.display,
-              fontSize: { xs: '1.9rem', md: '2.4rem' },
+              fontSize: { xs: '1.6rem', md: '1.9rem' },
               fontWeight: 700,
-              lineHeight: 1.15,
+              letterSpacing: '-0.02em',
               color: c.text,
             }}
           >
             {heading}
           </Box>
-          {subtitle && (
-            <Box sx={{ marginTop: '8px', fontSize: '1.08rem', color: c.textSoft, maxWidth: '62ch' }}>
-              {subtitle}
-            </Box>
-          )}
-        </Box>
-
-        <Box
-          sx={{
-            textAlign: 'right',
-            padding: '14px 22px',
-            borderRadius: '18px',
-            bgcolor: c.surface,
-            border: `1px solid ${c.border}`,
-          }}
-        >
           <Box
-            component="span"
             sx={{
-              display: 'block',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginTop: '6px',
+              fontSize: '0.9rem',
               color: c.textMute,
             }}
           >
-            Live Time
-          </Box>
-          <Box
-            component="time"
-            sx={{
-              display: 'block',
-              fontFamily: fonts.display,
-              fontSize: '2.1rem',
-              fontWeight: 700,
-              color: c.text,
-              fontVariantNumeric: 'tabular-nums',
-              lineHeight: 1.2,
-            }}
-          >
-            {timeText}
+            {subtitle && <span>{subtitle}</span>}
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '3px 10px',
+                borderRadius: '6px',
+                bgcolor: c.surfaceAlt,
+                border: `1px solid ${c.border}`,
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: c.textSoft,
+              }}
+            >
+              <Calendar size={13} style={{ color: c.primary }} />
+              <span>{dateText}</span>
+              <span style={{ opacity: 0.4 }}>•</span>
+              <span>Live Time:</span>
+              <strong style={{ color: c.text, fontVariantNumeric: 'tabular-nums' }}>{timeText}</strong>
+            </Box>
           </Box>
         </Box>
+
+        {/* Action Button */}
+        {action !== undefined ? (
+          action
+        ) : (
+          <Link
+            to="/in"
+            className="hjm-btn hjm-btn--primary"
+            style={{ textDecoration: 'none' }}
+          >
+            <PlusCircle size={17} />
+            <span>+ New Job Order</span>
+          </Link>
+        )}
       </Box>
 
+      {/* KPI Cards Strip */}
       {stats.length > 0 && (
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(2, 1fr)',
-              lg: `repeat(${Math.min(stats.length, 4)}, 1fr)`,
+              xs: 'repeat(2, 1fr)',
+              md: `repeat(${stats.length}, 1fr)`,
             },
-            gap: '16px',
+            gap: '14px',
           }}
         >
-          {stats.map((stat) => {
-            const tone = stat.tone ?? 'primary'
+          {stats.map((s, idx) => {
+            const tone = s.tone || 'neutral'
             const t = toneColors(c, tone)
+            const { icon: Icon } = statToneConfig[tone]
+
             return (
               <Box
-                key={stat.label}
+                key={s.label + idx}
                 sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '16px',
-                  padding: '20px 22px',
-                  borderRadius: '20px',
                   bgcolor: c.surface,
                   border: `1px solid ${c.border}`,
+                  borderRadius: '10px',
+                  padding: '16px 20px',
                   boxShadow: c.shadow,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
                 }}
               >
+                <Box>
+                  <Box
+                    sx={{
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: c.textMute,
+                      marginBottom: '4px',
+                    }}
+                  >
+                    {s.label}
+                  </Box>
+                  <Box
+                    sx={{
+                      fontSize: { xs: '1.6rem', md: '1.85rem' },
+                      fontWeight: 700,
+                      lineHeight: 1.1,
+                      color: c.text,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {s.value}
+                  </Box>
+                </Box>
+
                 <Box
                   aria-hidden
                   sx={{
-                    width: 52,
-                    height: 52,
-                    flexShrink: 0,
-                    borderRadius: '16px',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '8px',
                     bgcolor: t.bg,
                     color: t.fg,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    flexShrink: 0,
                   }}
                 >
-                  {statIcon[tone]}
-                </Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Box
-                    component="span"
-                    sx={{
-                      display: 'block',
-                      fontSize: '0.95rem',
-                      fontWeight: 700,
-                      color: c.textSoft,
-                    }}
-                  >
-                    {stat.label}
-                  </Box>
-                  <Box
-                    component="span"
-                    sx={{
-                      display: 'block',
-                      fontFamily: fonts.display,
-                      fontSize: '2.2rem',
-                      fontWeight: 700,
-                      lineHeight: 1.1,
-                      color: c.text,
-                    }}
-                  >
-                    {stat.value}
-                  </Box>
+                  <Icon size={20} />
                 </Box>
               </Box>
             )

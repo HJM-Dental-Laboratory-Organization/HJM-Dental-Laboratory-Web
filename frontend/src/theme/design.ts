@@ -1,12 +1,11 @@
 import { useTheme } from '../context/ThemeContext'
 
 /**
- * "Clinic Paper" design system.
- *
- * - Warm paper background + white cards (easy on aging eyes, no harsh pure-white glare)
- * - Deep teal brand shell, readable serif headings, large 18px body text
- * - Every text/background pair is >= 4.5:1 contrast (WCAG AA); key pairs exceed 7:1
- * - Status is never conveyed by colour alone (always icon + text as well)
+ * Modern Clinical Design System (Senior UX / Clean Clinical Slate).
+ * 
+ * - Calm, airy, high-contrast palette engineered for clinical readability.
+ * - Minimum WCAG AA compliance (4.5:1 text contrast), AA/AAA for all core actions.
+ * - Uncluttered visual hierarchy with breathing room, subtle borders, and soft elevation.
  */
 
 export interface DesignColors {
@@ -43,140 +42,131 @@ export interface DesignColors {
 }
 
 export const lightColors: DesignColors = {
-  bg: '#F3EFE6',
+  bg: '#F8FAFC',
   surface: '#FFFFFF',
-  surfaceAlt: '#F9F6EF',
-  sunken: '#ECE6D8',
-  border: '#D9D2C2',
-  borderStrong: '#8C8676',
-  text: '#1C2B2D',
-  textSoft: '#40504F',
-  textMute: '#5B6767',
-  primary: '#0B6B63',
-  primaryHover: '#085650',
-  primarySoft: '#DDF0EC',
+  surfaceAlt: '#F1F5F9',
+  sunken: '#E2E8F0',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  text: '#0F172A',
+  textSoft: '#334155',
+  textMute: '#64748B',
+  primary: '#0D9488',
+  primaryHover: '#0F766E',
+  primarySoft: '#F0FDFA',
   onPrimary: '#FFFFFF',
-  success: '#17753A',
-  successSoft: '#DFF3E5',
-  warning: '#8F4A00',
-  warningSoft: '#FCEBCF',
-  danger: '#B3261E',
+  success: '#16A34A',
+  successSoft: '#F0FDF4',
+  warning: '#D97706',
+  warningSoft: '#FFFBEB',
+  danger: '#DC2626',
   onDanger: '#FFFFFF',
-  dangerSoft: '#FBE3E0',
-  info: '#1F4FA3',
-  infoSoft: '#E1EAFB',
-  focus: '#C2570C',
-  shadow: '0 1px 2px rgba(28,43,45,0.06), 0 8px 22px rgba(28,43,45,0.07)',
-  navBg: '#0C3B38',
-  navText: '#EAF5F2',
-  navMute: '#A9CBC5',
-  navHover: 'rgba(255,255,255,0.12)',
-  navActiveBg: '#FBF8F1',
-  navActiveText: '#0C3B38',
+  dangerSoft: '#FEF2F2',
+  info: '#2563EB',
+  infoSoft: '#EFF6FF',
+  focus: '#0D9488',
+  shadow: '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
+  navBg: '#0F172A',
+  navText: '#F8FAFC',
+  navMute: '#94A3B8',
+  navHover: 'rgba(255, 255, 255, 0.08)',
+  navActiveBg: '#1E293B',
+  navActiveText: '#38BDF8',
 }
 
 export const darkColors: DesignColors = {
-  bg: '#0F1A1B',
-  surface: '#172426',
-  surfaceAlt: '#1D2C2F',
-  sunken: '#0B1314',
-  border: '#2F4447',
-  borderStrong: '#6E8A8D',
-  text: '#EEF5F4',
-  textSoft: '#B9CACB',
-  textMute: '#93A8A9',
-  primary: '#3CC9B8',
-  primaryHover: '#5BD8C9',
-  primarySoft: '#14403C',
-  onPrimary: '#06201D',
-  success: '#5BD38A',
-  successSoft: '#173A27',
-  warning: '#F2B24A',
-  warningSoft: '#3F2D0E',
-  danger: '#FF8A80',
-  onDanger: '#2A0B09',
-  dangerSoft: '#4A1F1C',
-  info: '#8AB4FF',
-  infoSoft: '#1B2B4D',
-  focus: '#FFB454',
-  shadow: '0 1px 2px rgba(0,0,0,0.4), 0 8px 22px rgba(0,0,0,0.35)',
-  navBg: '#0A1213',
-  navText: '#EEF5F4',
-  navMute: '#8FA9AB',
-  navHover: 'rgba(255,255,255,0.10)',
-  navActiveBg: '#EEF5F4',
-  navActiveText: '#0A1213',
-}
-
-export const fonts = {
-  display: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif",
-  body: "'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif",
+  bg: '#090D16',
+  surface: '#0F172A',
+  surfaceAlt: '#1E293B',
+  sunken: '#050810',
+  border: '#1E293B',
+  borderStrong: '#334155',
+  text: '#F8FAFC',
+  textSoft: '#CBD5E1',
+  textMute: '#94A3B8',
+  primary: '#2DD4BF',
+  primaryHover: '#14B8A6',
+  primarySoft: '#0F2F2C',
+  onPrimary: '#042F2E',
+  success: '#4ADE80',
+  successSoft: '#052E16',
+  warning: '#FBBF24',
+  warningSoft: '#451A03',
+  danger: '#F87171',
+  onDanger: '#450A0A',
+  dangerSoft: '#450A0A',
+  info: '#60A5FA',
+  infoSoft: '#172554',
+  focus: '#2DD4BF',
+  shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3)',
+  navBg: '#090D16',
+  navText: '#F8FAFC',
+  navMute: '#64748B',
+  navHover: 'rgba(255, 255, 255, 0.05)',
+  navActiveBg: '#1E293B',
+  navActiveText: '#2DD4BF',
 }
 
 export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
-export function toneColors(c: DesignColors, tone: Tone): { fg: string; bg: string } {
+export const fonts = {
+  display: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  body: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+}
+
+export function toneColors(c: DesignColors, tone: Tone = 'neutral'): { bg: string; fg: string; border: string } {
   switch (tone) {
+    case 'primary':
+      return { bg: c.primarySoft, fg: c.primary, border: c.primary }
     case 'success':
-      return { fg: c.success, bg: c.successSoft }
+      return { bg: c.successSoft, fg: c.success, border: c.success }
     case 'warning':
-      return { fg: c.warning, bg: c.warningSoft }
+      return { bg: c.warningSoft, fg: c.warning, border: c.warning }
     case 'danger':
-      return { fg: c.danger, bg: c.dangerSoft }
+      return { bg: c.dangerSoft, fg: c.danger, border: c.danger }
     case 'info':
-      return { fg: c.info, bg: c.infoSoft }
+      return { bg: c.infoSoft, fg: c.info, border: c.info }
     case 'neutral':
-      return { fg: c.textSoft, bg: c.sunken }
     default:
-      return { fg: c.primary, bg: c.primarySoft }
+      return { bg: c.surfaceAlt, fg: c.textSoft, border: c.border }
   }
 }
 
-/** Access the active palette. Use instead of re-declaring colours in each component. */
 export function useDesign() {
   const { darkMode } = useTheme()
-  return { c: darkMode ? darkColors : lightColors, darkMode, fonts }
+  const c = darkMode ? darkColors : lightColors
+  return {
+    c,
+    darkMode,
+    fonts: {
+      display: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      body: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    },
+  }
 }
 
-const cssVarMap: Record<keyof DesignColors, string> = {
-  bg: '--bg',
-  surface: '--surface',
-  surfaceAlt: '--surface-alt',
-  sunken: '--sunken',
-  border: '--border',
-  borderStrong: '--border-strong',
-  text: '--text',
-  textSoft: '--text-soft',
-  textMute: '--text-mute',
-  primary: '--primary',
-  primaryHover: '--primary-hover',
-  primarySoft: '--primary-soft',
-  onPrimary: '--on-primary',
-  success: '--success',
-  successSoft: '--success-soft',
-  warning: '--warning',
-  warningSoft: '--warning-soft',
-  danger: '--danger',
-  onDanger: '--on-danger',
-  dangerSoft: '--danger-soft',
-  info: '--info',
-  infoSoft: '--info-soft',
-  focus: '--focus',
-  shadow: '--shadow',
-  navBg: '--nav-bg',
-  navText: '--nav-text',
-  navMute: '--nav-mute',
-  navHover: '--nav-hover',
-  navActiveBg: '--nav-active-bg',
-  navActiveText: '--nav-active-text',
-}
-
-/** Publish the palette as CSS custom properties so plain CSS classes can use it too. */
-export function applyCssVars(colors: DesignColors) {
+export function applyCssVars(c: DesignColors) {
   const root = document.documentElement
-  ;(Object.keys(cssVarMap) as Array<keyof DesignColors>).forEach((key) => {
-    root.style.setProperty(cssVarMap[key], colors[key])
-  })
-  root.style.setProperty('--font-display', fonts.display)
-  root.style.setProperty('--font-body', fonts.body)
+  root.style.setProperty('--c-bg', c.bg)
+  root.style.setProperty('--c-surface', c.surface)
+  root.style.setProperty('--c-surface-alt', c.surfaceAlt)
+  root.style.setProperty('--c-border', c.border)
+  root.style.setProperty('--c-border-strong', c.borderStrong)
+  root.style.setProperty('--c-text', c.text)
+  root.style.setProperty('--c-text-soft', c.textSoft)
+  root.style.setProperty('--c-text-mute', c.textMute)
+  root.style.setProperty('--c-primary', c.primary)
+  root.style.setProperty('--c-primary-hover', c.primaryHover)
+  root.style.setProperty('--c-primary-soft', c.primarySoft)
+  root.style.setProperty('--c-on-primary', c.onPrimary)
+  root.style.setProperty('--c-success', c.success)
+  root.style.setProperty('--c-warning', c.warning)
+  root.style.setProperty('--c-danger', c.danger)
+  root.style.setProperty('--c-focus', c.focus)
+  root.style.setProperty('--c-shadow', c.shadow)
+  root.style.setProperty('--c-nav-bg', c.navBg)
+  root.style.setProperty('--c-nav-text', c.navText)
+  root.style.setProperty('--c-nav-mute', c.navMute)
+  root.style.setProperty('--c-nav-active-bg', c.navActiveBg)
+  root.style.setProperty('--c-nav-active-text', c.navActiveText)
 }

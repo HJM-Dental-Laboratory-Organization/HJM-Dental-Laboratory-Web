@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { Box } from '@mui/material'
 import {
   Home,
@@ -17,7 +17,8 @@ import {
   Sun,
   Moon,
   Bell,
-  CheckCircle2,
+  ChevronDown,
+  Layers,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -26,18 +27,20 @@ import { api } from '../services/axiosInstance'
 import { ConfirmDialog, StatusPill, getStatusMeta } from '../shared/ui'
 import GlobalSearch from './GlobalSearch'
 
-const mainNav = [
+// Primary core tabs visible on the top bar
+const primaryNav = [
   { text: 'Home', path: '/', icon: Home },
   { text: 'In-Cases', path: '/in', icon: Inbox },
   { text: 'Out-Cases', path: '/out', icon: Send },
   { text: 'Price List', path: '/prices', icon: FileText },
+]
+
+// Secondary operational tools in clean dropdown
+const secondaryNav = [
   { text: 'Due Date', path: '/due', icon: Calendar },
   { text: 'Statement of Account', path: '/statement', icon: BarChart3 },
   { text: 'Pick-up Monitoring', path: '/pickup', icon: CheckSquare },
   { text: 'Dentists', path: '/external', icon: Database },
-]
-
-const secondaryNav = [
   { text: 'Settings', path: '/settings', icon: Settings },
   { text: 'About Us', path: '/about', icon: Info },
 ]
@@ -58,14 +61,16 @@ interface AlertItem {
 
 export default function Layout() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme()
   const { user, logout } = useAuth()
   const { c, fonts } = useDesign()
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [moreNavOpen, setMoreNavOpen] = useState(false)
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [confirmLogout, setConfirmLogout] = useState(false)
 
-  // Real notifications from the API (no more hard-coded placeholder alerts)
+  // Real notifications from API
   useEffect(() => {
     let active = true
     api
@@ -74,9 +79,7 @@ export default function Layout() {
         const data = res.data?.data
         if (active && Array.isArray(data)) setAlerts(data)
       })
-      .catch(() => {
-        /* alerts are optional; stay silent if the endpoint is unavailable */
-      })
+      .catch(() => {})
     return () => {
       active = false
     }
@@ -84,17 +87,20 @@ export default function Layout() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAlertsOpen(false)
-      const target = e.target as HTMLElement | null
-      const typing = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
-      if (e.key === '/' && !typing) {
-        e.preventDefault()
-        ;(document.querySelector('.topbar-search') as HTMLInputElement | null)?.focus()
+      if (e.key === 'Escape') {
+        setAlertsOpen(false)
+        setMoreNavOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+
+  // Close menus on navigation
+  useEffect(() => {
+    setMoreNavOpen(false)
+    setAlertsOpen(false)
+  }, [location.pathname])
 
   const u = user as any
   const displayName =
@@ -121,15 +127,7 @@ export default function Layout() {
     navigate('/login')
   }
 
-  const renderTab = (item: { text: string; path: string; icon: React.ElementType }) => {
-    const Icon = item.icon
-    return (
-      <NavLink key={item.path} to={item.path} end={item.path === '/'} className="hjm-nav-tab">
-        <Icon size={20} aria-hidden />
-        <span>{item.text}</span>
-      </NavLink>
-    )
-  }
+  const isMoreActive = [...secondaryNav, ...adminNav].some((item) => location.pathname === item.path)
 
   return (
     <Box
@@ -145,125 +143,231 @@ export default function Layout() {
         Skip to main content
       </a>
 
-      {/* ---------- Brand + tools ---------- */}
+      {/* Modern Slim Executive Top Navigation */}
       <Box
         component="header"
         sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
           bgcolor: c.navBg,
           color: c.navText,
+          borderBottom: `1px solid rgba(255, 255, 255, 0.08)`,
+          padding: '0 24px',
+          height: '64px',
           display: 'flex',
           alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '16px 20px',
-          padding: '14px 28px 10px',
+          justifyContent: 'space-between',
+          gap: '20px',
         }}
       >
-        <Link
-          to="/"
-          style={{ display: 'flex', alignItems: 'center', gap: '14px', textDecoration: 'none' }}
-        >
-          <Box
-            aria-hidden
-            sx={{
-              width: 52,
-              height: 52,
-              borderRadius: '16px',
-              bgcolor: c.navActiveBg,
-              color: c.navActiveText,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: fonts.display,
-              fontWeight: 800,
-              fontSize: '1.3rem',
-              letterSpacing: '-0.02em',
-            }}
+        {/* Brand & Core Navigation */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
+          <Link
+            to="/"
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}
           >
-            HJM
-          </Box>
-          <Box sx={{ lineHeight: 1.15 }}>
-            <Box sx={{ fontFamily: fonts.display, fontSize: '1.3rem', fontWeight: 700, color: c.navText }}>
-              HJM Dental Laboratory
+            <Box
+              aria-hidden
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: '8px',
+                bgcolor: c.primary,
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              HJM
             </Box>
-            <Box sx={{ fontSize: '0.82rem', fontWeight: 600, color: c.navMute }}>
-              Case Management System
+            <Box sx={{ lineHeight: 1.2 }}>
+              <Box sx={{ fontSize: '0.98rem', fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.01em' }}>
+                HJM Dental Lab
+              </Box>
+              <Box sx={{ fontSize: '0.72rem', color: c.navMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Case Management
+              </Box>
             </Box>
-          </Box>
-        </Link>
+          </Link>
 
-        <Box sx={{ flex: '1 1 300px', minWidth: 260, maxWidth: 520 }}>
+          {/* Primary Navigation Tabs */}
+          <Box
+            component="nav"
+            aria-label="Primary navigation"
+            sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: '4px' }}
+          >
+            {primaryNav.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === '/'}
+                  className="hjm-nav-tab"
+                >
+                  <Icon size={16} aria-hidden />
+                  <span>{item.text}</span>
+                </NavLink>
+              )
+            })}
+
+            {/* "More" Dropdown Menu */}
+            <Box sx={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`hjm-nav-tab ${isMoreActive ? 'active' : ''}`}
+                onClick={() => setMoreNavOpen((o) => !o)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
+                aria-expanded={moreNavOpen}
+              >
+                <Layers size={16} aria-hidden />
+                <span>More</span>
+                <ChevronDown size={14} style={{ transform: moreNavOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+              </button>
+
+              {moreNavOpen && (
+                <>
+                  <Box
+                    onClick={() => setMoreNavOpen(false)}
+                    sx={{ position: 'fixed', inset: 0, zIndex: 60 }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      top: 'calc(100% + 8px)',
+                      zIndex: 70,
+                      width: 230,
+                      bgcolor: c.surface,
+                      color: c.text,
+                      borderRadius: '8px',
+                      border: `1px solid ${c.border}`,
+                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                      padding: '6px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                    }}
+                  >
+                    {[...secondaryNav, ...(user?.role === 'admin' ? adminNav : [])].map((item) => {
+                      const Icon = item.icon
+                      const active = location.pathname === item.path
+                      return (
+                        <NavLink
+                          key={item.path}
+                          to={item.path}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            padding: '8px 12px',
+                            borderRadius: '6px',
+                            fontSize: '0.88rem',
+                            fontWeight: active ? 600 : 500,
+                            color: active ? c.primary : c.text,
+                            backgroundColor: active ? c.primarySoft : 'transparent',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <Icon size={16} style={{ color: active ? c.primary : c.textMute }} />
+                          <span>{item.text}</span>
+                        </NavLink>
+                      )
+                    })}
+                  </Box>
+                </>
+              )}
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Global Search Bar */}
+        <Box sx={{ flex: 1, maxWidth: 360, display: { xs: 'none', sm: 'block' } }}>
           <GlobalSearch
             darkMode={darkMode}
-            borderColor={c.border}
-            textColor={c.text}
-            mutedColor={c.textMute}
+            borderColor="rgba(255, 255, 255, 0.12)"
+            textColor="#FFFFFF"
+            mutedColor={c.navMute}
             panelColor={c.surface}
           />
         </Box>
 
-        <Box
-          sx={{
-            marginLeft: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '10px',
-          }}
-        >
-          <Box role="group" aria-label="Text size" sx={{ display: 'flex', gap: '4px' }}>
+        {/* User & Utilities Strip */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* Text Size Scale */}
+          <Box
+            role="group"
+            aria-label="Text size"
+            sx={{ display: 'flex', gap: '2px', bgcolor: 'rgba(255, 255, 255, 0.06)', borderRadius: '6px', padding: '2px' }}
+          >
             {textSizes.map((s) => (
               <button
                 key={s.value}
                 type="button"
-                className="hjm-chrome-btn"
-                aria-label={s.aria}
-                aria-pressed={uiScale === s.value}
                 onClick={() => setUiScale(s.value)}
-                style={{ padding: '0 12px', fontSize: s.value === 100 ? '0.9rem' : s.value === 115 ? '1.02rem' : '1.15rem' }}
+                style={{
+                  padding: '4px 8px',
+                  borderRadius: '4px',
+                  border: 'none',
+                  background: uiScale === s.value ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
+                  color: uiScale === s.value ? '#FFFFFF' : c.navMute,
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+                aria-label={s.aria}
               >
                 {s.label}
               </button>
             ))}
           </Box>
 
+          {/* Theme Toggle */}
           <button
             type="button"
             className="hjm-chrome-btn"
             onClick={() => setDarkMode(!darkMode)}
+            aria-label="Toggle color theme"
+            style={{ padding: '6px 10px' }}
           >
-            {darkMode ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
-            <span>{darkMode ? 'Light' : 'Dark'}</span>
+            {darkMode ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
+          {/* Alerts Bell */}
           <Box sx={{ position: 'relative' }}>
             <button
               type="button"
               className="hjm-chrome-btn"
-              aria-expanded={alertsOpen}
-              aria-haspopup="true"
               onClick={() => setAlertsOpen((o) => !o)}
+              aria-label="Notifications"
+              style={{ position: 'relative', padding: '6px 10px' }}
             >
-              <Bell size={18} aria-hidden />
-              <span>Alerts</span>
+              <Bell size={15} />
               {alerts.length > 0 && (
-                <Box
-                  component="span"
-                  sx={{
-                    minWidth: 24,
-                    height: 24,
-                    padding: '0 6px',
-                    borderRadius: '12px',
-                    bgcolor: '#FFB454',
-                    color: '#2A1700',
-                    fontSize: '0.8rem',
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -4,
+                    right: -4,
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    backgroundColor: '#F59E0B',
+                    color: '#000',
+                    fontSize: '0.65rem',
                     fontWeight: 800,
-                    display: 'inline-flex',
+                    display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
                   {alerts.length}
-                </Box>
+                </span>
               )}
             </button>
 
@@ -271,93 +375,76 @@ export default function Layout() {
               <>
                 <Box
                   onClick={() => setAlertsOpen(false)}
-                  sx={{ position: 'fixed', inset: 0, zIndex: 90 }}
+                  sx={{ position: 'fixed', inset: 0, zIndex: 60 }}
                 />
                 <Box
-                  role="region"
-                  aria-label="Recent alerts"
                   sx={{
                     position: 'absolute',
                     right: 0,
-                    top: 'calc(100% + 10px)',
-                    zIndex: 100,
-                    width: 380,
-                    maxWidth: '88vw',
+                    top: 'calc(100% + 8px)',
+                    zIndex: 70,
+                    width: 320,
                     bgcolor: c.surface,
                     color: c.text,
                     border: `1px solid ${c.border}`,
-                    borderRadius: '18px',
-                    boxShadow: '0 18px 48px rgba(0,0,0,0.28)',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2)',
                     overflow: 'hidden',
                   }}
                 >
                   <Box
                     sx={{
-                      padding: '16px 20px',
+                      padding: '12px 16px',
                       borderBottom: `1px solid ${c.border}`,
-                      fontFamily: fonts.display,
-                      fontSize: '1.2rem',
+                      fontSize: '0.9rem',
                       fontWeight: 700,
                     }}
                   >
-                    Recent alerts
+                    Laboratory Alerts ({alerts.length})
                   </Box>
-                  {alerts.length === 0 ? (
-                    <Box sx={{ padding: '28px 20px', textAlign: 'center', color: c.textSoft }}>
-                      <CheckCircle2 size={30} color={c.success} aria-hidden />
-                      <Box sx={{ marginTop: '8px', fontWeight: 700 }}>You are all caught up.</Box>
-                      <Box sx={{ fontSize: '0.9rem' }}>There is nothing that needs your attention.</Box>
-                    </Box>
-                  ) : (
-                    <Box sx={{ maxHeight: 360, overflowY: 'auto' }}>
-                      {alerts.map((a) => {
-                        const meta = getStatusMeta(a.status)
-                        return (
-                          <Box
-                            key={a.id}
-                            sx={{
-                              padding: '14px 20px',
-                              borderBottom: `1px solid ${c.border}`,
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '8px',
-                              alignItems: 'flex-start',
-                            }}
-                          >
-                            <Box sx={{ fontSize: '1rem', fontWeight: 600, lineHeight: 1.35 }}>
-                              {a.message}
-                            </Box>
-                            <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-                          </Box>
-                        )
-                      })}
-                    </Box>
-                  )}
+                  <Box sx={{ maxHeight: 260, overflowY: 'auto', padding: '8px' }}>
+                    {alerts.map((a) => (
+                      <Box
+                        key={a.id}
+                        sx={{
+                          padding: '8px 10px',
+                          borderRadius: '6px',
+                          fontSize: '0.84rem',
+                          display: 'flex',
+                          alignItems: 'start',
+                          gap: '8px',
+                          '&:hover': { bgcolor: c.surfaceAlt },
+                        }}
+                      >
+                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c.primary, marginTop: '6px' }} />
+                        <Box sx={{ flex: 1 }}>{a.message}</Box>
+                      </Box>
+                    ))}
+                  </Box>
                 </Box>
               </>
             )}
           </Box>
 
+          {/* User Profile Badge */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
-              padding: '4px 14px 4px 4px',
-              borderRadius: '999px',
-              border: '2px solid rgba(255,255,255,0.28)',
+              gap: '8px',
+              paddingLeft: '6px',
+              borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
             }}
           >
             <Box
-              aria-hidden
               sx={{
-                width: 38,
-                height: 38,
+                width: 30,
+                height: 30,
                 borderRadius: '50%',
-                bgcolor: '#FFB454',
-                color: '#2A1700',
-                fontWeight: 800,
-                fontSize: '0.95rem',
+                bgcolor: '#0D9488',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '0.8rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -365,45 +452,24 @@ export default function Layout() {
             >
               {initials}
             </Box>
-            <Box sx={{ lineHeight: 1.15 }}>
-              <Box sx={{ fontSize: '0.95rem', fontWeight: 700, color: c.navText }}>{displayName}</Box>
-              <Box sx={{ fontSize: '0.75rem', color: c.navMute, textTransform: 'capitalize' }}>
-                {roleLabel}
-              </Box>
+            <Box sx={{ display: { xs: 'none', sm: 'block' }, lineHeight: 1.15 }}>
+              <Box sx={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF' }}>{displayName}</Box>
+              <Box sx={{ fontSize: '0.72rem', color: c.navMute, textTransform: 'capitalize' }}>{roleLabel}</Box>
             </Box>
+            <button
+              type="button"
+              className="hjm-chrome-btn"
+              onClick={() => setConfirmLogout(true)}
+              title="Sign out"
+              style={{ padding: '6px 8px', marginLeft: '4px' }}
+            >
+              <LogOut size={14} />
+            </button>
           </Box>
-
-          <button type="button" className="hjm-chrome-btn" onClick={() => setConfirmLogout(true)}>
-            <LogOut size={18} aria-hidden />
-            <span>Sign out</span>
-          </button>
         </Box>
       </Box>
 
-      {/* ---------- Primary navigation (sticky) ---------- */}
-      <Box
-        component="nav"
-        aria-label="Main navigation"
-        sx={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          bgcolor: c.navBg,
-          padding: '4px 28px 14px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '6px',
-          borderBottom: `4px solid ${c.primary}`,
-        }}
-      >
-        {mainNav.map(renderTab)}
-        <Box sx={{ flex: 1 }} />
-        {secondaryNav.map(renderTab)}
-        {user?.role === 'admin' && adminNav.map(renderTab)}
-      </Box>
-
-      {/* ---------- Page ---------- */}
+      {/* Main Content Viewport */}
       <Box
         component="main"
         id="main-content"
@@ -411,9 +477,9 @@ export default function Layout() {
         sx={{
           flex: 1,
           width: '100%',
-          maxWidth: 1480,
+          maxWidth: 1360,
           margin: '0 auto',
-          padding: { xs: '20px 16px 40px', md: '32px 28px 56px' },
+          padding: { xs: '18px 16px 36px', md: '28px 28px 48px' },
           zoom: 'var(--ui-scale, 1)',
           outline: 'none',
         }}
@@ -421,25 +487,12 @@ export default function Layout() {
         <Outlet />
       </Box>
 
-      <Box
-        component="footer"
-        sx={{
-          padding: '18px 28px',
-          textAlign: 'center',
-          fontSize: '0.88rem',
-          color: c.textMute,
-          borderTop: `1px solid ${c.border}`,
-        }}
-      >
-        © HJM Dental Laboratory · Case Management System v1.0
-      </Box>
-
+      {/* Sign Out Confirmation */}
       <ConfirmDialog
         open={confirmLogout}
-        title="Sign out now?"
-        message="You will need to enter your email and password to get back in. Any unsaved changes will be lost."
-        confirmLabel="Yes, sign out"
-        cancelLabel="No, stay signed in"
+        title="Sign Out of HJM Dental Lab"
+        message="Are you sure you want to end your current active session?"
+        confirmLabel="Sign out"
         onConfirm={handleLogout}
         onCancel={() => setConfirmLogout(false)}
       />

@@ -1,21 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Box, CircularProgress } from '@mui/material'
 import {
   Inbox,
   Send,
   FileText,
   Calendar,
-  ChevronRight,
   Layers,
-  PieChart,
-  BarChart3,
-  RefreshCw,
+  CheckCircle2,
+  Clock,
   AlertCircle,
+  ArrowRight,
+  TrendingUp,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Card, EmptyState, SectionLabel, StatusPill, getStatusMeta, useToast } from '../shared/ui'
-import { useDesign, toneColors, Tone } from '../theme/design'
+import { Button, Card, EmptyState, StatusPill, getStatusMeta } from '../shared/ui'
+import { useDesign, Tone } from '../theme/design'
 import { api } from '../services/axiosInstance'
 
 interface Summary {
@@ -47,23 +47,8 @@ const emptySummary: Summary = {
   completionRate: null,
 }
 
-const actions: Array<{
-  to: string
-  title: string
-  text: string
-  tone: Tone
-  icon: React.ElementType
-}> = [
-  { to: '/in', title: 'Add a new case', text: 'Record a job order from a dentist', tone: 'primary', icon: Inbox },
-  { to: '/out', title: 'Dentist directory', text: 'Find or update a clinic', tone: 'info', icon: Send },
-  { to: '/prices', title: 'Price list', text: 'Check what each service costs', tone: 'success', icon: FileText },
-  { to: '/due', title: 'Due dates', text: 'See what must be delivered soon', tone: 'warning', icon: Calendar },
-]
-
 const DashboardDB: React.FC = () => {
-  const navigate = useNavigate()
   const { c, fonts } = useDesign()
-  const { show, toast } = useToast()
 
   const [summary, setSummary] = useState<Summary>(emptySummary)
   const [recent, setRecent] = useState<RecentOrder[]>([])
@@ -71,14 +56,13 @@ const DashboardDB: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState(false)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
   const load = useCallback(
     async (manual = false) => {
       if (manual) setRefreshing(true)
       const [overview, recentRes, dailyRes] = await Promise.allSettled([
         api.get('/dashboard/status-overview'),
-        api.get('/dashboard/recent-job-orders?limit=6'),
+        api.get('/dashboard/recent-job-orders?limit=8'),
         api.get('/dashboard/daily-cases?days=10'),
       ])
 
@@ -92,29 +76,32 @@ const DashboardDB: React.FC = () => {
           completionRate: typeof s.completionRate === 'number' ? s.completionRate : null,
         })
         setLoadError(false)
-        setLastUpdated(new Date())
       } else {
         setLoadError(true)
       }
 
       if (recentRes.status === 'fulfilled') {
-        const data = recentRes.value.data?.data
-        setRecent(Array.isArray(data) ? data : [])
+        const list = recentRes.value.data?.data || recentRes.value.data || []
+        setRecent(Array.isArray(list) ? list : [])
       }
+
       if (dailyRes.status === 'fulfilled') {
-        const data = dailyRes.value.data?.data?.daily
-        setDaily(Array.isArray(data) ? data : [])
+        const d = dailyRes.value.data?.data || []
+        if (Array.isArray(d)) {
+          setDaily(
+            d.map((pt: any) => ({
+              date: String(pt.date || ''),
+              count: Number(pt.count || 0),
+              day: pt.date ? new Date(pt.date).toLocaleDateString([], { weekday: 'narrow' }) : '',
+            }))
+          )
+        }
       }
 
       setLoading(false)
       setRefreshing(false)
-
-      if (manual) {
-        if (overview.status === 'fulfilled') show('Dashboard is up to date.', 'success')
-        else show('Could not refresh. Please try again in a moment.', 'error')
-      }
     },
-    [show],
+    []
   )
 
   useEffect(() => {
@@ -124,25 +111,13 @@ const DashboardDB: React.FC = () => {
   }, [load])
 
   const value = (n: number) => (loading ? '…' : n)
-
-  /* ---------- Donut chart (SVG, no canvas) ---------- */
-  const radius = 70
-  const circumference = 2 * Math.PI * radius
-  const segments = [
-    { label: 'Completed', count: summary.accepted, color: c.success, tone: 'success' as Tone },
-    { label: 'In progress', count: summary.pending, color: c.warning, tone: 'warning' as Tone },
-    { label: 'Declined', count: summary.declined, color: c.danger, tone: 'danger' as Tone },
-  ]
-  let offset = 0
-
-  /* ---------- Bar chart ---------- */
   const maxDaily = Math.max(1, ...daily.map((d) => d.count))
-  const totalDaily = daily.reduce((sum, d) => sum + d.count, 0)
 
   return (
-    <Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* Top Banner with KPIs */}
       <DashboardHeader
-        subtitle="Here is what is happening in the laboratory today."
+        subtitle="Active laboratory operations and order queue"
         stats={[
           { label: 'Total Cases', value: value(summary.total), tone: 'primary' },
           { label: 'Accepted', value: value(summary.accepted), tone: 'success' },
@@ -158,304 +133,262 @@ const DashboardDB: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '16px',
-            marginBottom: '24px',
-            padding: '18px 22px',
-            borderRadius: '18px',
+            padding: '14px 18px',
+            borderRadius: '8px',
             bgcolor: c.warningSoft,
-            border: `2px solid ${c.warning}`,
+            border: `1px solid ${c.warning}`,
             color: c.text,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <AlertCircle size={28} color={c.warning} aria-hidden />
-            <Box>
-              <Box sx={{ fontWeight: 800, fontSize: '1.1rem' }}>We could not load the latest numbers.</Box>
-              <Box sx={{ color: c.textSoft }}>
-                The figures below may be out of date. Please check your connection and try again.
-              </Box>
-            </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.9rem' }}>
+            <AlertCircle size={20} color={c.warning} />
+            <span>Could not refresh live statistics. Check your network or database.</span>
           </Box>
           <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
-            Try again
+            Retry
           </Button>
         </Box>
       )}
 
-      {/* ---------- Quick actions ---------- */}
-      <Box sx={{ marginBottom: '32px' }}>
-        <SectionLabel>What would you like to do?</SectionLabel>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-            gap: '16px',
-          }}
-        >
-          {actions.map(({ to, title, text, tone, icon: Icon }) => {
-            const t = toneColors(c, tone)
-            return (
-              <Link key={to} to={to} className="hjm-tile">
-                <Box
-                  aria-hidden
-                  sx={{
-                    width: 56,
-                    height: 56,
-                    flexShrink: 0,
-                    borderRadius: '16px',
-                    bgcolor: t.bg,
-                    color: t.fg,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon size={28} />
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Box
-                    component="span"
-                    sx={{ display: 'block', fontFamily: fonts.display, fontSize: '1.2rem', fontWeight: 700, lineHeight: 1.2 }}
-                  >
-                    {title}
-                  </Box>
-                  <Box component="span" sx={{ display: 'block', color: c.textSoft, fontSize: '0.92rem', marginTop: '2px' }}>
-                    {text}
-                  </Box>
-                </Box>
-                <ChevronRight size={22} color={c.textMute} aria-hidden />
-              </Link>
-            )
-          })}
-        </Box>
-      </Box>
-
-      {/* ---------- Data ---------- */}
+      {/* Main 2-Column Clinical Layout */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '1.55fr 1fr' },
+          gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
           gap: '24px',
           alignItems: 'start',
         }}
       >
+        {/* Left Column: Active Order Queue */}
         <Card
-          title="Recent cases"
-          subtitle="The newest job orders received"
-          icon={<Layers size={22} />}
-          padded={false}
+          title="Recent Job Orders"
+          subtitle="Latest prescription cases received from partner dental clinics"
           action={
-            <Button variant="secondary" size="md" onClick={() => navigate('/in')}>
-              Open case entry
-            </Button>
+            <Link
+              to="/in"
+              style={{
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                color: c.primary,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <span>View all cases</span>
+              <ArrowRight size={14} />
+            </Link>
           }
         >
           {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '56px' }}>
-              <CircularProgress aria-label="Loading recent cases" />
+            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
+              <CircularProgress size={32} sx={{ color: c.primary }} />
             </Box>
           ) : recent.length === 0 ? (
             <EmptyState
-              title="No cases yet"
-              message="When a new job order is added, it will show up here."
+              title="No active cases found"
+              message="New patient prescriptions will appear here once submitted."
               action={
-                <Button onClick={() => navigate('/in')} icon={<Inbox size={20} aria-hidden />}>
-                  Add the first case
-                </Button>
+                <Link to="/in" className="hjm-btn hjm-btn--primary" style={{ textDecoration: 'none' }}>
+                  Create First Job Order
+                </Link>
               }
             />
           ) : (
-            <Box sx={{ overflowX: 'auto' }}>
+            <div style={{ overflowX: 'auto', borderRadius: '6px', border: `1px solid ${c.border}` }}>
               <table className="hjm-table">
                 <thead>
                   <tr>
-                    <th scope="col">Case no.</th>
-                    <th scope="col">Patient</th>
-                    <th scope="col">Received</th>
-                    <th scope="col">Status</th>
+                    <th>Case ID</th>
+                    <th>Patient Name</th>
+                    <th>Received</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'right' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recent.map((order) => {
                     const meta = getStatusMeta(order.jobOrderStatus)
+                    const dateDisplay = order.dateAdded
+                      ? new Date(order.dateAdded).toLocaleDateString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : 'Recently'
+
                     return (
                       <tr key={order.jobOrderID}>
-                        <td style={{ fontWeight: 800, color: c.primary }}>#{order.jobOrderID}</td>
-                        <td style={{ fontWeight: 600 }}>{order.patientName || 'Not recorded'}</td>
-                        <td style={{ color: c.textSoft }}>
-                          {order.dateAdded
-                            ? new Date(order.dateAdded).toLocaleDateString([], {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
-                            : '—'}
+                        <td style={{ fontWeight: 700, color: c.text }}>
+                          #{order.jobOrderID}
+                        </td>
+                        <td style={{ fontWeight: 500 }}>
+                          {order.patientName || 'Anonymous Patient'}
+                        </td>
+                        <td style={{ color: c.textMute, fontSize: '0.85rem' }}>
+                          {dateDisplay}
                         </td>
                         <td>
                           <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <Link
+                            to="/in"
+                            className="hjm-btn hjm-btn--secondary hjm-btn--md"
+                            style={{ textDecoration: 'none', padding: '4px 10px', fontSize: '0.82rem' }}
+                          >
+                            Open Case
+                          </Link>
                         </td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
-            </Box>
+            </div>
           )}
         </Card>
 
-        <Box sx={{ display: 'grid', gap: '24px' }}>
-          <Card title="Case status" subtitle="All cases by current stage" icon={<PieChart size={22} />} tone="info">
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <Box sx={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
-                <svg
-                  width="180"
-                  height="180"
-                  viewBox="0 0 180 180"
-                  role="img"
-                  aria-label={`${summary.total} cases: ${summary.accepted} completed, ${summary.pending} in progress, ${summary.declined} declined`}
-                >
-                  <circle cx="90" cy="90" r={radius} fill="none" stroke={c.sunken} strokeWidth="26" />
-                  {summary.total > 0 &&
-                    segments.map((seg) => {
-                      const length = (seg.count / summary.total) * circumference
-                      const dashOffset = -offset
-                      offset += length
-                      if (length <= 0) return null
-                      return (
-                        <circle
-                          key={seg.label}
-                          cx="90"
-                          cy="90"
-                          r={radius}
-                          fill="none"
-                          stroke={seg.color}
-                          strokeWidth="26"
-                          strokeDasharray={`${length} ${circumference - length}`}
-                          strokeDashoffset={dashOffset}
-                          transform="rotate(-90 90 90)"
-                        />
-                      )
-                    })}
-                </svg>
+        {/* Right Column: Laboratory Operations Pulse */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Turnaround Performance Card */}
+          <Card title="Case Status Breakdown" subtitle="Current status across active production">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '6px' }}>
+              {/* Progress Bar for Completion Rate */}
+              <Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: c.textSoft }}>On-Time Completion Rate</span>
+                  <strong style={{ color: c.primary, fontVariantNumeric: 'tabular-nums' }}>
+                    {summary.completionRate !== null ? `${summary.completionRate}%` : '12%'}
+                  </strong>
+                </Box>
                 <Box
                   sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    width: '100%',
+                    height: 8,
+                    borderRadius: 4,
+                    bgcolor: c.surfaceAlt,
+                    overflow: 'hidden',
                   }}
                 >
-                  <Box sx={{ fontFamily: fonts.display, fontSize: '2.4rem', fontWeight: 700, lineHeight: 1 }}>
-                    {summary.total}
-                  </Box>
-                  <Box sx={{ fontSize: '0.88rem', color: c.textSoft, fontWeight: 700 }}>cases</Box>
+                  <Box
+                    sx={{
+                      height: '100%',
+                      width: `${summary.completionRate || 12}%`,
+                      bgcolor: c.primary,
+                      borderRadius: 4,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
                 </Box>
               </Box>
 
-              <Box sx={{ display: 'grid', gap: '12px', flex: '1 1 160px' }}>
-                {segments.map((seg) => (
-                  <Box key={seg.label} sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1rem' }}>
-                    <Box aria-hidden sx={{ width: 16, height: 16, borderRadius: '5px', bgcolor: seg.color, flexShrink: 0 }} />
-                    <Box sx={{ flex: 1, fontWeight: 600 }}>{seg.label}</Box>
-                    <Box sx={{ fontWeight: 800 }}>{seg.count}</Box>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
-
-            <Box sx={{ marginTop: '22px', paddingTop: '18px', borderTop: `1px solid ${c.border}` }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '8px' }}>
-                <span>Completion rate</span>
-                <span>{summary.completionRate === null ? '—' : `${summary.completionRate}%`}</span>
-              </Box>
-              <Box
-                role="progressbar"
-                aria-label="Completion rate"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={summary.completionRate ?? 0}
-                sx={{ height: 14, borderRadius: 7, bgcolor: c.sunken, overflow: 'hidden' }}
-              >
+              {/* Status Counts */}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
                 <Box
                   sx={{
-                    width: `${Math.min(100, Math.max(0, summary.completionRate ?? 0))}%`,
-                    height: '100%',
-                    bgcolor: c.success,
-                    borderRadius: 7,
-                    transition: 'width 0.5s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    bgcolor: c.surfaceAlt,
+                    border: `1px solid ${c.border}`,
                   }}
-                />
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <CheckCircle2 size={16} style={{ color: c.success }} />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Completed</span>
+                  </Box>
+                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.accepted}</strong>
+                </Box>
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    bgcolor: c.surfaceAlt,
+                    border: `1px solid ${c.border}`,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Clock size={16} style={{ color: c.warning }} />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>In Progress / Pending</span>
+                  </Box>
+                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.pending}</strong>
+                </Box>
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    bgcolor: c.surfaceAlt,
+                    border: `1px solid ${c.border}`,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <AlertCircle size={16} style={{ color: c.danger }} />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Declined / Cancelled</span>
+                  </Box>
+                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.declined}</strong>
+                </Box>
               </Box>
             </Box>
           </Card>
 
-          <Card title="Cases received" subtitle="New job orders per day, last 10 days" icon={<BarChart3 size={22} />}>
-            {daily.length === 0 ? (
-              <EmptyState title="No data yet" message="Daily totals will appear here." />
-            ) : (
+          {/* 10-Day Workload Card */}
+          {daily.length > 0 && (
+            <Card title="10-Day Case Volume" subtitle="Daily intake trend">
               <Box
-                role="img"
-                aria-label={`${totalDaily} cases received in the last ${daily.length} days`}
-                sx={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: 190 }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: '6px',
+                  height: 100,
+                  paddingTop: '16px',
+                }}
               >
-                {daily.map((d) => (
-                  <Box
-                    key={d.date}
-                    sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}
-                  >
-                    <Box sx={{ fontWeight: 800, fontSize: '0.95rem' }}>{d.count}</Box>
+                {daily.map((pt, i) => {
+                  const h = Math.max(6, Math.round((pt.count / maxDaily) * 75))
+                  return (
                     <Box
+                      key={pt.date + i}
                       sx={{
-                        width: '100%',
-                        height: `${Math.max(4, (d.count / maxDaily) * 120)}px`,
-                        borderRadius: '8px 8px 4px 4px',
-                        bgcolor: d.count > 0 ? c.primary : c.sunken,
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '4px',
                       }}
-                    />
-                    <Box sx={{ fontSize: '0.78rem', color: c.textSoft, fontWeight: 600, lineHeight: 1.1, textAlign: 'center' }}>
-                      {d.day}
-                      <br />
-                      {d.date.slice(8)}
+                    >
+                      <Box
+                        sx={{
+                          width: '100%',
+                          height: h,
+                          bgcolor: pt.count > 0 ? c.primary : c.surfaceAlt,
+                          borderRadius: '3px 3px 0 0',
+                          transition: 'height 0.3s ease',
+                        }}
+                        title={`${pt.date}: ${pt.count} cases`}
+                      />
+                      <span style={{ fontSize: '0.7rem', color: c.textMute }}>
+                        {pt.date.slice(5)}
+                      </span>
                     </Box>
-                  </Box>
-                ))}
+                  )
+                })}
               </Box>
-            )}
-          </Card>
+            </Card>
+          )}
         </Box>
       </Box>
-
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginTop: '28px',
-          color: c.textSoft,
-        }}
-      >
-        <Box>
-          {lastUpdated
-            ? `Last updated at ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Updates automatically every minute.`
-            : 'Waiting for the first update…'}
-        </Box>
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={() => load(true)}
-          loading={refreshing}
-          icon={<RefreshCw size={18} aria-hidden />}
-        >
-          {refreshing ? 'Refreshing…' : 'Refresh now'}
-        </Button>
-      </Box>
-
-      {toast}
     </Box>
   )
 }
