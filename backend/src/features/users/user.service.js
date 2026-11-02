@@ -232,6 +232,32 @@ class UserService {
   }
 
   /**
+   * Delete user by ID
+   * @param {number} userId - User ID
+   * @returns {Promise<boolean>}
+   */
+  async deleteUser(userId) {
+    try {
+      const user = await this.userRepository.findById(userId);
+      if (!user) {
+        throw new NotFoundError('User not found');
+      }
+
+      const success = await this.userRepository.delete(userId);
+      if (success) {
+        logger.info('User deleted', { userId });
+      }
+      return success;
+    } catch (error) {
+      logger.error('Delete user error', {
+        userId,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
    * Sanitize user object (remove password hash)
    * @param {Object} user - User object
    * @returns {Object} Sanitized user object

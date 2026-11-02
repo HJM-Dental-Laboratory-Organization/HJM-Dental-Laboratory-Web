@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
+    "dev": "node --watch src/server.js",
     "seed": "node migrations/seed.js",
+    "seed:fakes": "node scripts/seed-fakes.js",
+    "seed:admin": "node scripts/seed-admin.js",
     "migrate": "node migrations/cli.js run",
     "migrate:up": "node migrations/cli.js up",
     "migrate:down": "node migrations/cli.js down",

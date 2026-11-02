@@ -44,6 +44,20 @@ class UserController {
   }
 
   /**
+   * Get current authenticated user endpoint handler
+   * GET /api/users/me
+   */
+  async getCurrentUser(req, res) {
+    try {
+      const userId = req.user.userID;
+      const user = await this.userService.getUserById(userId);
+      return sendSuccess(res, user, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
    * Get user by ID endpoint handler
    * GET /api/users/:id
    */
@@ -88,6 +102,20 @@ class UserController {
       const user = await this.userService.updateUserStatus(userId, status);
       
       return sendSuccess(res, user, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Delete user endpoint handler
+   * DELETE /api/users/:id (admin only)
+   */
+  async deleteUser(req, res) {
+    try {
+      const userId = parseInt(req.params.id, 10);
+      await this.userService.deleteUser(userId);
+      return sendSuccess(res, { message: 'User deleted successfully' }, 200);
     } catch (error) {
       return sendError(res, error, req);
     }

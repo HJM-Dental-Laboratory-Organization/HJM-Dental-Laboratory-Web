@@ -22,8 +22,11 @@ class ClinicService {
    */
   async createClinic(clinicData) {
     try {
+      const rawName = clinicData.name || clinicData.clinicName;
+      const rawAddress = clinicData.address !== undefined ? clinicData.address : clinicData.clinicAddress;
+
       // Normalize clinic name
-      const normalizedName = clinicData.name.trim();
+      const normalizedName = rawName.trim();
 
       // Check if clinic with same name already exists
       const existingClinic = await this.clinicRepository.findByName(normalizedName);
@@ -35,7 +38,7 @@ class ClinicService {
       // Create clinic
       const clinic = await this.clinicRepository.create({
         clinicName: normalizedName,
-        clinicAddress: clinicData.address || null
+        clinicAddress: rawAddress || null
       });
 
       logger.info('Clinic created', {

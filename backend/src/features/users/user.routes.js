@@ -39,6 +39,17 @@ router.get(
 );
 
 /**
+ * GET /api/users/me
+ * Get current authenticated user
+ * Requires authentication
+ */
+router.get(
+  '/me',
+  authenticateToken,
+  (req, res) => userController.getCurrentUser(req, res)
+);
+
+/**
  * GET /api/users/:id
  * Get user by ID
  * Requires authentication
@@ -76,6 +87,18 @@ router.put(
   requireAdmin,
   validateBody(updateUserStatusSchema),
   (req, res) => userController.updateUserStatus(req, res)
+);
+
+/**
+ * DELETE /api/users/:id
+ * Delete user
+ * Requires authentication and admin role
+ */
+router.delete(
+  '/:id',
+  authenticateToken,
+  requireAdmin,
+  (req, res) => userController.deleteUser(req, res)
 );
 
 module.exports = router;

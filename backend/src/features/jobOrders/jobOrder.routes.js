@@ -36,6 +36,39 @@ router.get(
 );
 
 /**
+ * GET /api/joborders/recent
+ * Get recent job orders
+ * Requires authentication
+ */
+router.get(
+  '/recent',
+  authenticateToken,
+  (req, res) => jobOrderController.getRecentJobOrders(req, res)
+);
+
+/**
+ * GET /api/joborders/client/:clientId
+ * Get job orders by client ID
+ * Requires authentication
+ */
+router.get(
+  '/client/:clientId',
+  authenticateToken,
+  (req, res) => jobOrderController.getJobOrdersByClient(req, res)
+);
+
+/**
+ * GET /api/joborders/status/:status
+ * Get job orders by status
+ * Requires authentication
+ */
+router.get(
+  '/status/:status',
+  authenticateToken,
+  (req, res) => jobOrderController.getJobOrdersByStatus(req, res)
+);
+
+/**
  * GET /api/joborders/:id
  * Get job order by ID
  * Requires authentication
@@ -45,6 +78,28 @@ router.get(
   '/:id',
   authenticateToken,
   (req, res) => jobOrderController.getJobOrderById(req, res)
+);
+
+/**
+ * PUT /api/joborders/:id/status
+ * Update job order status
+ * Requires authentication
+ */
+router.put(
+  '/:id/status',
+  authenticateToken,
+  (req, res) => jobOrderController.updateJobOrderStatus(req, res)
+);
+
+/**
+ * PATCH /api/joborders/:id/status
+ * Update job order status
+ * Requires authentication
+ */
+router.patch(
+  '/:id/status',
+  authenticateToken,
+  (req, res) => jobOrderController.updateJobOrderStatus(req, res)
 );
 
 /**

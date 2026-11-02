@@ -3,7 +3,8 @@ const InvitationController = require('./invitation.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
 const { authenticateToken, requireAdmin } = require('../../shared/middleware/auth.middleware');
 const {
-  createInvitationSchema
+  createInvitationSchema,
+  validateInvitationSchema
 } = require('./invitation.validator');
 
 const router = express.Router();
@@ -69,7 +70,17 @@ router.delete(
  */
 router.post(
   '/validate',
-  validateBody(createInvitationSchema),
+  validateBody(validateInvitationSchema),
+  (req, res) => invitationController.validateInvitation(req, res)
+);
+
+/**
+ * POST /api/invitations/verify
+ * Alias for /validate used by frontend constants
+ */
+router.post(
+  '/verify',
+  validateBody(validateInvitationSchema),
   (req, res) => invitationController.validateInvitation(req, res)
 );
 

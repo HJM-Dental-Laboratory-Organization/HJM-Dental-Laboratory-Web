@@ -48,6 +48,68 @@ class DashboardController {
       return sendError(res, error, req);
     }
   }
+
+  /**
+   * Get job orders by status breakdown
+   * GET /api/dashboard/job-orders-by-status
+   */
+  async getJobOrdersByStatus(req, res) {
+    try {
+      const { startDate, endDate } = req.query;
+      const data = await this.dashboardService.getJobOrdersByStatus({
+        startDate: startDate ? new Date(startDate) : null,
+        endDate: endDate ? new Date(endDate) : null
+      });
+      return sendSuccess(res, data, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Get completion rate
+   * GET /api/dashboard/completion-rate
+   */
+  async getCompletionRate(req, res) {
+    try {
+      const { startDate, endDate } = req.query;
+      const completionRate = await this.dashboardService.getCompletionRate({
+        startDate: startDate ? new Date(startDate) : null,
+        endDate: endDate ? new Date(endDate) : null
+      });
+      return sendSuccess(res, { completionRate }, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Get recent job orders
+   * GET /api/dashboard/recent-job-orders
+   */
+  async getRecentJobOrders(req, res) {
+    try {
+      const limit = parseInt(req.query.limit, 10) || 5;
+      const jobOrders = await this.dashboardService.getRecentJobOrders(limit);
+      return sendSuccess(res, jobOrders, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Get recent activities
+   * GET /api/dashboard/recent-activities
+   */
+  async getRecentActivities(req, res) {
+    try {
+      const limit = parseInt(req.query.limit, 10) || 10;
+      const activities = await this.dashboardService.getRecentActivities(limit);
+      return sendSuccess(res, activities, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
 }
 
 module.exports = DashboardController;

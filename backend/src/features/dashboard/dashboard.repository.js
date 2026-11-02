@@ -153,6 +153,60 @@ class DashboardRepository extends BaseRepository {
       }
     }
   }
+
+  /**
+   * Get recent job orders for dashboard display
+   * @param {number} limit - Max number of records
+   * @returns {Promise<Array>}
+   */
+  async getRecentJobOrders(limit = 5) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const safeLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 5));
+      const [rows] = await connection.execute(
+        `SELECT * FROM joborder ORDER BY dateAdded DESC, jobOrderID DESC LIMIT ${safeLimit}`
+      );
+      return rows;
+    } catch (error) {
+      logger.error('Error in getRecentJobOrders', {
+        limit,
+        error: error.message
+      });
+      throw error;
+    } finally {
+      if (connection) {
+        connection.release();
+      }
+    }
+  }
+
+  /**
+   * Get recent activity logs
+   * @param {number} limit - Max number of records
+   * @returns {Promise<Array>}
+   */
+  async getRecentActivities(limit = 10) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const safeLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
+      const [rows] = await connection.execute(
+        `SELECT * FROM activity_log ORDER BY createdAt DESC LIMIT ${safeLimit}`
+      );
+      return rows;
+    } catch (error) {
+      logger.error('Error in getRecentActivities', {
+        limit,
+        error: error.message
+      });
+      return [];
+    } finally {
+      if (connection) {
+        connection.release();
+      }
+    }
+  }
 }
 
 module.exports = DashboardRepository;

@@ -212,6 +212,40 @@ class JobOrderService {
       throw error;
     }
   }
+
+  /**
+   * Get recent job orders
+   * @param {number} limit - Max number of records
+   * @returns {Promise<Array>}
+   */
+  async getRecentJobOrders(limit = 5) {
+    try {
+      return await this.jobOrderRepository.findAll({}, {
+        orderBy: 'dateAdded DESC, jobOrderID DESC',
+        limit
+      });
+    } catch (error) {
+      logger.error('Get recent job orders error', {
+        limit,
+        error: error.message
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Update job order status
+   * @param {number} jobOrderId - Job order ID
+   * @param {string} status - New status
+   * @returns {Promise<Object>}
+   */
+  async updateJobOrderStatus(jobOrderId, status) {
+    const updateData = { jobOrderStatus: status };
+    if (status === 'completed') {
+      updateData.completionDate = new Date();
+    }
+    return this.updateJobOrder(jobOrderId, updateData);
+  }
 }
 
 module.exports = JobOrderService;

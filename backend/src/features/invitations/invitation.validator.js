@@ -27,8 +27,24 @@ const updateInvitationSchema = z.object({
   status: invitationStatusEnum.optional()
 }).strict();
 
+/**
+ * Validate invitation code schema
+ */
+const validateInvitationSchema = z.object({
+  code: z.string().trim().min(1, 'Invitation code is required').optional(),
+  token: z.string().trim().min(1, 'Invitation token is required').optional(),
+  invitationCode: z.string().trim().min(1, 'Invitation code is required').optional()
+}).refine(
+  (data) => Boolean(data.code || data.token || data.invitationCode),
+  {
+    message: 'Invitation code is required',
+    path: ['code']
+  }
+);
+
 module.exports = {
   createInvitationSchema,
   updateInvitationSchema,
+  validateInvitationSchema,
   invitationStatusEnum
 };

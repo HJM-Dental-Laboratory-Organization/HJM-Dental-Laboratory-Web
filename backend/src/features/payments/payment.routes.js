@@ -36,6 +36,17 @@ router.get(
 );
 
 /**
+ * GET /api/payments/job-order/:jobOrderId
+ * Get payments by job order ID
+ * Requires authentication
+ */
+router.get(
+  '/job-order/:jobOrderId',
+  authenticateToken,
+  (req, res) => paymentController.getPaymentsByJobOrder(req, res)
+);
+
+/**
  * GET /api/payments/:id
  * Get payment by ID
  * Requires authentication
@@ -58,6 +69,41 @@ router.put(
   authenticateToken,
   validateBody(updatePaymentSchema),
   (req, res) => paymentController.updatePayment(req, res)
+);
+
+/**
+ * PUT /api/payments/:id/status
+ * Update payment status
+ * Requires authentication
+ */
+router.put(
+  '/:id/status',
+  authenticateToken,
+  validateBody(updatePaymentSchema),
+  (req, res) => paymentController.updatePayment(req, res)
+);
+
+/**
+ * PATCH /api/payments/:id/status
+ * Update payment status
+ * Requires authentication
+ */
+router.patch(
+  '/:id/status',
+  authenticateToken,
+  validateBody(updatePaymentSchema),
+  (req, res) => paymentController.updatePayment(req, res)
+);
+
+/**
+ * DELETE /api/payments/:id
+ * Delete payment
+ * Requires authentication
+ */
+router.delete(
+  '/:id',
+  authenticateToken,
+  (req, res) => paymentController.deletePayment(req, res)
 );
 
 module.exports = router;

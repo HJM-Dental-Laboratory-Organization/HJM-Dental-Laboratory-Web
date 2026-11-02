@@ -34,16 +34,59 @@ class AuthController {
    */
   async register(req, res) {
     try {
-      const { name, email, password, inviteCode } = req.body;
+      const { name, fullName, username, email, password, inviteCode, invitationCode } = req.body;
       
       const result = await this.authService.register({
-        name,
+        name: name || fullName,
+        username,
         email,
         password,
-        inviteCode
+        inviteCode: inviteCode || invitationCode
       });
       
       return sendSuccess(res, result, 201);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Logout endpoint handler
+   * POST /api/auth/logout
+   */
+  async logout(req, res) {
+    return sendSuccess(res, { message: 'Logged out successfully' }, 200);
+  }
+
+  /**
+   * Verify JWT token endpoint handler
+   * POST /api/auth/verify-token
+   */
+  async verifyToken(req, res) {
+    try {
+      const authHeader = req.headers.authorization;
+      const headerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+      const token = req.body.token || headerToken;
+
+      const result = await this.authService.verifyJwtToken(token);
+      return sendSuccess(res, result, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Refresh JWT token endpoint handler
+   * POST /api/auth/refresh-token
+   */
+  async refreshToken(req, res) {
+    try {
+      const authHeader = req.headers.authorization;
+      const headerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+      const token = req.body.refreshToken || req.body.token || headerToken;
+
+      const result = await this.authService.refreshJwtToken(token);
+      return sendSuccess(res, result, 200);
     } catch (error) {
       return sendError(res, error, req);
     }

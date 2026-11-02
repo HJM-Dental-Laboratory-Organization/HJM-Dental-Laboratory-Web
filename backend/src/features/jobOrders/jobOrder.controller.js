@@ -44,6 +44,63 @@ class JobOrderController {
   }
 
   /**
+   * Get recent job orders endpoint handler
+   * GET /api/joborders/recent
+   */
+  async getRecentJobOrders(req, res) {
+    try {
+      const limit = parseInt(req.query.limit, 10) || 5;
+      const jobOrders = await this.jobOrderService.getRecentJobOrders(limit);
+      return sendSuccess(res, jobOrders, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Get job orders by client ID endpoint handler
+   * GET /api/joborders/client/:clientId
+   */
+  async getJobOrdersByClient(req, res) {
+    try {
+      const clientID = parseInt(req.params.clientId, 10);
+      const jobOrders = await this.jobOrderService.getJobOrders({ clientID });
+      return sendSuccess(res, jobOrders, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Get job orders by status endpoint handler
+   * GET /api/joborders/status/:status
+   */
+  async getJobOrdersByStatus(req, res) {
+    try {
+      const { status } = req.params;
+      const jobOrders = await this.jobOrderService.getJobOrders({ status });
+      return sendSuccess(res, jobOrders, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Update job order status endpoint handler
+   * PUT/PATCH /api/joborders/:id/status
+   */
+  async updateJobOrderStatus(req, res) {
+    try {
+      const jobOrderId = parseInt(req.params.id, 10);
+      const status = req.body.jobOrderStatus || req.body.status;
+      const jobOrder = await this.jobOrderService.updateJobOrderStatus(jobOrderId, status);
+      return sendSuccess(res, jobOrder, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
    * Get job order by ID endpoint handler
    * GET /api/joborders/:id
    */

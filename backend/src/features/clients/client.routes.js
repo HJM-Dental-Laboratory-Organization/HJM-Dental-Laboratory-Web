@@ -36,6 +36,17 @@ router.get(
 );
 
 /**
+ * GET /api/clients/clinic/:clinicId
+ * Get clients by clinic ID
+ * Requires authentication
+ */
+router.get(
+  '/clinic/:clinicId',
+  authenticateToken,
+  (req, res) => clientController.getClientsByClinic(req, res)
+);
+
+/**
  * GET /api/clients/:id
  * Get client by ID
  * Requires authentication

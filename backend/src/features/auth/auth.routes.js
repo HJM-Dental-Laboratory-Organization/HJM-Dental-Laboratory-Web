@@ -75,6 +75,43 @@ router.post(
 );
 
 /**
+ * POST /api/auth/validate-reset
+ * Alias for /validate-reset-token
+ */
+router.post(
+  '/validate-reset',
+  validateBody(validateResetTokenSchema),
+  (req, res) => authController.validateResetToken(req, res)
+);
+
+/**
+ * POST /api/auth/logout
+ * Logout current user
+ */
+router.post(
+  '/logout',
+  (req, res) => authController.logout(req, res)
+);
+
+/**
+ * POST /api/auth/verify-token
+ * Verify JWT token validity
+ */
+router.post(
+  '/verify-token',
+  (req, res) => authController.verifyToken(req, res)
+);
+
+/**
+ * POST /api/auth/refresh-token
+ * Refresh JWT token
+ */
+router.post(
+  '/refresh-token',
+  (req, res) => authController.refreshToken(req, res)
+);
+
+/**
  * GET /api/auth/me
  * Get current authenticated user
  * Protected route - requires valid JWT token

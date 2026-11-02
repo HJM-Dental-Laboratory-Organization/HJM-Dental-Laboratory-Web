@@ -20,4 +20,54 @@ router.get(
   (req, res) => dashboardController.getDashboard(req, res)
 );
 
+/**
+ * GET /api/dashboard/stats
+ * Alias for GET /api/dashboard
+ */
+router.get(
+  '/stats',
+  authenticateToken,
+  (req, res) => dashboardController.getDashboard(req, res)
+);
+
+/**
+ * GET /api/dashboard/job-orders-by-status
+ * Get job order count grouped by status
+ */
+router.get(
+  '/job-orders-by-status',
+  authenticateToken,
+  (req, res) => dashboardController.getJobOrdersByStatus(req, res)
+);
+
+/**
+ * GET /api/dashboard/completion-rate
+ * Get job order completion rate
+ */
+router.get(
+  '/completion-rate',
+  authenticateToken,
+  (req, res) => dashboardController.getCompletionRate(req, res)
+);
+
+/**
+ * GET /api/dashboard/recent-job-orders
+ * Get recent job orders
+ */
+router.get(
+  '/recent-job-orders',
+  authenticateToken,
+  (req, res) => dashboardController.getRecentJobOrders(req, res)
+);
+
+/**
+ * GET /api/dashboard/recent-activities
+ * Get recent activity logs
+ */
+router.get(
+  '/recent-activities',
+  authenticateToken,
+  (req, res) => dashboardController.getRecentActivities(req, res)
+);
+
 module.exports = router;

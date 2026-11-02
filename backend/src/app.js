@@ -1,0 +1,137 @@
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const compression = require('compression');
+
+const {
+  configureHelmet,
+  configureCors,
+  sanitizeInput,
+  requestSizeLimit,
+  requestLogger,
+  generalApiRateLimiter,
+  authenticateToken,
+  notFoundHandler,
+  errorHandler
+} = require('./shared/middleware');
+
+const { sendSuccess, sendError } = require('./shared/utils/response');
+const { getPoolStats } = require('./shared/database/connection');
+
+// Feature routes
+const authRoutes = require('./features/auth/auth.routes');
+const clientRoutes = require('./features/clients/client.routes');
+const clinicRoutes = require('./features/clinics/clinic.routes');
+const dashboardRoutes = require('./features/dashboard/dashboard.routes');
+const invitationRoutes = require('./features/invitations/invitation.routes');
+const jobOrderRoutes = require('./features/jobOrders/jobOrder.routes');
+const paymentRoutes = require('./features/payments/payment.routes');
+const userRoutes = require('./features/users/user.routes');
+
+// Services for composite endpoints (e.g., global search)
+const JobOrderService = require('./features/jobOrders/jobOrder.service');
+const ClinicService = require('./features/clinics/clinic.service');
+const ClientService = require('./features/clients/client.service');
+
+const app = express();
+
+// 1. Security & Transport Middleware
+app.use(configureHelmet());
+app.use(configureCors());
+app.use(compression());
+app.use(requestSizeLimit('10mb'));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(sanitizeInput);
+
+// 2. Request Logging & Rate Limiting (skip noisy logging/rate-limiting in test mode)
+if (process.env.NODE_ENV !== 'test') {
+  app.use(requestLogger);
+  app.use('/api', generalApiRateLimiter);
+}
+
+// 3. Health Check Endpoints
+const healthHandler = (req, res) => {
+  return sendSuccess(res, {
+    status: 'healthy',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+    database: getPoolStats()
+  }, 200);
+};
+
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
+
+// 4. Feature API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/clients', clientRoutes);
+app.use('/api/clinics', clinicRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/stats/dashboard', dashboardRoutes); // Legacy alias
+app.use('/api/invitations', invitationRoutes);
+app.use('/api/joborders', jobOrderRoutes);
+app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
+app.use('/api/payments', paymentRoutes);
+app.use('/api/users', userRoutes);
+
+// 5. Global Search Endpoint (/api/search?q=...)
+app.get('/api/search', authenticateToken, async (req, res) => {
+  try {
+    const q = (req.query.q || '').toString().trim().toLowerCase();
+    if (!q) {
+      return sendSuccess(res, { cases: [], clinics: [], clients: [] }, 200);
+    }
+
+    const jobOrderService = new JobOrderService();
+    const clinicService = new ClinicService();
+    const clientService = new ClientService();
+
+    const [jobOrders, clinics, clients] = await Promise.all([
+      jobOrderService.getJobOrders(),
+      clinicService.getClinics(),
+      clientService.getClients()
+    ]);
+
+    const filteredCases = (jobOrders || []).filter((job) => {
+      const caseNum = String(job.caseID || job.jobOrderID || '').toLowerCase();
+      const patientName = (job.patientName || '').toLowerCase();
+      const description = (job.jobOrderDescription || '').toLowerCase();
+      return caseNum.includes(q) || patientName.includes(q) || description.includes(q);
+    });
+
+    const filteredClinics = (clinics || []).filter((clinic) => {
+      const name = (clinic.clinicName || '').toLowerCase();
+      const address = (clinic.clinicAddress || '').toLowerCase();
+      return name.includes(q) || address.includes(q);
+    });
+
+    const filteredClients = (clients || []).filter((client) => {
+      const name = (client.clientName || '').toLowerCase();
+      const contact = (client.contactInfo || '').toLowerCase();
+      return name.includes(q) || contact.includes(q);
+    });
+
+    return sendSuccess(res, {
+      cases: filteredCases,
+      clinics: filteredClinics,
+      clients: filteredClients
+    }, 200);
+  } catch (error) {
+    return sendError(res, error, req);
+  }
+});
+
+// 6. Serve static frontend build in production if present
+const frontendDistPath = path.join(__dirname, '..', '..', 'frontend', 'dist');
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+}
+
+// 7. 404 Not Found & Global Error Handler
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+module.exports = app;
+

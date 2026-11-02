@@ -108,6 +108,44 @@ class DashboardService {
     this.cache.clear();
     logger.debug('Dashboard cache cleared');
   }
+
+  /**
+   * Get job orders grouped by status
+   * @param {Object} options - Optional startDate/endDate
+   * @returns {Promise<Object>}
+   */
+  async getJobOrdersByStatus(options = {}) {
+    const { startDate, endDate } = options;
+    return this.dashboardRepository.countJobOrdersByStatus(startDate, endDate);
+  }
+
+  /**
+   * Get completion rate
+   * @param {Object} options - Optional startDate/endDate
+   * @returns {Promise<number>}
+   */
+  async getCompletionRate(options = {}) {
+    const { startDate, endDate } = options;
+    return this.dashboardRepository.calculateCompletionRate(startDate, endDate);
+  }
+
+  /**
+   * Get recent job orders
+   * @param {number} limit - Max number of records
+   * @returns {Promise<Array>}
+   */
+  async getRecentJobOrders(limit = 5) {
+    return this.dashboardRepository.getRecentJobOrders(limit);
+  }
+
+  /**
+   * Get recent activities
+   * @param {number} limit - Max number of records
+   * @returns {Promise<Array>}
+   */
+  async getRecentActivities(limit = 10) {
+    return this.dashboardRepository.getRecentActivities(limit);
+  }
 }
 
 module.exports = DashboardService;

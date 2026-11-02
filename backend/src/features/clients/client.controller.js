@@ -44,6 +44,20 @@ class ClientController {
   }
 
   /**
+   * Get clients by clinic ID endpoint handler
+   * GET /api/clients/clinic/:clinicId
+   */
+  async getClientsByClinic(req, res) {
+    try {
+      const clinicId = parseInt(req.params.clinicId, 10);
+      const clients = await this.clientService.getClientsByClinicId(clinicId);
+      return sendSuccess(res, clients, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
    * Get client by ID endpoint handler
    * GET /api/clients/:id
    */

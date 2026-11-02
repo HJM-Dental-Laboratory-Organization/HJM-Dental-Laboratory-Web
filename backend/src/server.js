@@ -1,0 +1,92 @@
+require('dotenv').config();
+
+const app = require('./app');
+const logger = require('./shared/utils/logger');
+const { createPool, testConnection, closePool } = require('./shared/database/connection');
+const {
+  handleUnhandledRejection,
+  handleUncaughtException
+} = require('./shared/middleware');
+const MigrationRunner = require('../migrations/migrationRunner');
+
+// Register process-level error handlers
+handleUncaughtException();
+handleUnhandledRejection();
+
+const PORT = parseInt(process.env.PORT, 10) || 3000;
+
+/**
+ * Run pending database migrations on startup
+ */
+async function runStartupMigrations() {
+  const migrationRunner = new MigrationRunner({
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASS || '',
+    database: process.env.DB_NAME || 'dental_lab_db'
+  });
+
+  try {
+    await migrationRunner.connect();
+    await migrationRunner.ensureMigrationsTable();
+    await migrationRunner.runPendingMigrations();
+  } catch (error) {
+    logger.warn('Startup migration check skipped or failed', {
+      error: error.message
+    });
+  } finally {
+    await migrationRunner.disconnect();
+  }
+}
+
+/**
+ * Initialize database and start Express server
+ */
+async function startServer() {
+  // Initialize connection pool
+  createPool();
+
+  // Verify DB connectivity & run migrations (non-blocking if DB is temporarily offline in dev)
+  try {
+    await testConnection(2, 500);
+    if (process.env.AUTO_MIGRATE !== 'false') {
+      await runStartupMigrations();
+    }
+  } catch (error) {
+    logger.warn('Database is not reachable at startup. API will retry on incoming requests.', {
+      error: error.message
+    });
+  }
+
+  const server = app.listen(PORT, () => {
+    logger.info(`HJM Dental Laboratory API listening on http://localhost:${PORT}`, {
+      port: PORT,
+      environment: process.env.NODE_ENV || 'development'
+    });
+  });
+
+  // Graceful shutdown
+  const shutdown = async (signal) => {
+    logger.info(`${signal} received. Shutting down gracefully...`);
+    server.close(async () => {
+      try {
+        await closePool();
+        process.exit(0);
+      } catch (err) {
+        process.exit(1);
+      }
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  return server;
+}
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, startServer };
+

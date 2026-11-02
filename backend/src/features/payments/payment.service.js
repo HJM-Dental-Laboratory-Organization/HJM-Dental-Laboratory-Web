@@ -157,6 +157,32 @@ class PaymentService {
       throw error;
     }
   }
+
+  /**
+   * Delete payment
+   * @param {number} paymentId - Payment ID
+   * @returns {Promise<boolean>}
+   */
+  async deletePayment(paymentId) {
+    try {
+      const payment = await this.paymentRepository.findById(paymentId);
+      if (!payment) {
+        throw new NotFoundError('Payment not found');
+      }
+
+      const success = await this.paymentRepository.delete(paymentId);
+      if (success) {
+        logger.info('Payment deleted', { paymentId });
+      }
+      return success;
+    } catch (error) {
+      logger.error('Delete payment error', {
+        paymentId,
+        error: error.message
+      });
+      throw error;
+    }
+  }
 }
 
 module.exports = PaymentService;

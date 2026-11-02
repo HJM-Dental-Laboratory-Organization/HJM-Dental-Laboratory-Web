@@ -101,7 +101,11 @@ class AuthService {
    */
   async register(userData) {
     try {
-      const { name, email, password, inviteCode } = userData;
+      const name = userData.name || userData.fullName;
+      const email = userData.email;
+      const password = userData.password;
+      const inviteCode = userData.inviteCode || userData.invitationCode;
+      const requestedUsername = userData.username;
 
       // Normalize email
       const normalizedEmail = email.trim().toLowerCase();
@@ -128,8 +132,8 @@ class AuthService {
         throw new ConflictError('Email is already registered');
       }
 
-      // Generate username from email (before @)
-      const baseUsername = normalizedEmail.split('@')[0];
+      // Determine username: use requested username if provided, otherwise generate from email
+      const baseUsername = requestedUsername ? requestedUsername.trim() : normalizedEmail.split('@')[0];
       let username = baseUsername;
       let counter = 1;
 
@@ -344,6 +348,62 @@ class AuthService {
     return jwt.sign(payload, this.jwtSecret, {
       expiresIn: this.jwtExpiresIn
     });
+  }
+
+  /**
+   * Verify JWT token and return decoded user data
+   * @param {string} token - JWT token
+   * @returns {Promise<{valid: boolean, user?: Object}>}
+   */
+  async verifyJwtToken(token) {
+    if (!token || !this.jwtSecret) {
+      return { valid: false };
+    }
+
+    try {
+      const decoded = jwt.verify(token, this.jwtSecret);
+      const user = await this.authRepository.findById(decoded.userID);
+      if (!user || user.status !== 'active') {
+        return { valid: false };
+      }
+
+      return {
+        valid: true,
+        user: {
+          userID: user.userID,
+          username: user.username,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+          status: user.status
+        }
+      };
+    } catch (error) {
+      return { valid: false };
+    }
+  }
+
+  /**
+   * Refresh JWT token
+   * @param {string} token - Existing JWT or refresh token
+   * @returns {Promise<{token: string, user: Object}>}
+   */
+  async refreshJwtToken(token) {
+    const verification = await this.verifyJwtToken(token);
+    if (!verification.valid || !verification.user) {
+      throw new AuthenticationError('Invalid or expired token');
+    }
+
+    const newToken = this.generateToken({
+      userID: verification.user.userID,
+      email: verification.user.email,
+      role: verification.user.role
+    });
+
+    return {
+      token: newToken,
+      user: verification.user
+    };
   }
 }
 

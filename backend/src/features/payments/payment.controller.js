@@ -75,6 +75,34 @@ class PaymentController {
       return sendError(res, error, req);
     }
   }
+
+  /**
+   * Get payments by job order ID endpoint handler
+   * GET /api/payments/job-order/:jobOrderId
+   */
+  async getPaymentsByJobOrder(req, res) {
+    try {
+      const jobOrderID = parseInt(req.params.jobOrderId, 10);
+      const payments = await this.paymentService.getPayments({ jobOrderID });
+      return sendSuccess(res, payments, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Delete payment endpoint handler
+   * DELETE /api/payments/:id
+   */
+  async deletePayment(req, res) {
+    try {
+      const paymentId = parseInt(req.params.id, 10);
+      await this.paymentService.deletePayment(paymentId);
+      return sendSuccess(res, { message: 'Payment deleted successfully' }, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
 }
 
 module.exports = PaymentController;

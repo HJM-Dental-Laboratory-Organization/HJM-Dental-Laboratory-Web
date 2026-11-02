@@ -104,12 +104,18 @@ const createApiClient = (): AxiosInstance => {
         data: response.data,
       });
 
-      // Transform response to standard format
+      // Transform response to standard format (avoid double-wrapping if backend already returns { success, data })
+      const isAlreadyWrapped =
+        response.data &&
+        typeof response.data === 'object' &&
+        'success' in response.data &&
+        'data' in response.data;
+
       return {
         ...response,
         data: {
-          success: true,
-          data: response.data,
+          success: isAlreadyWrapped ? response.data.success : true,
+          data: isAlreadyWrapped ? response.data.data : response.data,
           meta: {
             requestId: requestId as string,
             timestamp: new Date().toISOString(),

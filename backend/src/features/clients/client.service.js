@@ -64,7 +64,12 @@ class ClientService {
    */
   async getClients(filters = {}) {
     try {
-      const clients = await this.clientRepository.findAll(filters);
+      let clients;
+      if (filters.clinicID) {
+        clients = await this.clientRepository.findByClinicId(parseInt(filters.clinicID, 10));
+      } else {
+        clients = await this.clientRepository.findAll(filters);
+      }
 
       logger.info('Retrieved clients', {
         count: clients.length,
@@ -79,6 +84,15 @@ class ClientService {
       });
       throw error;
     }
+  }
+
+  /**
+   * Get clients by clinic ID
+   * @param {number} clinicId - Clinic ID
+   * @returns {Promise<Array>}
+   */
+  async getClientsByClinicId(clinicId) {
+    return this.clientRepository.findByClinicId(clinicId);
   }
 
   /**

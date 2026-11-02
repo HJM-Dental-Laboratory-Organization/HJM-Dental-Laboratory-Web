@@ -86,7 +86,7 @@ class InvitationController {
    */
   async validateInvitation(req, res) {
     try {
-      const { code } = req.body;
+      const code = req.body.code || req.body.token || req.body.invitationCode;
       
       const result = await this.invitationService.validateInvitation(code);
       
