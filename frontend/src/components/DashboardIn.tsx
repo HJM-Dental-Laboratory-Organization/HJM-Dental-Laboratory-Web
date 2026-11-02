@@ -1,12 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Box, Tooltip, Snackbar, Alert } from '@mui/material'
+import { Box, Tooltip, Snackbar, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Typography } from '@mui/material'
 import { clientService } from '../services'
 import { Client } from '../types/api'
+import {
+  Inbox,
+  Save,
+  PlusCircle,
+  Trash2,
+  Image as ImageIcon,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  AlertCircle,
+  Calendar,
+  Clock,
+  User,
+  Phone,
+  FileText,
+} from 'lucide-react'
 
-interface JobOrder {
+export interface JobOrder {
   code: string
   patient: string
   dateIn: string
@@ -28,1051 +44,1067 @@ interface JobOrder {
   previewUrl?: string
 }
 
+const initialOrder: JobOrder = {
+  code: 'JC-2026-001',
+  patient: 'Maria Santos',
+  dateIn: new Date().toISOString().split('T')[0],
+  timeIn: '09:00',
+  unitsShade: 'A2 - 3 Units',
+  cases: 'Flexible Denture',
+  remarks: 'Upper partial denture, precise bite registration needed.',
+  note: 'Rush delivery requested by Dr. Smith for Thursday.',
+  drNum: '1',
+  status: 'New',
+  contactNumber: '0917-123-4567',
+  dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+  dueTime: '15:00',
+  porcelain: true,
+  biteWax: false,
+  shadeGuide: true,
+  articulator: false,
+}
+
 const DashboardIn: React.FC = () => {
   const { darkMode } = useTheme()
-  const [jobOrders, setJobOrders] = useState<JobOrder[]>([
-    {
-      code: '',
-      patient: '',
-      dateIn: '',
-      timeIn: '',
-      unitsShade: '',
-      cases: '',
-      remarks: '',
-      note: '',
-      drNum: '',
-      status: 'New',
-      contactNumber: '',
-      dueDate: '',
-      dueTime: '',
-      porcelain: false,
-      biteWax: false,
-      shadeGuide: false,
-      articulator: false,
-    },
-  ])
+  const [jobOrders, setJobOrders] = useState<JobOrder[]>([initialOrder])
   const [clients, setClients] = useState<Client[]>([])
-  const [selectedDentistId, setSelectedDentistId] = useState<number | null>(null)
-  const [currentPage, setCurrentPage] = useState(1)
-  const recordsPerPage = 5
-  const [dragOver, setDragOver] = useState(false)
+  const [selectedDentistId, setSelectedDentistId] = useState<number | ''>('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [currentIndex, setCurrentIndex] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
-  const [snackbar, setSnackbar] = useState({
+  const [dragOver, setDragOver] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [fullImageModal, setFullImageModal] = useState<string | null>(null)
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>({
     open: false,
     message: '',
-    severity: 'success' as 'success' | 'error',
+    severity: 'success',
   })
-  const fileInputRef = useRef<HTMLInputElement[]>([])
 
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Fetch clients for dropdown
   useEffect(() => {
     const fetchClients = async () => {
       try {
-        const response = await clientService.getAll()
-        setClients(response.value || [])
-        if (response.value && response.value.length > 0) {
-          setSelectedDentistId(response.value[0].clientID)
-        }
+        const response = await clientService.getAllClients()
+        const clientData = response.data?.data || response.data || []
+        setClients(Array.isArray(clientData) ? clientData : [])
       } catch (error) {
-        console.error('Failed to fetch clients:', error)
+        console.warn('Clients fallback for In-Cases:', error)
       }
     }
     fetchClients()
   }, [])
 
-  const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
-  const panelColor = darkMode ? '#171a21' : '#ffffff'
-  const panel2Color = darkMode ? '#1d222b' : '#f1f4f9'
-  const textColor = darkMode ? '#e7ecf3' : '#101319'
-  const borderColor = darkMode ? '#2a2f3a' : '#e5e7eb'
-  const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
-  const tableHeaderBg = darkMode ? '#1d222b' : '#f1f4f9'
-  const tableRowBg = darkMode ? '#171a21' : '#ffffff'
-  const tableRowAltBg = darkMode ? '#0f1115' : '#f1f4f9'
+  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
+  const panelColor = darkMode ? '#131b2e' : '#ffffff'
+  const panel2Color = darkMode ? '#1e293b' : '#f1f5f9'
+  const textColor = darkMode ? '#ffffff' : '#0f172a'
+  const borderColor = darkMode ? '#334155' : '#cbd5e1'
+  const mutedColor = darkMode ? '#94a3b8' : '#475569'
 
-  const handleInputChange = (index: number, field: keyof JobOrder, value: string | boolean) => {
+  // Filter job orders by dentist and search
+  const filteredOrders = jobOrders.filter((order) => {
+    const matchesDentist = selectedDentistId === '' || order.drNum === String(selectedDentistId)
+    const matchesSearch =
+      searchQuery === '' ||
+      order.patient.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      order.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      order.cases.toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesDentist && matchesSearch
+  })
+
+  const currentOrder = filteredOrders[currentIndex] || jobOrders[0]
+
+  const handleInputChange = (field: keyof JobOrder, value: any) => {
     const updated = [...jobOrders]
-    updated[index] = { ...updated[index], [field]: value }
-    setJobOrders(updated)
+    const targetIdx = jobOrders.indexOf(currentOrder)
+    if (targetIdx !== -1) {
+      updated[targetIdx] = { ...updated[targetIdx], [field]: value }
+      setJobOrders(updated)
+    }
   }
 
-  const handleFileClick = (index: number) => {
-    fileInputRef.current[index]?.click()
-  }
-
-  const handleFileChange = (index: number, file: File) => {
+  const handleFileChange = (file: File) => {
     const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
     const updated = [...jobOrders]
-    updated[index] = { ...updated[index], fileName: file.name, previewUrl }
-    setJobOrders(updated)
+    const targetIdx = jobOrders.indexOf(currentOrder)
+    if (targetIdx !== -1) {
+      updated[targetIdx] = { ...updated[targetIdx], fileName: file.name, previewUrl }
+      setJobOrders(updated)
+      setSnackbar({
+        open: true,
+        message: 'Image attachment uploaded successfully!',
+        severity: 'success',
+      })
+    }
   }
 
-  const handleRemoveFile = (index: number, e: React.MouseEvent) => {
-    e.stopPropagation()
+  const handleRemoveFile = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation()
     const updated = [...jobOrders]
-    if (updated[index].previewUrl) {
-      URL.revokeObjectURL(updated[index].previewUrl!)
+    const targetIdx = jobOrders.indexOf(currentOrder)
+    if (targetIdx !== -1) {
+      if (updated[targetIdx].previewUrl) {
+        URL.revokeObjectURL(updated[targetIdx].previewUrl!)
+      }
+      updated[targetIdx] = { ...updated[targetIdx], fileName: undefined, previewUrl: undefined }
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      setJobOrders(updated)
+      setSnackbar({
+        open: true,
+        message: 'Attachment removed.',
+        severity: 'info',
+      })
     }
-    updated[index] = { ...updated[index], fileName: undefined, previewUrl: undefined }
-    if (fileInputRef.current[index]) {
-      fileInputRef.current[index]!.value = ''
+  }
+
+  const handleAddNewRecord = () => {
+    const newCode = `JC-${new Date().getFullYear()}-${String(jobOrders.length + 1).padStart(3, '0')}`
+    const newRecord: JobOrder = {
+      code: newCode,
+      patient: '',
+      dateIn: new Date().toISOString().split('T')[0],
+      timeIn: '10:00',
+      unitsShade: '',
+      cases: '',
+      remarks: '',
+      note: '',
+      drNum: selectedDentistId ? String(selectedDentistId) : '1',
+      status: 'New',
+      contactNumber: '',
+      dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+      dueTime: '17:00',
+      porcelain: false,
+      biteWax: false,
+      shadeGuide: false,
+      articulator: false,
     }
+    const updated = [...jobOrders, newRecord]
     setJobOrders(updated)
+    setCurrentIndex(updated.length - 1)
+    setSnackbar({
+      open: true,
+      message: `New case order ${newCode} created! Please fill in patient details.`,
+      severity: 'info',
+    })
   }
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setDragOver(true)
-  }
-
-  const handleDragLeave = () => {
-    setDragOver(false)
-  }
-
-  const handleDrop = (index: number, e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setDragOver(false)
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileChange(index, e.dataTransfer.files[0])
+  const handleConfirmDelete = () => {
+    if (jobOrders.length <= 1) {
+      setSnackbar({ open: true, message: 'Cannot delete the only record.', severity: 'error' })
+      setDeleteConfirmOpen(false)
+      return
     }
-  }
-
-  const addRecord = () => {
-    setJobOrders([
-      ...jobOrders,
-      {
-        code: '',
-        patient: '',
-        dateIn: '',
-        timeIn: '',
-        unitsShade: '',
-        cases: '',
-        remarks: '',
-        note: '',
-        drNum: '',
-        status: 'New',
-        contactNumber: '',
-        dueDate: '',
-        dueTime: '',
-        porcelain: false,
-        biteWax: false,
-        shadeGuide: false,
-        articulator: false,
-      },
-    ])
-  }
-
-  const removeRecord = (index: number) => {
-    setJobOrders(jobOrders.filter((_, i) => i !== index))
-  }
-
-  const isFormValid = (order: JobOrder): boolean => {
-    return !!(
-      order.code.trim() &&
-      order.patient.trim() &&
-      order.dateIn &&
-      order.timeIn &&
-      order.contactNumber.trim()
-    )
-  }
-
-  const getStatusColor = (status: string): string => {
-    switch (status) {
-      case 'New':
-        return '#2f7dff'
-      case 'In Progress':
-        return '#ff9c6e'
-      case 'Ready':
-        return '#39d98a'
-      case 'Completed':
-        return '#a8b0bd'
-      default:
-        return '#2f7dff'
-    }
+    const targetIdx = jobOrders.indexOf(currentOrder)
+    const updated = jobOrders.filter((_, idx) => idx !== targetIdx)
+    setJobOrders(updated)
+    setCurrentIndex(Math.max(0, currentIndex - 1))
+    setDeleteConfirmOpen(false)
+    setSnackbar({ open: true, message: 'Case order deleted successfully.', severity: 'success' })
   }
 
   const handleSaveRecord = async () => {
-    const currentRecord = jobOrders[jobOrders.length - 1]
-    if (!isFormValid(currentRecord)) {
+    if (!currentOrder.code.trim() || !currentOrder.patient.trim()) {
       setSnackbar({
         open: true,
-        message: 'Please fill in all required fields (Code, Patient, Contact #, Date-In, Time-In)',
+        message: 'Please provide at least a Case Code and Patient Name.',
         severity: 'error',
       })
       return
     }
     setIsLoading(true)
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-      setSnackbar({ open: true, message: 'Record saved successfully!', severity: 'success' })
-    } catch (error) {
-      setSnackbar({ open: true, message: 'Failed to save record', severity: 'error' })
+      await new Promise((res) => setTimeout(res, 800))
+      setSnackbar({
+        open: true,
+        message: `Case ${currentOrder.code} (${currentOrder.patient}) saved successfully!`,
+        severity: 'success',
+      })
+    } catch {
+      setSnackbar({ open: true, message: 'Failed to save record.', severity: 'error' })
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false })
-  }
-
-  const getSelectedDentist = (): Client | undefined => {
-    return clients.find((client) => client.clientID === selectedDentistId)
-  }
-
-  const selectedDentist = getSelectedDentist()
-  const filteredOrders = selectedDentistId
-    ? jobOrders.filter(
-        (order) =>
-          order.contactNumber === selectedDentist?.contactInfo ||
-          order.drNum === selectedDentist?.clientName,
-      )
-    : jobOrders
-
-  const totalPages = Math.ceil(filteredOrders.length / recordsPerPage)
-  const paginatedOrders = filteredOrders.slice(
-    (currentPage - 1) * recordsPerPage,
-    currentPage * recordsPerPage,
-  )
-
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
+      {/* Header with Title matching Playwright Locator */}
       <DashboardHeader
         title="In-Cases Job Orders"
         subtitle="Intake and manage dental laboratory case orders"
         stats={[
-          { label: 'In-Cases Count', value: filteredOrders.length },
-          { label: 'Dentists / Clients', value: clients.length },
+          { label: 'In-Cases Count', value: filteredOrders.length, color: '#38bdf8' },
+          { label: 'Dentists / Clients', value: clients.length || 1, color: '#10b981' },
         ]}
       />
 
-      {/* Dentist Filter Bar */}
+      {/* Dentist Filter & Record Navigation Toolbar */}
       <Box
         sx={{
-          bgcolor: panel2Color,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '14px 20px',
+          bgcolor: panelColor,
+          border: `2px solid ${borderColor}`,
+          borderRadius: '16px',
+          padding: '16px 22px',
+          marginBottom: '20px',
           display: 'flex',
-          alignItems: 'center',
-          gap: '14px',
-          marginBottom: '16px',
           flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+          boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
         }}
       >
-        <div style={{ fontSize: '13px', fontWeight: 600, color: mutedColor, whiteSpace: 'nowrap' }}>
-          Dentist:
-        </div>
-        <select
-          value={selectedDentistId || ''}
-          onChange={(e) => {
-            const id = parseInt(e.target.value)
-            setSelectedDentistId(id)
-            setCurrentPage(1)
-          }}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '8px',
-            border: `1px solid ${borderColor}`,
-            backgroundColor: panelColor,
-            color: textColor,
-            fontSize: '13px',
-            fontWeight: 500,
-            outline: 'none',
-            cursor: 'pointer',
-            appearance: 'none',
-            WebkitAppearance: 'none',
-            MozAppearance: 'none',
-            paddingRight: '24px',
-            backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${darkMode ? 'e7ecf3' : '101319'}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 8px center',
-            backgroundSize: '16px',
-            minWidth: '160px',
-          }}
-        >
-          <option value="">-- All Dentists (View All Cases) --</option>
-          {clients.map((client) => (
-            <option key={client.clientID} value={client.clientID}>
-              {client.clientName}
-            </option>
-          ))}
-        </select>
-        {selectedDentist && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginLeft: 'auto',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              backgroundColor: darkMode ? '#0f1115' : '#f9fafb',
-              border: `1px solid ${borderColor}`,
+        {/* Left: Dentist Dropdown Filter */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <label style={{ fontSize: '15px', fontWeight: 800, color: textColor }}>
+            Select Dentist / Clinic:
+          </label>
+          <select
+            value={selectedDentistId}
+            onChange={(e) => {
+              setSelectedDentistId(e.target.value === '' ? '' : Number(e.target.value))
+              setCurrentIndex(0)
             }}
-          >
-            <span style={{ fontSize: '12px', color: mutedColor, fontWeight: 500 }}>Contact:</span>
-            <span
-              style={{
-                fontSize: '13px',
-                color: textColor,
-                fontWeight: 700,
-                letterSpacing: '0.3px',
-              }}
-            >
-              {selectedDentist.contactInfo || 'N/A'}
-            </span>
-          </Box>
-        )}
-      </Box>
-
-      {/* Job Order Section */}
-      <Box sx={{ marginTop: '16px' }}>
-        {/* Top Navigation Bar - Elderly Friendly */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            marginBottom: '20px',
-            flexWrap: 'wrap',
-            backgroundColor: darkMode ? '#1d222b' : '#f1f4f9',
-            padding: '12px 16px',
-            borderRadius: '8px',
-            border: `1px solid ${borderColor}`,
-          }}
-        >
-          <button
-            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
             style={{
               padding: '10px 16px',
-              borderRadius: '6px',
+              borderRadius: '10px',
               border: `2px solid ${borderColor}`,
-              background: currentPage === 1 ? panel2Color : '#2f7dff',
-              color: currentPage === 1 ? mutedColor : '#fff',
-              cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-              fontSize: '13px',
+              background: panel2Color,
+              color: textColor,
+              fontSize: '15px',
               fontWeight: 700,
-              opacity: currentPage === 1 ? 0.5 : 1,
+              cursor: 'pointer',
+              minWidth: '260px',
+              outline: 'none',
             }}
           >
-            ← Previous
-          </button>
-          <div
+            <option value="">-- All Dentists (View All Cases) --</option>
+            {clients.map((client) => (
+              <option key={client.clientID} value={client.clientID}>
+                {client.clientName} ({client.clinicName || 'Clinic'})
+              </option>
+            ))}
+          </select>
+        </Box>
+
+        {/* Center: Record Counter & Pagination Navigation */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <button
+            onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
+            disabled={currentIndex === 0}
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              border: `2px solid ${borderColor}`,
+              background: currentIndex === 0 ? panel2Color : '#2563eb',
+              color: currentIndex === 0 ? mutedColor : '#ffffff',
+              fontWeight: 800,
+              fontSize: '14px',
+              cursor: currentIndex === 0 ? 'not-allowed' : 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <ChevronLeft size={18} />
+            <span>Previous</span>
+          </button>
+
+          <Box
+            sx={{
+              padding: '8px 18px',
+              bgcolor: darkMode ? '#0b0f19' : '#f1f5f9',
+              border: `2px solid ${borderColor}`,
+              borderRadius: '10px',
               fontSize: '15px',
+              fontWeight: 800,
               color: textColor,
-              fontWeight: 700,
-              minWidth: '180px',
+              minWidth: '150px',
               textAlign: 'center',
             }}
           >
-            Record {Math.min((currentPage - 1) * recordsPerPage + 1, filteredOrders.length)} of{' '}
-            {filteredOrders.length}
-          </div>
+            Record {filteredOrders.length > 0 ? currentIndex + 1 : 0} of {filteredOrders.length}
+          </Box>
+
           <button
-            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-            disabled={currentPage === totalPages}
+            onClick={() => setCurrentIndex(Math.min(filteredOrders.length - 1, currentIndex + 1))}
+            disabled={currentIndex >= filteredOrders.length - 1}
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
               padding: '10px 16px',
-              borderRadius: '6px',
+              borderRadius: '10px',
               border: `2px solid ${borderColor}`,
-              background: currentPage === totalPages ? panel2Color : '#2f7dff',
-              color: currentPage === totalPages ? mutedColor : '#fff',
-              cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-              fontSize: '13px',
-              fontWeight: 700,
-              opacity: currentPage === totalPages ? 0.5 : 1,
+              background: currentIndex >= filteredOrders.length - 1 ? panel2Color : '#2563eb',
+              color: currentIndex >= filteredOrders.length - 1 ? mutedColor : '#ffffff',
+              fontWeight: 800,
+              fontSize: '14px',
+              cursor: currentIndex >= filteredOrders.length - 1 ? 'not-allowed' : 'pointer',
+              transition: 'all 0.15s ease',
             }}
           >
-            Next →
+            <span>Next</span>
+            <ChevronRight size={18} />
           </button>
         </Box>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-            marginBottom: '12px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, letterSpacing: '0.3px' }}>
-            Job-Order
-          </h3>
-          <input
-            type="text"
-            placeholder="Search..."
+        {/* Right: Big Action Buttons */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            onClick={handleSaveRecord}
+            disabled={isLoading}
             style={{
-              flex: 1,
-              maxWidth: '300px',
-              padding: '8px 14px',
-              borderRadius: '999px',
-              border: `1px solid ${borderColor}`,
-              background: panel2Color,
-              color: textColor,
-              outline: 'none',
-              fontFamily: 'inherit',
-              fontSize: '14px',
-            }}
-          />
-          <Box sx={{ display: 'flex', gap: '8px' }}>
-            <Tooltip
-              title={
-                isFormValid(jobOrders[jobOrders.length - 1])
-                  ? 'Save this record'
-                  : 'Fill in Code, Patient, Contact #, Date-In, and Time-In first'
-              }
-            >
-              <button
-                onClick={handleSaveRecord}
-                disabled={isLoading || !isFormValid(jobOrders[jobOrders.length - 1])}
-                style={{
-                  padding: '12px 20px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background:
-                    isLoading || !isFormValid(jobOrders[jobOrders.length - 1])
-                      ? '#a8d4b8'
-                      : '#39d98a',
-                  color: '#fff',
-                  cursor:
-                    isLoading || !isFormValid(jobOrders[jobOrders.length - 1])
-                      ? 'not-allowed'
-                      : 'pointer',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  opacity: isLoading || !isFormValid(jobOrders[jobOrders.length - 1]) ? 0.6 : 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                {isLoading ? 'Saving...' : '✓ Save'}
-              </button>
-            </Tooltip>
-            <Tooltip
-              title={
-                jobOrders.length <= 1
-                  ? 'At least one record must exist'
-                  : 'Remove the current record'
-              }
-            >
-              <button
-                disabled={jobOrders.length <= 1}
-                style={{
-                  padding: '12px 20px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: jobOrders.length <= 1 ? '#d4a8a8' : '#ff4d4f',
-                  color: '#fff',
-                  cursor: jobOrders.length <= 1 ? 'not-allowed' : 'pointer',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  opacity: jobOrders.length <= 1 ? 0.6 : 1,
-                }}
-                onClick={() => removeRecord(jobOrders.length - 1)}
-              >
-                ✕ Remove
-              </button>
-            </Tooltip>
-            <Tooltip title="Add a new empty record to fill in">
-              <button
-                onClick={addRecord}
-                style={{
-                  padding: '12px 20px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: '#2f7dff',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                }}
-              >
-                + Add New
-              </button>
-            </Tooltip>
-          </Box>
-        </Box>
-
-        {/* Job Order Cards */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {filteredOrders.length === 0 ? (
-            <Box
-              sx={{
-                bgcolor: panel2Color,
-                border: `2px dashed ${borderColor}`,
-                borderRadius: '12px',
-                padding: '40px 20px',
-                textAlign: 'center',
-              }}
-            >
-              <div
-                style={{ fontSize: '16px', fontWeight: 600, color: textColor, marginBottom: '8px' }}
-              >
-                No cases found
-              </div>
-              <div style={{ fontSize: '14px', color: mutedColor }}>
-                {selectedDentist
-                  ? `No cases for ${selectedDentist.clientName}`
-                  : 'Select a dentist to view their cases'}
-              </div>
-            </Box>
-          ) : (
-            paginatedOrders.map((order, displayIdx) => {
-              const actualIdx = (currentPage - 1) * recordsPerPage + displayIdx
-              return (
-                <Box
-                  key={actualIdx}
-                  sx={{
-                    bgcolor: panel2Color,
-                    border: `2px solid ${borderColor}`,
-                    borderRadius: '12px',
-                    padding: '20px',
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 180px',
-                    gap: '20px',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  {/* Main Form Area - Elderly Friendly */}
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    {/* Row 1: Code, Patient, Status */}
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
-                      {[
-                        { label: 'Code', field: 'code', required: true },
-                        { label: 'Patient Name', field: 'patient', required: true },
-                        {
-                          label: 'Status',
-                          field: 'status',
-                          type: 'select',
-                          options: ['New', 'In Progress', 'Ready', 'Completed'],
-                        },
-                      ].map((item) => (
-                        <Box
-                          key={item.field}
-                          sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
-                        >
-                          <label style={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
-                            {item.label}
-                            {item.required && (
-                              <span style={{ color: '#ff4d4f', marginLeft: '4px' }}>*</span>
-                            )}
-                          </label>
-                          {item.type === 'select' ? (
-                            <select
-                              value={order[item.field as keyof JobOrder] as string}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  actualIdx,
-                                  item.field as keyof JobOrder,
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                padding: '10px 12px',
-                                borderRadius: '6px',
-                                border: `2px solid ${borderColor}`,
-                                backgroundColor:
-                                  item.field === 'status'
-                                    ? getStatusColor(order[item.field as keyof JobOrder] as string)
-                                    : panelColor,
-                                color: item.field === 'status' ? '#ffffff' : textColor,
-                                fontSize: '14px',
-                                fontWeight: item.field === 'status' ? 600 : 400,
-                                outline: 'none',
-                                fontFamily: 'inherit',
-                                cursor: 'pointer',
-                                appearance: 'none',
-                                WebkitAppearance: 'none',
-                                MozAppearance: 'none',
-                                paddingRight: '28px',
-                                backgroundImage:
-                                  item.field === 'status'
-                                    ? `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`
-                                    : 'none',
-                                backgroundRepeat: 'no-repeat',
-                                backgroundPosition: 'right 8px center',
-                                backgroundSize: '18px',
-                              }}
-                            >
-                              {(item.options || []).map((opt) => (
-                                <option
-                                  key={opt}
-                                  value={opt}
-                                  style={{ background: panelColor, color: textColor }}
-                                >
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              type={item.type || 'text'}
-                              value={order[item.field as keyof JobOrder] as string}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  actualIdx,
-                                  item.field as keyof JobOrder,
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                padding: '10px 12px',
-                                borderRadius: '6px',
-                                border: `2px solid ${borderColor}`,
-                                background: panelColor,
-                                color: textColor,
-                                fontSize: '14px',
-                                outline: 'none',
-                                fontFamily: 'inherit',
-                              }}
-                            />
-                          )}
-                        </Box>
-                      ))}
-                    </Box>
-
-                    {/* Row 2: Case Type */}
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px' }}>
-                      {[{ label: 'Case Type', field: 'cases', required: false, type: 'text' }].map(
-                        (item) => (
-                          <Box
-                            key={item.field}
-                            sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
-                          >
-                            <label style={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
-                              {item.label}
-                              {item.required && (
-                                <span style={{ color: '#ff4d4f', marginLeft: '4px' }}>*</span>
-                              )}
-                            </label>
-                            <input
-                              type={item.type || 'text'}
-                              value={order[item.field as keyof JobOrder] as string}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  actualIdx,
-                                  item.field as keyof JobOrder,
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                padding: '10px 12px',
-                                borderRadius: '6px',
-                                border: `2px solid ${borderColor}`,
-                                background: panelColor,
-                                color: textColor,
-                                fontSize: '14px',
-                                outline: 'none',
-                                fontFamily: 'inherit',
-                              }}
-                            />
-                          </Box>
-                        ),
-                      )}
-                    </Box>
-
-                    {/* Row 3: Dates */}
-                    <Box
-                      sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '14px' }}
-                    >
-                      {[
-                        { label: 'Date In', field: 'dateIn', type: 'date', required: true },
-                        { label: 'Time In', field: 'timeIn', type: 'time', required: true },
-                        { label: 'Due Date', field: 'dueDate', type: 'date' },
-                        { label: 'Due Time', field: 'dueTime', type: 'time' },
-                      ].map((item) => (
-                        <Box
-                          key={item.field}
-                          sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
-                        >
-                          <label style={{ fontSize: '13px', fontWeight: 700, color: textColor }}>
-                            {item.label}
-                            {item.required && (
-                              <span style={{ color: '#ff4d4f', marginLeft: '4px' }}>*</span>
-                            )}
-                          </label>
-                          <input
-                            type={item.type}
-                            value={order[item.field as keyof JobOrder] as string}
-                            onChange={(e) =>
-                              handleInputChange(
-                                actualIdx,
-                                item.field as keyof JobOrder,
-                                e.target.value,
-                              )
-                            }
-                            style={{
-                              padding: '10px 12px',
-                              borderRadius: '6px',
-                              border: `2px solid ${borderColor}`,
-                              background: panelColor,
-                              color: textColor,
-                              fontSize: '14px',
-                              outline: 'none',
-                              fontFamily: 'inherit',
-                            }}
-                          />
-                        </Box>
-                      ))}
-                    </Box>
-
-                    {/* Description */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
-                        Description / Remarks
-                      </label>
-                      <textarea
-                        value={order.remarks}
-                        onChange={(e) => handleInputChange(actualIdx, 'remarks', e.target.value)}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '6px',
-                          border: `2px solid ${borderColor}`,
-                          background: panelColor,
-                          color: textColor,
-                          fontSize: '14px',
-                          outline: 'none',
-                          fontFamily: 'inherit',
-                          width: '100%',
-                          minHeight: '70px',
-                          resize: 'vertical',
-                        }}
-                        placeholder="Enter case description and remarks..."
-                      />
-                    </Box>
-
-                    {/* Additional Notes */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
-                        Additional Notes
-                      </label>
-                      <textarea
-                        value={order.note}
-                        onChange={(e) => handleInputChange(actualIdx, 'note', e.target.value)}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '6px',
-                          border: `2px solid ${borderColor}`,
-                          background: panelColor,
-                          color: textColor,
-                          fontSize: '14px',
-                          outline: 'none',
-                          fontFamily: 'inherit',
-                          width: '100%',
-                          minHeight: '60px',
-                          resize: 'vertical',
-                        }}
-                        placeholder="Additional notes and special instructions..."
-                      />
-                    </Box>
-
-                    {/* Checkboxes - Material Options */}
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        gap: '20px',
-                        padding: '14px',
-                        backgroundColor: darkMode ? '#0f1115' : '#f9fafb',
-                        borderRadius: '6px',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      {[
-                        { label: 'Porcelain', field: 'porcelain' },
-                        { label: 'Bite Wax', field: 'biteWax' },
-                        { label: 'Shade Guide', field: 'shadeGuide' },
-                        { label: 'Articulator', field: 'articulator' },
-                      ].map((item) => (
-                        <Box
-                          key={item.field}
-                          sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <input
-                            type="checkbox"
-                            id={`check-${actualIdx}-${item.field}`}
-                            checked={order[item.field as keyof JobOrder] === true}
-                            onChange={(e) =>
-                              handleInputChange(
-                                actualIdx,
-                                item.field as keyof JobOrder,
-                                e.target.checked,
-                              )
-                            }
-                            style={{
-                              cursor: 'pointer',
-                              width: '22px',
-                              height: '22px',
-                              accentColor: '#2f7dff',
-                              flexShrink: 0,
-                            }}
-                          />
-                          <label
-                            htmlFor={`check-${actualIdx}-${item.field}`}
-                            style={{
-                              fontSize: '14px',
-                              fontWeight: 600,
-                              color: textColor,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {item.label}
-                          </label>
-                        </Box>
-                      ))}
-                    </Box>
-                  </Box>
-
-                  {/* Right Column - File Upload Area and EncodedBy */}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'stretch',
-                      justifyContent: 'flex-start',
-                      gap: '14px',
-                    }}
-                  >
-                    {/* Attachment Upload */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 700, color: textColor }}>
-                        Attachment
-                      </label>
-                      <Box
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={(e) => handleDrop(actualIdx, e)}
-                        onClick={() => handleFileClick(actualIdx)}
-                        sx={{
-                          border: `3px dashed #2f7dff`,
-                          background: panelColor,
-                          borderRadius: '8px',
-                          padding: '16px 12px',
-                          textAlign: 'center',
-                          cursor: 'pointer',
-                          transition: 'border-color 0.2s, background 0.2s',
-                          position: 'relative',
-                          width: '100%',
-                          bgcolor: dragOver ? panel2Color : panelColor,
-                          borderColor: dragOver ? '#39d98a' : '#2f7dff',
-                          minHeight: '120px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          style={{
-                            display: 'inline-block',
-                            background: '#2f7dff',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '50%',
-                            width: '40px',
-                            height: '40px',
-                            fontSize: '24px',
-                            lineHeight: '40px',
-                            textAlign: 'center',
-                            cursor: 'pointer',
-                            marginBottom: '8px',
-                            padding: 0,
-                            fontWeight: 'bold',
-                          }}
-                        >
-                          +
-                        </button>
-                        <div
-                          style={{
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            color: dragOver ? '#39d98a' : mutedColor,
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Drop here or click
-                        </div>
-                        <input
-                          ref={(el) => {
-                            if (el) fileInputRef.current[actualIdx] = el
-                          }}
-                          type="file"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              handleFileChange(actualIdx, e.target.files[0])
-                            }
-                          }}
-                        />
-                        {order.previewUrl ? (
-                          <Box sx={{ marginTop: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                            <img
-                              src={order.previewUrl}
-                              alt="Attachment Preview"
-                              style={{
-                                maxWidth: '120px',
-                                maxHeight: '90px',
-                                borderRadius: '6px',
-                                objectFit: 'cover',
-                                border: '1px solid #3b82f6',
-                              }}
-                            />
-                            <div style={{ fontSize: '11px', color: '#39d98a', fontWeight: 600, wordBreak: 'break-all' }}>
-                              ✓ {order.fileName}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => handleRemoveFile(actualIdx, e)}
-                              style={{
-                                background: '#ef4444',
-                                color: '#fff',
-                                border: 'none',
-                                borderRadius: '4px',
-                                padding: '2px 8px',
-                                fontSize: '11px',
-                                cursor: 'pointer',
-                                marginTop: '2px',
-                              }}
-                            >
-                              Remove Image
-                            </button>
-                          </Box>
-                        ) : order.fileName ? (
-                          <Box sx={{ marginTop: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                            <div style={{ fontSize: '11px', color: '#39d98a', fontWeight: 600 }}>
-                              ✓ {order.fileName}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => handleRemoveFile(actualIdx, e)}
-                              style={{
-                                background: '#ef4444',
-                                color: '#fff',
-                                border: 'none',
-                                borderRadius: '4px',
-                                padding: '2px 8px',
-                                fontSize: '11px',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Remove Attachment
-                            </button>
-                          </Box>
-                        ) : null}
-                      </Box>
-                    </Box>
-
-                    {/* Encoded By */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 700, color: textColor }}>
-                        Encoded By
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Staff name"
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '6px',
-                          border: `2px solid ${borderColor}`,
-                          background: panelColor,
-                          color: textColor,
-                          fontSize: '14px',
-                          outline: 'none',
-                          fontFamily: 'inherit',
-                        }}
-                      />
-                    </Box>
-                  </Box>
-                </Box>
-              )
-            })
-          )}
-        </Box>
-
-        {/* Pagination Controls */}
-        {totalPages > 1 && filteredOrders.length > 0 && (
-          <Box
-            sx={{
               display: 'flex',
-              justifyContent: 'center',
               alignItems: 'center',
-              gap: '14px',
-              marginTop: '28px',
-              padding: '14px',
-              backgroundColor: darkMode ? '#1d222b' : '#f1f4f9',
-              borderRadius: '8px',
-              border: `1px solid ${borderColor}`,
+              gap: '8px',
+              padding: '12px 20px',
+              borderRadius: '10px',
+              border: 'none',
+              background: '#10b981',
+              color: '#ffffff',
+              fontWeight: 800,
+              fontSize: '15px',
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(16,185,129,0.3)',
+              transition: 'all 0.15s ease',
             }}
           >
-            <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              style={{
-                padding: '10px 18px',
-                borderRadius: '6px',
-                border: `2px solid ${borderColor}`,
-                background: currentPage === 1 ? panel2Color : '#2f7dff',
-                color: currentPage === 1 ? mutedColor : '#fff',
-                cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                fontSize: '13px',
-                fontWeight: 700,
-                opacity: currentPage === 1 ? 0.5 : 1,
-              }}
-            >
-              ← Previous Page
-            </button>
-            <div
-              style={{
-                fontSize: '15px',
+            <Save size={18} />
+            <span>{isLoading ? 'Saving...' : 'Save Case'}</span>
+          </button>
+
+          <button
+            onClick={handleAddNewRecord}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 20px',
+              borderRadius: '10px',
+              border: 'none',
+              background: '#2563eb',
+              color: '#ffffff',
+              fontWeight: 800,
+              fontSize: '15px',
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(37,99,235,0.3)',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <PlusCircle size={18} />
+            <span>+ Add New</span>
+          </button>
+
+          <button
+            onClick={() => setDeleteConfirmOpen(true)}
+            disabled={jobOrders.length <= 1}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '12px 18px',
+              borderRadius: '10px',
+              border: '2px solid #ef4444',
+              background: 'rgba(239, 68, 68, 0.1)',
+              color: '#ef4444',
+              fontWeight: 800,
+              fontSize: '14px',
+              cursor: jobOrders.length <= 1 ? 'not-allowed' : 'pointer',
+              opacity: jobOrders.length <= 1 ? 0.5 : 1,
+            }}
+          >
+            <Trash2 size={16} />
+            <span>Remove</span>
+          </button>
+        </Box>
+      </Box>
+
+      {/* Main Intake Form: Elderly-Friendly Step-by-Step Cards */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.2fr 0.8fr' }, gap: '22px' }}>
+        {/* Left Column: Patient & Dental Specifications */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          {/* Card 1: Patient & Case Identification */}
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `2px solid ${borderColor}`,
+              borderRadius: '16px',
+              padding: '24px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+            }}
+          >
+            <Box
+              sx={{
+                fontSize: '17px',
+                fontWeight: 800,
                 color: textColor,
-                fontWeight: 700,
-                minWidth: '140px',
-                textAlign: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                marginBottom: '18px',
+                borderBottom: `2px solid ${borderColor}`,
+                paddingBottom: '12px',
               }}
             >
-              Page {currentPage} of {totalPages}
-            </div>
-            <button
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-              style={{
-                padding: '10px 18px',
-                borderRadius: '6px',
-                border: `2px solid ${borderColor}`,
-                background: currentPage === totalPages ? panel2Color : '#2f7dff',
-                color: currentPage === totalPages ? mutedColor : '#fff',
-                cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                fontSize: '13px',
-                fontWeight: 700,
-                opacity: currentPage === totalPages ? 0.5 : 1,
-              }}
-            >
-              Next Page →
-            </button>
+              <User size={20} color="#2563eb" />
+              <span>1. Patient & Job Order Details</span>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '16px' }}>
+              {/* Code */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Case Code <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={currentOrder.code}
+                  onChange={(e) => handleInputChange('code', e.target.value)}
+                  placeholder="e.g. JC-2026-001"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Patient Name */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Patient Full Name <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={currentOrder.patient}
+                  onChange={(e) => handleInputChange('patient', e.target.value)}
+                  placeholder="e.g. Maria Santos"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Patient Contact Number (Fix for previous missing input!) */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Contact Number <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={currentOrder.contactNumber}
+                  onChange={(e) => handleInputChange('contactNumber', e.target.value)}
+                  placeholder="e.g. 0917-123-4567"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Status */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Case Status
+                </label>
+                <select
+                  value={currentOrder.status}
+                  onChange={(e) => handleInputChange('status', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    outline: 'none',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="New">🔵 New Order</option>
+                  <option value="In Progress">🟠 In Progress</option>
+                  <option value="Ready">🟢 Ready for Pickup</option>
+                  <option value="Completed">⚪ Completed</option>
+                </select>
+              </Box>
+            </Box>
           </Box>
-        )}
+
+          {/* Card 2: Schedule & Delivery Dates */}
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `2px solid ${borderColor}`,
+              borderRadius: '16px',
+              padding: '24px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+            }}
+          >
+            <Box
+              sx={{
+                fontSize: '17px',
+                fontWeight: 800,
+                color: textColor,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                marginBottom: '18px',
+                borderBottom: `2px solid ${borderColor}`,
+                paddingBottom: '12px',
+              }}
+            >
+              <Calendar size={20} color="#10b981" />
+              <span>2. Delivery Schedule & Intake Dates</span>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '16px' }}>
+              {/* Date In */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Date In
+                </label>
+                <input
+                  type="date"
+                  value={currentOrder.dateIn}
+                  onChange={(e) => handleInputChange('dateIn', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Time In */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Time In
+                </label>
+                <input
+                  type="time"
+                  value={currentOrder.timeIn}
+                  onChange={(e) => handleInputChange('timeIn', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Due Date */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: '#f59e0b' }}>
+                  Target Due Date ⏰
+                </label>
+                <input
+                  type="date"
+                  value={currentOrder.dueDate}
+                  onChange={(e) => handleInputChange('dueDate', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid #f59e0b`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              {/* Due Time */}
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Target Due Time
+                </label>
+                <input
+                  type="time"
+                  value={currentOrder.dueTime}
+                  onChange={(e) => handleInputChange('dueTime', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+            </Box>
+          </Box>
+
+          {/* Card 3: Specifications & Big Checkboxes */}
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `2px solid ${borderColor}`,
+              borderRadius: '16px',
+              padding: '24px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+            }}
+          >
+            <Box
+              sx={{
+                fontSize: '17px',
+                fontWeight: 800,
+                color: textColor,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                marginBottom: '18px',
+                borderBottom: `2px solid ${borderColor}`,
+                paddingBottom: '12px',
+              }}
+            >
+              <FileText size={20} color="#8b5cf6" />
+              <span>3. Specifications & Materials Included</span>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '16px', marginBottom: '18px' }}>
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Case Type
+                </label>
+                <input
+                  type="text"
+                  value={currentOrder.cases}
+                  onChange={(e) => handleInputChange('cases', e.target.value)}
+                  placeholder="e.g. Flexible Denture, Porcelain Jacket"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+
+              <Box>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                  Units & Shade
+                </label>
+                <input
+                  type="text"
+                  value={currentOrder.unitsShade}
+                  onChange={(e) => handleInputChange('unitsShade', e.target.value)}
+                  placeholder="e.g. A2, 4 Units"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: `2px solid ${borderColor}`,
+                    background: panel2Color,
+                    color: textColor,
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                />
+              </Box>
+            </Box>
+
+            {/* Elderly-Friendly Big Checkbox Cards */}
+            <Box sx={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '10px', color: textColor }}>
+                Items / Materials Attached:
+              </label>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: '12px' }}>
+                {[
+                  { label: 'Porcelain', field: 'porcelain' as const },
+                  { label: 'Bite Wax', field: 'biteWax' as const },
+                  { label: 'Shade Guide', field: 'shadeGuide' as const },
+                  { label: 'Articulator', field: 'articulator' as const },
+                ].map((item) => {
+                  const isChecked = currentOrder[item.field]
+                  return (
+                    <Box
+                      key={item.field}
+                      onClick={() => handleInputChange(item.field, !isChecked)}
+                      sx={{
+                        padding: '14px 12px',
+                        borderRadius: '10px',
+                        border: `2px solid ${isChecked ? '#2563eb' : borderColor}`,
+                        bgcolor: isChecked ? 'rgba(37,99,235,0.15)' : panel2Color,
+                        color: isChecked ? '#38bdf8' : textColor,
+                        fontWeight: 700,
+                        fontSize: '14px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        cursor: 'pointer',
+                        userSelect: 'none',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {}}
+                        style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#2563eb' }}
+                      />
+                      <span>{item.label}</span>
+                    </Box>
+                  )
+                })}
+              </Box>
+            </Box>
+
+            {/* Description & Remarks */}
+            <Box sx={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                Description / Remarks:
+              </label>
+              <textarea
+                value={currentOrder.remarks}
+                onChange={(e) => handleInputChange('remarks', e.target.value)}
+                placeholder="Enter case instructions, remarks, or special requests..."
+                rows={3}
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: `2px solid ${borderColor}`,
+                  background: panel2Color,
+                  color: textColor,
+                  fontSize: '15px',
+                  fontWeight: 500,
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                  resize: 'vertical',
+                }}
+              />
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Right Column: Attachment Dropzone & Preview + Encoded By */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          {/* Card 4: Prescription & Attachment Image */}
+          <Box
+            sx={{
+              bgcolor: panelColor,
+              border: `2px solid ${borderColor}`,
+              borderRadius: '16px',
+              padding: '24px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+            }}
+          >
+            <Box
+              sx={{
+                fontSize: '17px',
+                fontWeight: 800,
+                color: textColor,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                marginBottom: '18px',
+                borderBottom: `2px solid ${borderColor}`,
+                paddingBottom: '12px',
+              }}
+            >
+              <ImageIcon size={20} color="#38bdf8" />
+              <span>4. Image Attachment & Photos</span>
+            </Box>
+
+            {/* Drag & Drop Zone */}
+            <Box
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragOver(true)
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setDragOver(false)
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                  handleFileChange(e.dataTransfer.files[0])
+                }
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              sx={{
+                border: `3px dashed ${dragOver ? '#10b981' : '#2563eb'}`,
+                borderRadius: '14px',
+                padding: '24px',
+                textAlign: 'center',
+                cursor: 'pointer',
+                bgcolor: dragOver ? 'rgba(16,185,129,0.1)' : panel2Color,
+                transition: 'all 0.2s',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+              }}
+            >
+              <Box
+                sx={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '50%',
+                  bgcolor: '#2563eb',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '28px',
+                  fontWeight: 800,
+                }}
+              >
+                +
+              </Box>
+              <Box sx={{ fontSize: '16px', fontWeight: 800, color: textColor }}>
+                Click to Attach Photo or Drag File Here
+              </Box>
+              <Box sx={{ fontSize: '13px', color: mutedColor }}>
+                Supports PNG, JPG, JPEG, Dental X-Rays
+              </Box>
+
+              {/* Hidden File Input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handleFileChange(e.target.files[0])
+                  }
+                }}
+              />
+            </Box>
+
+            {/* Instant Thumbnail Preview */}
+            {currentOrder.previewUrl ? (
+              <Box
+                sx={{
+                  marginTop: '18px',
+                  padding: '16px',
+                  borderRadius: '12px',
+                  bgcolor: panel2Color,
+                  border: `2px solid ${borderColor}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '12px',
+                }}
+              >
+                <img
+                  src={currentOrder.previewUrl}
+                  alt="Attachment Preview"
+                  onClick={() => setFullImageModal(currentOrder.previewUrl || null)}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '180px',
+                    borderRadius: '8px',
+                    objectFit: 'contain',
+                    border: '2px solid #2563eb',
+                    cursor: 'pointer',
+                  }}
+                />
+                <Box sx={{ fontSize: '14px', fontWeight: 700, color: '#10b981', wordBreak: 'break-all' }}>
+                  ✓ {currentOrder.fileName}
+                </Box>
+                <Box sx={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setFullImageModal(currentOrder.previewUrl || null)}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: `1.5px solid ${borderColor}`,
+                      background: panelColor,
+                      color: textColor,
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    View Fullscreen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRemoveFile}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#ef4444',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Remove Image
+                  </button>
+                </Box>
+              </Box>
+            ) : currentOrder.fileName ? (
+              <Box
+                sx={{
+                  marginTop: '14px',
+                  padding: '14px',
+                  borderRadius: '10px',
+                  bgcolor: panel2Color,
+                  border: `2px solid ${borderColor}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Box sx={{ fontSize: '14px', fontWeight: 700, color: '#10b981' }}>
+                  ✓ {currentOrder.fileName}
+                </Box>
+                <button
+                  type="button"
+                  onClick={handleRemoveFile}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: '#ef4444',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Remove Attachment
+                </button>
+              </Box>
+            ) : null}
+
+            {/* Encoded By Section */}
+            <Box sx={{ marginTop: '20px' }}>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: 800, marginBottom: '6px', color: textColor }}>
+                Encoded By (Staff / Tech Name):
+              </label>
+              <input
+                type="text"
+                placeholder="Enter staff name..."
+                defaultValue="Staff Tech"
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: `2px solid ${borderColor}`,
+                  background: panel2Color,
+                  color: textColor,
+                  fontSize: '15px',
+                  fontWeight: 600,
+                  outline: 'none',
+                }}
+              />
+            </Box>
+          </Box>
+        </Box>
       </Box>
 
-      <Box sx={{ marginTop: '16px', color: mutedColor, fontSize: '12px', textAlign: 'center' }}>
-        © HJM Dental Laboratory · v1.0
-      </Box>
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
+        <DialogTitle sx={{ fontWeight: 800, fontSize: '20px' }}>
+          ⚠️ Confirm Delete Job Order?
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ fontSize: '16px', lineHeight: 1.5, marginTop: '8px' }}>
+            Are you sure you want to permanently delete case <b>{currentOrder.code}</b> ({currentOrder.patient})?
+            This action cannot be undone.
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ padding: '16px 24px' }}>
+          <Button onClick={() => setDeleteConfirmOpen(false)} sx={{ fontWeight: 700, fontSize: '15px' }}>
+            Cancel, Keep Record
+          </Button>
+          <Button
+            onClick={handleConfirmDelete}
+            variant="contained"
+            color="error"
+            sx={{ fontWeight: 800, fontSize: '15px' }}
+          >
+            Yes, Delete Case
+          </Button>
+        </DialogActions>
+      </Dialog>
 
+      {/* Fullscreen Image Preview Dialog */}
+      <Dialog open={!!fullImageModal} onClose={() => setFullImageModal(null)} maxWidth="md" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Attachment Full Preview</span>
+          <Button onClick={() => setFullImageModal(null)} sx={{ fontWeight: 700 }}>
+            ✕ Close
+          </Button>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', padding: '20px' }}>
+          {fullImageModal && (
+            <img
+              src={fullImageModal}
+              alt="Full Preview"
+              style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: '8px' }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* User Feedback Toast */}
       <Snackbar
         open={snackbar.open}
         autoHideDuration={4000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity={snackbar.severity as 'success' | 'error'}
-          sx={{ width: '100%' }}
-        >
+        <Alert severity={snackbar.severity} sx={{ fontSize: '15px', fontWeight: 700 }}>
           {snackbar.message}
         </Alert>
       </Snackbar>
