@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Box, Tooltip, Snackbar, Alert } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { Typography } from '@mui/material'
 import { clientService } from '../services'
 import { Client } from '../types/api'
 
@@ -219,94 +221,14 @@ const DashboardIn: React.FC = () => {
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
-      {/* Welcome Card */}
-      <Box
-        sx={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '16px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '24px',
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
-          <Box>
-            <p style={{ margin: '0 0 8px 0', fontSize: '15px', fontWeight: 500 }}>
-              Good day Estrella Dela Cruz!
-            </p>
-            <Box sx={{ display: 'flex', gap: '24px', marginTop: '6px' }}>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>In-Cases</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  {filteredOrders.length}
-                </b>
-              </Box>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>Out Cases</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  5
-                </b>
-              </Box>
-            </Box>
-          </Box>
-          <img
-            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='20' fill='%23e7ecf3'/%3E%3C/svg%3E"
-            alt="User"
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '50%',
-              background: panelColor,
-              objectFit: 'cover',
-            }}
-          />
-        </Box>
-        <Box
-          sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: '22px',
-            fontWeight: 700,
-            color: textColor,
-            minWidth: '160px',
-            justifyContent: 'center',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span id="clock">--:--:--</span>
-        </Box>
-      </Box>
+      <DashboardHeader
+        title="In-Cases Job Orders"
+        subtitle="Intake and manage dental laboratory case orders"
+        stats={[
+          { label: 'In-Cases Count', value: filteredOrders.length },
+          { label: 'Dentists / Clients', value: clients.length },
+        ]}
+      />
 
       {/* Dentist Filter Bar */}
       <Box
@@ -353,7 +275,7 @@ const DashboardIn: React.FC = () => {
             minWidth: '160px',
           }}
         >
-          <option value="">-- Select a Dentist --</option>
+          <option value="">-- All Dentists (View All Cases) --</option>
           {clients.map((client) => (
             <option key={client.clientID} value={client.clientID}>
               {client.clientName}
