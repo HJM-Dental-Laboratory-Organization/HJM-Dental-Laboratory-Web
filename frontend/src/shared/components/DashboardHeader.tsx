@@ -19,13 +19,13 @@ export interface DashboardHeaderProps {
   action?: React.ReactNode
 }
 
-const statToneConfig: Record<Tone, { icon: React.ElementType; colorKey: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
-  primary: { icon: Layers, colorKey: 'primary' },
-  success: { icon: CheckCircle2, colorKey: 'success' },
-  warning: { icon: Clock, colorKey: 'warning' },
-  danger: { icon: XCircle, colorKey: 'danger' },
-  info: { icon: Layers, colorKey: 'info' },
-  neutral: { icon: Layers, colorKey: 'neutral' },
+const statToneConfig: Record<Tone, { icon: React.ElementType }> = {
+  primary: { icon: Layers },
+  success: { icon: CheckCircle2 },
+  warning: { icon: Clock },
+  danger: { icon: XCircle },
+  info: { icon: Layers },
+  neutral: { icon: Layers },
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
@@ -62,7 +62,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '24px' }}>
-      {/* Page Title & Status Strip */}
+      {/* Title & Action Strip */}
       <Box
         component="header"
         sx={{
@@ -79,7 +79,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             sx={{
               margin: 0,
               fontFamily: fonts.display,
-              fontSize: { xs: '1.6rem', md: '1.9rem' },
+              fontSize: { xs: '1.5rem', md: '1.75rem' },
               fontWeight: 700,
               letterSpacing: '-0.02em',
               color: c.text,
@@ -92,9 +92,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               display: 'flex',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '12px',
-              marginTop: '6px',
-              fontSize: '0.9rem',
+              gap: '10px',
+              marginTop: '4px',
+              fontSize: '0.88rem',
               color: c.textMute,
             }}
           >
@@ -104,11 +104,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '3px 10px',
+                padding: '2px 8px',
                 borderRadius: '6px',
                 bgcolor: c.surfaceAlt,
                 border: `1px solid ${c.border}`,
-                fontSize: '0.82rem',
+                fontSize: '0.78rem',
                 fontWeight: 600,
                 color: c.textSoft,
               }}
@@ -122,7 +122,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           </Box>
         </Box>
 
-        {/* Action Button */}
+        {/* Primary CTA */}
         {action !== undefined ? (
           action
         ) : (
@@ -131,13 +131,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             className="hjm-btn hjm-btn--primary"
             style={{ textDecoration: 'none' }}
           >
-            <PlusCircle size={17} />
+            <PlusCircle size={16} />
             <span>+ New Job Order</span>
           </Link>
         )}
       </Box>
 
-      {/* KPI Cards Strip */}
+      {/* KPI Metrics Strip */}
       {stats.length > 0 && (
         <Box
           sx={{
@@ -146,7 +146,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               xs: 'repeat(2, 1fr)',
               md: `repeat(${stats.length}, 1fr)`,
             },
-            gap: '14px',
+            gap: '16px',
           }}
         >
           {stats.map((s, idx) => {
@@ -172,10 +172,10 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 <Box>
                   <Box
                     sx={{
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
+                      letterSpacing: '0.06em',
                       color: c.textMute,
                       marginBottom: '4px',
                     }}
@@ -184,7 +184,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   </Box>
                   <Box
                     sx={{
-                      fontSize: { xs: '1.6rem', md: '1.85rem' },
+                      fontSize: { xs: '1.5rem', md: '1.75rem' },
                       fontWeight: 700,
                       lineHeight: 1.1,
                       color: c.text,
@@ -198,8 +198,8 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 <Box
                   aria-hidden
                   sx={{
-                    width: 40,
-                    height: 40,
+                    width: 38,
+                    height: 38,
                     borderRadius: '8px',
                     bgcolor: t.bg,
                     color: t.fg,
@@ -209,7 +209,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                     flexShrink: 0,
                   }}
                 >
-                  <Icon size={20} />
+                  <Icon size={19} />
                 </Box>
               </Box>
             )

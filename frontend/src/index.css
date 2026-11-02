@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Clean Clinical Workspace Typography & Reset
+   Enterprise Medical SaaS Core Typography & Reset
    ========================================================================== */
 
 :root {
@@ -15,7 +15,7 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: 15px;
   background-color: var(--c-bg, #F8FAFC);
   color: var(--c-text, #0F172A);
   scroll-behavior: smooth;
@@ -24,13 +24,13 @@ html {
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   background-color: var(--c-bg, #F8FAFC);
   color: var(--c-text, #0F172A);
 }
 
-/* Accessible outline on keyboard focus */
+/* Accessible focus outlines */
 :focus-visible {
   outline: 2px solid var(--c-primary, #0D9488) !important;
   outline-offset: 2px !important;
@@ -43,9 +43,9 @@ body {
   left: 16px;
   background: var(--c-primary, #0D9488);
   color: #FFFFFF;
-  padding: 10px 18px;
-  border-radius: 8px;
-  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
   z-index: 9999;
   text-decoration: none;
   transition: top 0.15s ease;
@@ -55,7 +55,57 @@ body {
 }
 
 /* ==========================================================================
-   Buttons & Inputs
+   Sidebar Navigation Styles (Jakob's Law / Familiarity)
+   ========================================================================== */
+
+.hjm-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--c-sidebar-mute, #64748B);
+  text-decoration: none;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.hjm-sidebar-link:hover {
+  background-color: var(--c-sidebar-hover, #F8FAFC);
+  color: var(--c-text, #0F172A);
+}
+
+.hjm-sidebar-link.active,
+.hjm-sidebar-link[aria-current="page"] {
+  background-color: var(--c-sidebar-active-bg, #F0FDFA);
+  color: var(--c-sidebar-active-text, #0D9488);
+  font-weight: 600;
+}
+
+.hjm-sidebar-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--c-primary, #0D9488);
+}
+
+.hjm-sidebar-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-mute, #94A3B8);
+  padding: 16px 14px 6px;
+}
+
+/* ==========================================================================
+   Buttons (Fitts's Law & Visual Hierarchy)
    ========================================================================== */
 
 .hjm-btn {
@@ -63,25 +113,26 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 18px;
-  font-size: 0.95rem;
+  padding: 8px 16px;
+  font-size: 0.9rem;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid transparent;
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   text-decoration: none;
   white-space: nowrap;
+  line-height: 1.25;
 }
 
 .hjm-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .hjm-btn--md {
-  padding: 7px 14px;
-  font-size: 0.88rem;
+  padding: 6px 12px;
+  font-size: 0.84rem;
 }
 
 .hjm-btn--full {
@@ -94,7 +145,7 @@ body {
 }
 .hjm-btn--primary:hover:not(:disabled) {
   background-color: var(--c-primary-hover, #0F766E);
-  box-shadow: 0 2px 4px rgba(13, 148, 136, 0.25);
+  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.3);
 }
 
 .hjm-btn--secondary {
@@ -124,55 +175,36 @@ body {
   color: var(--c-text, #0F172A);
 }
 
-/* Chrome/topbar buttons */
+/* Top bar buttons */
 .hjm-chrome-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--c-nav-text, #F8FAFC);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 0.84rem;
+  background-color: var(--c-surface, #FFFFFF);
+  color: var(--c-text-soft, #475569);
+  border: 1px solid var(--c-border, #E2E8F0);
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.12s ease;
 }
 .hjm-chrome-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background-color: var(--c-surface-alt, #F1F5F9);
+  color: var(--c-text, #0F172A);
 }
 
-/* Nav tabs */
-.hjm-nav-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--c-nav-mute, #94A3B8);
-  text-decoration: none;
-  transition: all 0.12s ease;
-}
-.hjm-nav-tab:hover {
-  color: #FFFFFF;
-  background-color: rgba(255, 255, 255, 0.06);
-}
-.hjm-nav-tab.active,
-.hjm-nav-tab[aria-current="page"] {
-  color: #FFFFFF;
-  background-color: rgba(255, 255, 255, 0.12);
-  font-weight: 600;
-}
+/* ==========================================================================
+   Form Controls
+   ========================================================================== */
 
-/* Form Controls */
 .hjm-input {
   width: 100%;
-  padding: 9px 13px;
-  font-size: 0.95rem;
-  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  border-radius: 6px;
   border: 1px solid var(--c-border, #E2E8F0);
   background-color: var(--c-surface, #FFFFFF);
   color: var(--c-text, #0F172A);
@@ -187,7 +219,7 @@ body {
 
 .hjm-label {
   display: block;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--c-text, #0F172A);
   margin-bottom: 5px;
@@ -197,44 +229,50 @@ body {
 }
 
 .hjm-hint {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--c-text-mute, #64748B);
   margin-top: 4px;
 }
 
 .hjm-error {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--c-danger, #DC2626);
   margin-top: 4px;
 }
 
-/* Modern Data Table */
+/* ==========================================================================
+   Clean Enterprise Tables
+   ========================================================================== */
+
 .hjm-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 .hjm-table th {
   background-color: var(--c-surface-alt, #F1F5F9);
-  color: var(--c-text-soft, #475569);
+  color: var(--c-text-mute, #64748B);
   font-weight: 600;
   text-align: left;
   padding: 10px 14px;
   border-bottom: 1px solid var(--c-border, #E2E8F0);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 .hjm-table td {
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--c-border, #E2E8F0);
   color: var(--c-text, #0F172A);
   vertical-align: middle;
 }
 .hjm-table tbody tr:hover td {
   background-color: var(--c-primary-soft, #F0FDFA);
+}
+.hjm-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .spin-icon {

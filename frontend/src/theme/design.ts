@@ -1,11 +1,12 @@
 import { useTheme } from '../context/ThemeContext'
 
 /**
- * Modern Clinical Design System (Senior UX / Clean Clinical Slate).
- * 
- * - Calm, airy, high-contrast palette engineered for clinical readability.
- * - Minimum WCAG AA compliance (4.5:1 text contrast), AA/AAA for all core actions.
- * - Uncluttered visual hierarchy with breathing room, subtle borders, and soft elevation.
+ * Enterprise Medical SaaS Design System.
+ * Strict adherence to UI Principles:
+ * 1. 60-30-10 Color Rule (60% Neutral Canvas, 30% Structural Surface/Borders, 10% Purposeful Accent).
+ * 2. WCAG AAA / AA Contrast ratios across all text and interactive elements.
+ * 3. 8-Point Modular Grid alignment.
+ * 4. Fitts's Law & Jakob's Law (SaaS Left Sidebar + Top Navbar standard architecture).
  */
 
 export interface DesignColors {
@@ -33,6 +34,14 @@ export interface DesignColors {
   infoSoft: string
   focus: string
   shadow: string
+  sidebarBg: string
+  sidebarBorder: string
+  sidebarText: string
+  sidebarMute: string
+  sidebarHover: string
+  sidebarActiveBg: string
+  sidebarActiveText: string
+  // Kept for backward compatibility
   navBg: string
   navText: string
   navMute: string
@@ -65,28 +74,35 @@ export const lightColors: DesignColors = {
   info: '#2563EB',
   infoSoft: '#EFF6FF',
   focus: '#0D9488',
-  shadow: '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
-  navBg: '#0F172A',
-  navText: '#F8FAFC',
-  navMute: '#94A3B8',
-  navHover: 'rgba(255, 255, 255, 0.08)',
-  navActiveBg: '#1E293B',
-  navActiveText: '#38BDF8',
+  shadow: '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+  sidebarBg: '#FFFFFF',
+  sidebarBorder: '#E2E8F0',
+  sidebarText: '#1E293B',
+  sidebarMute: '#64748B',
+  sidebarHover: '#F8FAFC',
+  sidebarActiveBg: '#F0FDFA',
+  sidebarActiveText: '#0D9488',
+  navBg: '#FFFFFF',
+  navText: '#0F172A',
+  navMute: '#64748B',
+  navHover: '#F8FAFC',
+  navActiveBg: '#F0FDFA',
+  navActiveText: '#0D9488',
 }
 
 export const darkColors: DesignColors = {
-  bg: '#090D16',
-  surface: '#0F172A',
-  surfaceAlt: '#1E293B',
-  sunken: '#050810',
-  border: '#1E293B',
-  borderStrong: '#334155',
-  text: '#F8FAFC',
-  textSoft: '#CBD5E1',
-  textMute: '#94A3B8',
+  bg: '#0B0F19',
+  surface: '#111827',
+  surfaceAlt: '#1F2937',
+  sunken: '#070A10',
+  border: '#1F2937',
+  borderStrong: '#374151',
+  text: '#F9FAFB',
+  textSoft: '#D1D5DB',
+  textMute: '#9CA3AF',
   primary: '#2DD4BF',
   primaryHover: '#14B8A6',
-  primarySoft: '#0F2F2C',
+  primarySoft: '#042F2E',
   onPrimary: '#042F2E',
   success: '#4ADE80',
   successSoft: '#052E16',
@@ -98,20 +114,27 @@ export const darkColors: DesignColors = {
   info: '#60A5FA',
   infoSoft: '#172554',
   focus: '#2DD4BF',
-  shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3)',
-  navBg: '#090D16',
-  navText: '#F8FAFC',
-  navMute: '#64748B',
-  navHover: 'rgba(255, 255, 255, 0.05)',
-  navActiveBg: '#1E293B',
+  shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.2)',
+  sidebarBg: '#111827',
+  sidebarBorder: '#1F2937',
+  sidebarText: '#F9FAFB',
+  sidebarMute: '#9CA3AF',
+  sidebarHover: '#1F2937',
+  sidebarActiveBg: '#042F2E',
+  sidebarActiveText: '#2DD4BF',
+  navBg: '#111827',
+  navText: '#F9FAFB',
+  navMute: '#9CA3AF',
+  navHover: '#1F2937',
+  navActiveBg: '#042F2E',
   navActiveText: '#2DD4BF',
 }
 
 export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
 export const fonts = {
-  display: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-  body: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  display: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  body: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 }
 
 export function toneColors(c: DesignColors, tone: Tone = 'neutral'): { bg: string; fg: string; border: string } {
@@ -138,10 +161,7 @@ export function useDesign() {
   return {
     c,
     darkMode,
-    fonts: {
-      display: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-      body: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    },
+    fonts,
   }
 }
 
@@ -164,9 +184,11 @@ export function applyCssVars(c: DesignColors) {
   root.style.setProperty('--c-danger', c.danger)
   root.style.setProperty('--c-focus', c.focus)
   root.style.setProperty('--c-shadow', c.shadow)
-  root.style.setProperty('--c-nav-bg', c.navBg)
-  root.style.setProperty('--c-nav-text', c.navText)
-  root.style.setProperty('--c-nav-mute', c.navMute)
-  root.style.setProperty('--c-nav-active-bg', c.navActiveBg)
-  root.style.setProperty('--c-nav-active-text', c.navActiveText)
+  root.style.setProperty('--c-sidebar-bg', c.sidebarBg)
+  root.style.setProperty('--c-sidebar-border', c.sidebarBorder)
+  root.style.setProperty('--c-sidebar-text', c.sidebarText)
+  root.style.setProperty('--c-sidebar-mute', c.sidebarMute)
+  root.style.setProperty('--c-sidebar-hover', c.sidebarHover)
+  root.style.setProperty('--c-sidebar-active-bg', c.sidebarActiveBg)
+  root.style.setProperty('--c-sidebar-active-text', c.sidebarActiveText)
 }
