@@ -1,6 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, CircularProgress, Dialog, DialogContent } from '@mui/material'
-import { Camera, ClipboardList, Image as ImageIcon, Save, Trash2, X, Search, Stethoscope, UserRound } from 'lucide-react'
+import {
+  Camera,
+  ClipboardList,
+  Image as ImageIcon,
+  Save,
+  Trash2,
+  X,
+  Search,
+  User,
+  Stethoscope,
+  Sparkles,
+  Calendar,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  PlusCircle,
+} from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Button, Card, ConfirmDialog, EmptyState, Field, StatusPill, getStatusMeta, useToast } from '../shared/ui'
 import { useDesign } from '../theme/design'
@@ -9,7 +26,7 @@ import { clientService, jobOrderService } from '../services'
 import { Client } from '../types/api'
 
 /* ------------------------------------------------------------------ */
-/* helpers                                                             */
+/* Helpers & Types                                                    */
 /* ------------------------------------------------------------------ */
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -78,13 +95,15 @@ const statusFilters = [
   { value: 'completed', label: 'Completed' },
 ]
 
-const formatDate = (iso?: string) =>
-  iso
-    ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-    : '—'
+const formTabs = [
+  { id: 1, label: 'Dentist / Client', title: 'Who is this case from?', subtitle: 'Choose the dentist or clinic', icon: Stethoscope },
+  { id: 2, label: 'Patient Info', title: 'Who is the patient?', subtitle: 'Tell us who the work is for', icon: User },
+  { id: 3, label: 'Work Specifications', title: 'What should the lab make?', subtitle: 'Describe the prosthesis and materials', icon: Sparkles },
+  { id: 4, label: 'Schedule & Photo', title: 'When is it needed?', subtitle: 'Set target dates and attach reference photos', icon: Calendar },
+]
 
 /* ------------------------------------------------------------------ */
-/* component                                                           */
+/* Component                                                           */
 /* ------------------------------------------------------------------ */
 
 const DashboardIn: React.FC = () => {
@@ -92,14 +111,16 @@ const DashboardIn: React.FC = () => {
   const { user } = useAuth()
   const { show, toast } = useToast()
 
+  const [activeTab, setActiveTab] = useState(1)
+
   const staffName = useMemo(() => {
     const u = user as any
     return u?.name || u?.fullName || (u?.email ? String(u.email).split('@')[0] : '')
   }, [user])
 
   const blankForm = useCallback(
-    (keepDentist: number | '' = ''): FormState => ({
-      clientID: keepDentist,
+    (): FormState => ({
+      clientID: '',
       patientName: '',
       contactNumber: '',
       caseType: '',
@@ -116,21 +137,26 @@ const DashboardIn: React.FC = () => {
       remarks: '',
       encodedBy: staffName,
     }),
-    [staffName],
+    [staffName]
   )
 
-  const [form, setForm] = useState<FormState>(() => blankForm())
+  const [form, setForm] = useState<FormState>(blankForm)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
-  const [clients, setClients] = useState<Client[]>([])
-  const [clientsFailed, setClientsFailed] = useState(false)
-  const [dentistFilter, setDentistFilter] = useState('')
 
-  const [attachment, setAttachment] = useState<{ name: string; url?: string } | null>(null)
+  // Attachment
+  const [attachment, setAttachment] = useState<{ file: File; name: string; url?: string } | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [enlarged, setEnlarged] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // Clients
+  const [clients, setClients] = useState<Client[]>([])
+  const [clientsLoading, setClientsLoading] = useState(true)
+  const [clientsFailed, setClientsFailed] = useState(false)
+  const [dentistFilter, setDentistFilter] = useState('')
+
+  // Orders table
   const [orders, setOrders] = useState<OrderRow[]>([])
   const [ordersLoading, setOrdersLoading] = useState(true)
   const [ordersFailed, setOrdersFailed] = useState(false)
@@ -140,23 +166,27 @@ const DashboardIn: React.FC = () => {
   const [toDelete, setToDelete] = useState<OrderRow | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  /* ---------- data loading ---------- */
+  // Load clients
   const loadClients = useCallback(async () => {
+    setClientsLoading(true)
+    setClientsFailed(false)
     try {
       const res = await clientService.getAll()
       setClients(toList(res))
-      setClientsFailed(false)
     } catch {
       setClientsFailed(true)
+    } finally {
+      setClientsLoading(false)
     }
   }, [])
 
+  // Load orders
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true)
+    setOrdersFailed(false)
     try {
       const res = await jobOrderService.getAll()
       setOrders(toList(res))
-      setOrdersFailed(false)
     } catch {
       setOrdersFailed(true)
     } finally {
@@ -169,133 +199,119 @@ const DashboardIn: React.FC = () => {
     loadOrders()
   }, [loadClients, loadOrders])
 
-  // Fill in the staff name once the signed-in user is known
   useEffect(() => {
     setForm((f) => (f.encodedBy ? f : { ...f, encodedBy: staffName }))
   }, [staffName])
 
-  useEffect(
-    () => () => {
-      if (attachment?.url) URL.revokeObjectURL(attachment.url)
-    },
-    [attachment],
-  )
-
-  const clientName = useCallback(
-    (id: number) => clients.find((cl) => cl.clientID === id)?.clientName ?? `Dentist #${id}`,
-    [clients],
-  )
-
+  // Filter clients
   const shownClients = useMemo(() => {
     const q = dentistFilter.trim().toLowerCase()
-    return q ? clients.filter((cl) => cl.clientName.toLowerCase().includes(q)) : clients
+    return q ? clients.filter((cl) => (cl.clientName || '').toLowerCase().includes(q)) : clients
   }, [clients, dentistFilter])
 
-  /* ---------- form handling ---------- */
+  const clientName = useCallback(
+    (id: number) => clients.find((c) => c.clientID === id)?.clientName || `Client #${id}`,
+    [clients]
+  )
+
   const setField =
-    <K extends keyof FormState>(key: K) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-      const raw = e.target.value
-      setForm((f) => ({ ...f, [key]: key === 'quantity' ? Number(raw) : raw }) as FormState)
-      if (key in errors) setErrors((prev) => ({ ...prev, [key]: undefined }))
+    (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      const v = e.target.value
+      setForm((f) => ({ ...f, [k]: k === 'quantity' ? Math.max(1, Number(v) || 1) : v }))
+      if (errors[k as keyof Errors]) {
+        setErrors((prev) => ({ ...prev, [k]: undefined }))
+      }
     }
 
-  const validate = (): Errors => {
-    const next: Errors = {}
-    if (form.clientID === '') next.clientID = 'Please choose which dentist this case is from.'
-    if (!form.patientName.trim()) next.patientName = "Please enter the patient's name."
-    else if (form.patientName.trim().length > 50)
-      next.patientName = 'The name is too long. Please use 50 letters or fewer.'
-    if (!Number.isInteger(form.quantity) || form.quantity < 1)
-      next.quantity = 'Please enter a quantity of 1 or more.'
-    if (form.dueDate) {
-      const received = new Date(`${form.dateIn}T${form.timeIn || '09:00'}`)
-      const due = new Date(`${form.dueDate}T${form.dueTime || '17:00'}`)
-      if (due <= received) next.dueDate = 'The due date must be after the date the case was received.'
+  const addAttachment = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      show('Please upload an image file (e.g. JPG, PNG).', 'error')
+      return
     }
-    return next
+    const url = URL.createObjectURL(file)
+    setAttachment({ file, name: file.name, url })
+    show(`Attached "${file.name}".`, 'success')
+  }
+
+  const removeAttachment = () => {
+    if (attachment?.url) URL.revokeObjectURL(attachment.url)
+    setAttachment(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const validate = (): boolean => {
+    const errs: Errors = {}
+    if (!form.clientID) errs.clientID = 'Please choose a dentist.'
+    if (!form.patientName.trim()) errs.patientName = 'Please enter the patient’s name.'
+    if (!form.quantity || form.quantity < 1) errs.quantity = 'Quantity must be at least 1.'
+
+    setErrors(errs)
+    if (Object.keys(errs).length > 0) {
+      if (errs.clientID) setActiveTab(1)
+      else if (errs.patientName) setActiveTab(2)
+      else if (errs.quantity) setActiveTab(3)
+      show('Please fill in the required fields highlighted in red.', 'error')
+      return false
+    }
+    return true
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    const found = validate()
-    setErrors(found)
-    if (Object.keys(found).length > 0) {
-      show('Please fix the highlighted items, then press Save again.', 'warning')
-      const firstKey = Object.keys(found)[0]
-      const target = document.getElementById(`field-${firstKey}`)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      target?.focus()
-      return
-    }
+    if (!validate()) return
 
+    setSaving(true)
     const items = itemOptions.filter((o) => form[o.field]).map((o) => o.label)
-    const noteParts = [
-      items.length ? `Items received: ${items.join(', ')}` : '',
-      form.contactNumber.trim() ? `Patient contact: ${form.contactNumber.trim()}` : '',
-      form.encodedBy.trim() ? `Encoded by: ${form.encodedBy.trim()}` : '',
+    const parts = [
+      form.caseType ? `Type: ${form.caseType}` : null,
+      form.unitsShade ? `Units/shade: ${form.unitsShade}` : null,
+      items.length ? `Items: ${items.join(', ')}` : null,
+      form.contactNumber ? `Contact: ${form.contactNumber}` : null,
+      form.encodedBy ? `Encoded by: ${form.encodedBy}` : null,
+      form.remarks ? `Remarks: ${form.remarks}` : null,
     ].filter(Boolean)
 
     const payload = {
       clientID: Number(form.clientID),
       patientName: form.patientName.trim(),
-      dateAdded: new Date(`${form.dateIn}T${form.timeIn || '09:00'}`).toISOString(),
-      jobOrderStatus: 'new',
-      jobOrderDescription:
-        [form.caseType.trim(), form.unitsShade.trim()].filter(Boolean).join(' — ') || undefined,
-      jobOrderQuantity: form.quantity,
-      dueDate: form.dueDate
-        ? new Date(`${form.dueDate}T${form.dueTime || '17:00'}`).toISOString()
-        : undefined,
-      note: noteParts.join('\n') || undefined,
-      remarks: form.remarks.trim() || undefined,
+      dateAdded: form.dateIn,
+      timeAdded: form.timeIn ? `${form.timeIn}:00` : undefined,
+      dueDate: form.dueDate || undefined,
+      jobOrderDescription: parts.join(' | ') || 'Dental case',
+      jobOrderQuantity: form.quantity || 1,
+      jobOrderStatus: 'new' as const,
     }
 
-    setSaving(true)
     try {
-      const res: any = await jobOrderService.create(payload as any)
-      const saved = res?.data ?? res
-      const id = saved?.jobOrderID
-      show(
-        id
-          ? `Saved. Case #${id} for ${payload.patientName} is now on file.`
-          : `Saved. The case for ${payload.patientName} is now on file.`,
-        'success',
-      )
-      setForm(blankForm(form.clientID))
-      setErrors({})
-      removeAttachment(true)
-      loadOrders()
+      const created = await jobOrderService.create(payload)
+      const newOrder: OrderRow = {
+        jobOrderID: created?.jobOrderID || created?.id || Date.now(),
+        clientID: Number(form.clientID),
+        patientName: form.patientName.trim(),
+        jobOrderStatus: 'new' as const,
+        jobOrderDescription: payload.jobOrderDescription,
+        dateAdded: form.dateIn,
+        dueDate: form.dueDate,
+      }
+      setOrders((prev) => [newOrder, ...prev])
+      show(`Case #${newOrder.jobOrderID} recorded successfully!`, 'success')
+      handleClear()
+      setActiveTab(1)
     } catch (err: any) {
-      show(errorMessage(err, 'We could not save this case. Nothing was lost - please try again.'), 'error')
+      show(errorMessage(err, 'Could not save the case. Please try again.'), 'error')
     } finally {
       setSaving(false)
     }
   }
 
   const handleClear = () => {
+    removeAttachment()
     setForm(blankForm())
     setErrors({})
-    removeAttachment(true)
-    show('The form has been cleared.', 'info')
+    setDentistFilter('')
   }
 
-  /* ---------- attachment ---------- */
-  const addAttachment = (file: File) => {
-    if (attachment?.url) URL.revokeObjectURL(attachment.url)
-    const isImage = file.type.startsWith('image/')
-    setAttachment({ name: file.name, url: isImage ? URL.createObjectURL(file) : undefined })
-    show(isImage ? 'Photo added for reference.' : 'File added for reference.', 'success')
-  }
-
-  const removeAttachment = (silent = false) => {
-    if (attachment?.url) URL.revokeObjectURL(attachment.url)
-    setAttachment(null)
-    if (fileInputRef.current) fileInputRef.current.value = ''
-    if (!silent) show('Photo removed.', 'info')
-  }
-
-  /* ---------- list ---------- */
+  // Filter existing orders
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase()
     return orders.filter((o) => {
@@ -329,97 +345,190 @@ const DashboardIn: React.FC = () => {
     }
   }
 
-  /* ---------- render ---------- */
   return (
-    <Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <DashboardHeader
         title="In-Cases Job Orders"
-        subtitle="Record each case you receive from a dentist, then find it again below."
+        subtitle="Step-by-step case intake form and active laboratory orders queue"
         stats={[
           { label: 'Cases on file', value: ordersLoading ? '…' : orders.length, tone: 'primary' },
           { label: 'Dentists', value: clients.length, tone: 'info' },
         ]}
       />
 
+      {/* ====================================================================
+          TABBED CASE INTAKE FORM (Separate tabs for each section)
+          ==================================================================== */}
       <form onSubmit={handleSave} noValidate>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: '1.6fr 1fr' },
-            gap: '24px',
-            alignItems: 'start',
-          }}
+        <Card
+          title="New Job Order Intake"
+          subtitle="Complete each tab below to record a new prescription"
+          action={
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button variant="secondary" size="md" onClick={handleClear} disabled={saving}>
+                Clear
+              </Button>
+              <Button type="submit" size="md" loading={saving} icon={<Save size={16} />}>
+                Save Case
+              </Button>
+            </div>
+          }
         >
-          <Box sx={{ display: 'grid', gap: '24px' }}>
-            {/* Step 1 */}
-            <Card step={1} title="Who is this case from?" subtitle="Choose the dentist or client">
+          {/* Tab Navigation Strip */}
+          <Box
+            sx={{
+              display: 'flex',
+              gap: '8px',
+              borderBottom: `1px solid ${c.border}`,
+              paddingBottom: '14px',
+              marginBottom: '20px',
+              overflowX: 'auto',
+            }}
+          >
+            {formTabs.map((tab) => {
+              const active = activeTab === tab.id
+              const Icon = tab.icon
+              const hasError =
+                (tab.id === 1 && errors.clientID) ||
+                (tab.id === 2 && errors.patientName) ||
+                (tab.id === 3 && errors.quantity)
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: `1.5px solid ${hasError ? c.danger : active ? c.primary : c.border}`,
+                    backgroundColor: active ? c.primarySoft : c.surfaceAlt,
+                    color: hasError ? c.danger : active ? c.primary : c.text,
+                    fontWeight: active ? 700 : 600,
+                    fontSize: '0.86rem',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      backgroundColor: hasError ? c.danger : active ? c.primary : c.borderStrong,
+                      color: '#FFFFFF',
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {tab.id}
+                  </span>
+                  <Icon size={16} />
+                  <span>{tab.label}</span>
+                </button>
+              )
+            })}
+          </Box>
+
+          {/* TAB 1: Dentist & Client */}
+          {activeTab === 1 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                <Stethoscope size={20} style={{ color: c.primary }} />
+                <Box>
+                  <Box sx={{ fontWeight: 700, fontSize: '1.05rem', color: c.text }}>1. Who is this case from?</Box>
+                  <Box sx={{ fontSize: '0.82rem', color: c.textMute }}>Choose the dentist or partner clinic</Box>
+                </Box>
+              </Box>
+
               {clientsFailed && (
                 <Box
                   role="alert"
                   sx={{
-                    marginBottom: '16px',
-                    padding: '14px 16px',
-                    borderRadius: '12px',
+                    padding: '12px 16px',
+                    borderRadius: '8px',
                     bgcolor: c.warningSoft,
                     color: c.text,
-                    border: `2px solid ${c.warning}`,
+                    border: `1px solid ${c.warning}`,
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: '12px',
-                    flexWrap: 'wrap',
                   }}
                 >
-                  <span>The dentist list could not be loaded.</span>
+                  <span style={{ fontSize: '0.88rem' }}>The dentist list could not be loaded.</span>
                   <Button variant="secondary" size="md" onClick={loadClients}>
-                    Try again
+                    Retry
                   </Button>
                 </Box>
               )}
-              <Box sx={{ display: 'grid', gap: '18px' }}>
-                <Field
-                  label="Dentist or client"
-                  htmlFor="field-clientID"
-                  required
-                  error={errors.clientID}
-                  hint={clients.length > 12 ? 'Long list? Type a name in the box below to narrow it down.' : undefined}
-                >
-                  <select
-                    id="field-clientID"
-                    className="hjm-input"
-                    value={form.clientID}
-                    onChange={(e) => {
-                      setForm((f) => ({ ...f, clientID: e.target.value === '' ? '' : Number(e.target.value) }))
-                      setErrors((prev) => ({ ...prev, clientID: undefined }))
-                    }}
-                    aria-invalid={errors.clientID ? true : undefined}
-                  >
-                    <option value="">Choose a dentist…</option>
-                    {shownClients.map((cl) => (
-                      <option key={cl.clientID} value={cl.clientID}>
-                        {cl.clientName}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {clients.length > 12 && (
-                  <Field label="Narrow the dentist list" htmlFor="dentist-filter">
-                    <input
-                      id="dentist-filter"
-                      className="hjm-input"
-                      type="search"
-                      value={dentistFilter}
-                      onChange={(e) => setDentistFilter(e.target.value)}
-                      placeholder="Type part of a name"
-                    />
-                  </Field>
-                )}
-              </Box>
-            </Card>
 
-            {/* Step 2 */}
-            <Card step={2} title="Who is the patient?" subtitle="Tell us who the work is for" tone="info">
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '18px' }}>
+              <Field
+                label="Dentist or client"
+                htmlFor="field-clientID"
+                required
+                error={errors.clientID}
+                hint={clients.length > 12 ? 'Type in the filter below to narrow the options.' : undefined}
+              >
+                <select
+                  id="field-clientID"
+                  className="hjm-input"
+                  value={form.clientID}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, clientID: e.target.value === '' ? '' : Number(e.target.value) }))
+                    setErrors((prev) => ({ ...prev, clientID: undefined }))
+                  }}
+                  aria-invalid={errors.clientID ? true : undefined}
+                >
+                  <option value="">Choose a dentist…</option>
+                  {shownClients.map((cl) => (
+                    <option key={cl.clientID} value={cl.clientID}>
+                      {cl.clientName}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              {clients.length > 8 && (
+                <Field label="Narrow the dentist list" htmlFor="dentist-filter">
+                  <input
+                    id="dentist-filter"
+                    className="hjm-input"
+                    type="search"
+                    value={dentistFilter}
+                    onChange={(e) => setDentistFilter(e.target.value)}
+                    placeholder="Type part of a dentist or clinic name"
+                  />
+                </Field>
+              )}
+
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                <Button variant="primary" size="md" onClick={() => setActiveTab(2)}>
+                  <span>Next: Patient Info</span>
+                  <ArrowRight size={16} />
+                </Button>
+              </Box>
+            </Box>
+          )}
+
+          {/* TAB 2: Patient Info */}
+          {activeTab === 2 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                <User size={20} style={{ color: c.info }} />
+                <Box>
+                  <Box sx={{ fontWeight: 700, fontSize: '1.05rem', color: c.text }}>2. Who is the patient?</Box>
+                  <Box sx={{ fontSize: '0.82rem', color: c.textMute }}>Tell us who the restoration is for</Box>
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '16px' }}>
                 <Field label="Patient full name" htmlFor="field-patientName" required error={errors.patientName}>
                   <input
                     id="field-patientName"
@@ -442,80 +551,142 @@ const DashboardIn: React.FC = () => {
                   />
                 </Field>
               </Box>
-            </Card>
 
-            {/* Step 3 */}
-            <Card step={3} title="What should the lab make?" subtitle="Describe the work" tone="success">
-              <Box sx={{ display: 'grid', gap: '18px' }}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: '18px' }}>
-                  <Field label="Type of case" htmlFor="caseType" hint="For example: flexible denture, retainer, crown">
-                    <input id="caseType" className="hjm-input" value={form.caseType} onChange={setField('caseType')} />
-                  </Field>
-                  <Field label="How many?" htmlFor="field-quantity" required error={errors.quantity}>
-                    <input
-                      id="field-quantity"
-                      className="hjm-input"
-                      type="number"
-                      min={1}
-                      value={form.quantity}
-                      onChange={setField('quantity')}
-                      aria-invalid={errors.quantity ? true : undefined}
-                    />
-                  </Field>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>
+                <Button variant="secondary" size="md" onClick={() => setActiveTab(1)}>
+                  <ArrowLeft size={16} />
+                  <span>Back</span>
+                </Button>
+                <Button variant="primary" size="md" onClick={() => setActiveTab(3)}>
+                  <span>Next: Work Specifications</span>
+                  <ArrowRight size={16} />
+                </Button>
+              </Box>
+            </Box>
+          )}
+
+          {/* TAB 3: Work Specifications */}
+          {activeTab === 3 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                <Sparkles size={20} style={{ color: c.success }} />
+                <Box>
+                  <Box sx={{ fontWeight: 700, fontSize: '1.05rem', color: c.text }}>3. What should the lab make?</Box>
+                  <Box sx={{ fontSize: '0.82rem', color: c.textMute }}>Describe the prosthesis, quantity, and shade</Box>
                 </Box>
-                <Field label="Units and shade" htmlFor="unitsShade" hint="For example: A2, 3 units">
-                  <input id="unitsShade" className="hjm-input" value={form.unitsShade} onChange={setField('unitsShade')} />
+              </Box>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: '16px' }}>
+                <Field label="Type of case" htmlFor="caseType" hint="For example: flexible denture, retainer, crown">
+                  <input
+                    id="caseType"
+                    className="hjm-input"
+                    value={form.caseType}
+                    onChange={setField('caseType')}
+                    placeholder="e.g. Flexible Denture"
+                  />
                 </Field>
-
-                <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                  <legend className="hjm-label">Items that came with the case</legend>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: '12px' }}>
-                    {itemOptions.map(({ field, label }) => (
-                      <Box
-                        component="label"
-                        key={field}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          minHeight: 56,
-                          padding: '0 16px',
-                          borderRadius: '12px',
-                          cursor: 'pointer',
-                          fontWeight: 700,
-                          border: `2px solid ${form[field] ? c.primary : c.borderStrong}`,
-                          bgcolor: form[field] ? c.primarySoft : c.surface,
-                          color: c.text,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form[field]}
-                          onChange={(e) => setForm((f) => ({ ...f, [field]: e.target.checked }))}
-                          style={{ width: 24, height: 24, accentColor: c.primary }}
-                        />
-                        {label}
-                      </Box>
-                    ))}
-                  </Box>
-                </fieldset>
-
-                <Field label="Instructions or remarks" htmlFor="remarks" hint="Anything the technician should know">
-                  <textarea id="remarks" className="hjm-input" value={form.remarks} onChange={setField('remarks')} />
+                <Field label="How many units?" htmlFor="field-quantity" required error={errors.quantity}>
+                  <input
+                    id="field-quantity"
+                    className="hjm-input"
+                    type="number"
+                    min={1}
+                    value={form.quantity}
+                    onChange={setField('quantity')}
+                    aria-invalid={errors.quantity ? true : undefined}
+                  />
                 </Field>
               </Box>
-            </Card>
 
-            {/* Step 4 */}
-            <Card step={4} title="When is it needed?" subtitle="Dates and times" tone="warning">
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '18px' }}>
+              <Field label="Units and shade" htmlFor="unitsShade" hint="For example: A2, 3 units">
+                <input
+                  id="unitsShade"
+                  className="hjm-input"
+                  value={form.unitsShade}
+                  onChange={setField('unitsShade')}
+                  placeholder="e.g. Shade A2, Upper 3 units"
+                />
+              </Field>
+
+              {/* Items checklist */}
+              <div>
+                <label className="hjm-label">Items that came with the case</label>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: '10px' }}>
+                  {itemOptions.map(({ field, label }) => (
+                    <Box
+                      component="label"
+                      key={field}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '10px 14px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        fontSize: '0.88rem',
+                        border: `1.5px solid ${form[field] ? c.primary : c.border}`,
+                        bgcolor: form[field] ? c.primarySoft : c.surfaceAlt,
+                        color: c.text,
+                        transition: 'all 0.12s ease',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form[field]}
+                        onChange={(e) => setForm((f) => ({ ...f, [field]: e.target.checked }))}
+                        style={{ width: 18, height: 18, accentColor: c.primary }}
+                      />
+                      <span>{label}</span>
+                    </Box>
+                  ))}
+                </Box>
+              </div>
+
+              <Field label="Instructions or remarks" htmlFor="remarks" hint="Anything the technician should know">
+                <textarea
+                  id="remarks"
+                  className="hjm-input"
+                  rows={3}
+                  value={form.remarks}
+                  onChange={setField('remarks')}
+                  placeholder="Special instructions or lab observations..."
+                />
+              </Field>
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>
+                <Button variant="secondary" size="md" onClick={() => setActiveTab(2)}>
+                  <ArrowLeft size={16} />
+                  <span>Back</span>
+                </Button>
+                <Button variant="primary" size="md" onClick={() => setActiveTab(4)}>
+                  <span>Next: Schedule & Photo</span>
+                  <ArrowRight size={16} />
+                </Button>
+              </Box>
+            </Box>
+          )}
+
+          {/* TAB 4: Schedule & Media */}
+          {activeTab === 4 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                <Calendar size={20} style={{ color: c.warning }} />
+                <Box>
+                  <Box sx={{ fontWeight: 700, fontSize: '1.05rem', color: c.text }}>4. When is it needed?</Box>
+                  <Box sx={{ fontSize: '0.82rem', color: c.textMute }}>Delivery schedule, encoder, and digital attachments</Box>
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: '16px' }}>
                 <Field label="Date received" htmlFor="dateIn">
                   <input id="dateIn" className="hjm-input" type="date" value={form.dateIn} onChange={setField('dateIn')} />
                 </Field>
                 <Field label="Time received" htmlFor="timeIn">
                   <input id="timeIn" className="hjm-input" type="time" value={form.timeIn} onChange={setField('timeIn')} />
                 </Field>
-                <Field label="Due date" htmlFor="field-dueDate" error={errors.dueDate} hint="Optional">
+                <Field label="Target due date" htmlFor="field-dueDate" error={errors.dueDate} hint="Expected completion">
                   <input
                     id="field-dueDate"
                     className="hjm-input"
@@ -529,290 +700,277 @@ const DashboardIn: React.FC = () => {
                   <input id="dueTime" className="hjm-input" type="time" value={form.dueTime} onChange={setField('dueTime')} />
                 </Field>
               </Box>
-            </Card>
-          </Box>
 
-          {/* Right column */}
-          <Box sx={{ display: 'grid', gap: '24px' }}>
-            <Card title="Photo" subtitle="Attach a picture for reference" icon={<Camera size={22} />} tone="info">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) addAttachment(file)
-                }}
-              />
-              <Box
-                component="button"
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e: React.DragEvent) => {
-                  e.preventDefault()
-                  setDragOver(true)
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(e: React.DragEvent) => {
-                  e.preventDefault()
-                  setDragOver(false)
-                  const file = e.dataTransfer.files?.[0]
-                  if (file) addAttachment(file)
-                }}
-                sx={{
-                  width: '100%',
-                  minHeight: 150,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '10px',
-                  padding: '20px',
-                  borderRadius: '16px',
-                  border: `3px dashed ${dragOver ? c.success : c.primary}`,
-                  bgcolor: dragOver ? c.successSoft : c.primarySoft,
-                  color: c.text,
-                  fontFamily: 'inherit',
-                  fontSize: '1.05rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <ImageIcon size={36} color={c.primary} aria-hidden />
-                <span>{attachment ? 'Choose a different photo' : 'Choose a photo, or drag one here'}</span>
-              </Box>
-
-              {attachment && (
-                <Box sx={{ marginTop: '18px', display: 'grid', gap: '12px', justifyItems: 'center' }}>
-                  {attachment.url && (
-                    <img
-                      src={attachment.url}
-                      alt="Attachment Preview"
-                      style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 12, border: `2px solid ${c.border}`, objectFit: 'contain' }}
-                    />
-                  )}
-                  <Box sx={{ fontWeight: 700, color: c.success, wordBreak: 'break-all', textAlign: 'center' }}>
-                    ✓ {attachment.name}
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    {attachment.url && (
-                      <Button variant="secondary" size="md" onClick={() => setEnlarged(true)}>
-                        View larger
-                      </Button>
-                    )}
-                    <Button variant="danger" size="md" onClick={() => removeAttachment()} icon={<X size={18} aria-hidden />}>
-                      Remove Image
-                    </Button>
-                  </Box>
-                </Box>
-              )}
-
-              <Box sx={{ marginTop: '16px', fontSize: '0.9rem', color: c.textSoft }}>
-                Note: photos are shown here for reference only and are not stored with the case yet.
-              </Box>
-            </Card>
-
-            <Card title="Staff" icon={<UserRound size={22} />} tone="neutral">
-              <Field label="Encoded by" htmlFor="encodedBy" hint="Saved in the case notes">
+              <Field label="Encoded by" htmlFor="encodedBy" hint="Staff member logging this entry">
                 <input id="encodedBy" className="hjm-input" value={form.encodedBy} onChange={setField('encodedBy')} />
               </Field>
-            </Card>
 
-            <Card sx={{ position: { lg: 'sticky' }, top: { lg: 96 } }}>
-              <Box sx={{ display: 'grid', gap: '12px' }}>
-                <Button type="submit" loading={saving} icon={<Save size={20} aria-hidden />} fullWidth>
-                  {saving ? 'Saving…' : 'Save case'}
-                </Button>
-                <Button variant="secondary" onClick={handleClear} disabled={saving} fullWidth>
-                  Clear the form
-                </Button>
-              </Box>
-            </Card>
-          </Box>
-        </Box>
-      </form>
-
-      {/* ---------- Existing cases ---------- */}
-      <Box sx={{ marginTop: '40px' }}>
-        <Card
-          title="Cases already received"
-          subtitle="Search and review the job orders on file"
-          icon={<ClipboardList size={22} />}
-          padded={false}
-        >
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '16px',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '20px 24px',
-              borderBottom: `1px solid ${c.border}`,
-            }}
-          >
-            <Box sx={{ position: 'relative', flex: '1 1 280px', maxWidth: 420 }}>
-              <Search
-                size={20}
-                color={c.textMute}
-                aria-hidden
-                style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                className="hjm-input"
-                type="search"
-                aria-label="Search cases"
-                placeholder="Search by patient, dentist or case number"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setVisible(8)
-                }}
-                style={{ paddingLeft: 46 }}
-              />
-            </Box>
-            <Box role="group" aria-label="Filter by status" sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {statusFilters.map((f) => (
-                <Button
-                  key={f.value}
-                  variant="secondary"
-                  size="md"
-                  aria-pressed={statusFilter === f.value}
-                  onClick={() => {
-                    setStatusFilter(f.value)
-                    setVisible(8)
+              {/* Photo Upload Area */}
+              <div>
+                <label className="hjm-label">Prescription / Impression Attachment</label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) addAttachment(file)
+                  }}
+                />
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e: React.DragEvent) => {
+                    e.preventDefault()
+                    setDragOver(true)
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={(e: React.DragEvent) => {
+                    e.preventDefault()
+                    setDragOver(false)
+                    const file = e.dataTransfer.files?.[0]
+                    if (file) addAttachment(file)
+                  }}
+                  sx={{
+                    width: '100%',
+                    minHeight: 120,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '16px',
+                    borderRadius: '8px',
+                    border: `2px dashed ${dragOver ? c.success : c.borderStrong}`,
+                    bgcolor: dragOver ? c.successSoft : c.surfaceAlt,
+                    color: c.text,
+                    fontFamily: 'inherit',
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
                   }}
                 >
-                  {f.label}
-                </Button>
-              ))}
-            </Box>
-          </Box>
+                  <ImageIcon size={28} style={{ color: c.primary }} />
+                  <span>{attachment ? 'Change attached photo' : 'Click to choose image or drag & drop here'}</span>
+                </Box>
 
-          {ordersLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '56px' }}>
-              <CircularProgress aria-label="Loading cases" />
-            </Box>
-          ) : ordersFailed ? (
-            <EmptyState
-              title="We could not load the cases"
-              message="Please check your connection and try again."
-              action={<Button onClick={loadOrders}>Try again</Button>}
-            />
-          ) : filteredOrders.length === 0 ? (
-            <EmptyState
-              icon={<Stethoscope size={32} />}
-              title={orders.length === 0 ? 'No cases on file yet' : 'No cases match your search'}
-              message={
-                orders.length === 0
-                  ? 'Use the form above to record the first case.'
-                  : 'Try a different name or number, or choose "All".'
-              }
-            />
-          ) : (
-            <>
-              <Box sx={{ overflowX: 'auto' }}>
-                <table className="hjm-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Case no.</th>
-                      <th scope="col">Patient</th>
-                      <th scope="col">Dentist</th>
-                      <th scope="col">Received</th>
-                      <th scope="col">Due</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">
-                        <span style={{ position: 'absolute', left: -9999 }}>Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOrders.slice(0, visible).map((o) => {
-                      const meta = getStatusMeta(o.jobOrderStatus)
-                      return (
-                        <tr key={o.jobOrderID}>
-                          <td style={{ fontWeight: 800, color: c.primary }}>#{o.jobOrderID}</td>
-                          <td style={{ fontWeight: 600 }}>
-                            {o.patientName || 'Not recorded'}
-                            {o.jobOrderDescription && (
-                              <Box sx={{ fontWeight: 400, fontSize: '0.88rem', color: c.textSoft }}>{o.jobOrderDescription}</Box>
-                            )}
-                          </td>
-                          <td>{clientName(o.clientID)}</td>
-                          <td style={{ color: c.textSoft }}>{formatDate(o.dateAdded)}</td>
-                          <td style={{ color: c.textSoft }}>{formatDate(o.dueDate)}</td>
-                          <td>
-                            <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <Button
-                              variant="danger"
-                              size="md"
-                              aria-label={`Delete case ${o.jobOrderID}`}
-                              onClick={() => setToDelete(o)}
-                              icon={<Trash2 size={18} aria-hidden />}
-                            >
-                              Delete
-                            </Button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </Box>
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                  padding: '16px 24px',
-                  borderTop: `1px solid ${c.border}`,
-                  color: c.textSoft,
-                }}
-              >
-                <span>
-                  Showing {Math.min(visible, filteredOrders.length)} of {filteredOrders.length} cases
-                </span>
-                {visible < filteredOrders.length && (
-                  <Button variant="secondary" size="md" onClick={() => setVisible((v) => v + 8)}>
-                    Show more cases
-                  </Button>
+                {attachment && (
+                  <Box sx={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '14px', padding: '10px', borderRadius: '8px', border: `1px solid ${c.border}`, bgcolor: c.surfaceAlt }}>
+                    {attachment.url && (
+                      <img
+                        src={attachment.url}
+                        alt="Attachment Preview"
+                        style={{ width: 64, height: 64, borderRadius: 6, objectFit: 'cover' }}
+                      />
+                    )}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ fontWeight: 600, fontSize: '0.88rem', color: c.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {attachment.name}
+                      </Box>
+                      <Box sx={{ fontSize: '0.76rem', color: c.success }}>Image ready for case file</Box>
+                    </Box>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {attachment.url && (
+                        <Button variant="secondary" size="md" onClick={() => setEnlarged(true)}>
+                          Preview
+                        </Button>
+                      )}
+                      <Button variant="danger" size="md" onClick={removeAttachment}>
+                        Remove Image
+                      </Button>
+                    </div>
+                  </Box>
                 )}
+              </div>
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>
+                <Button variant="secondary" size="md" onClick={() => setActiveTab(3)}>
+                  <ArrowLeft size={16} />
+                  <span>Back</span>
+                </Button>
+                <Button type="submit" size="md" loading={saving} icon={<Save size={16} />}>
+                  {saving ? 'Saving Case…' : 'Save & Submit Case'}
+                </Button>
               </Box>
-            </>
+            </Box>
           )}
         </Card>
-      </Box>
+      </form>
 
-      <ConfirmDialog
-        open={!!toDelete}
-        danger
-        title={`Delete case #${toDelete?.jobOrderID ?? ''}?`}
-        message={
-          <>
-            This will permanently remove the case for <b>{toDelete?.patientName || 'this patient'}</b>. It cannot be
-            undone.
-          </>
-        }
-        confirmLabel={deleting ? 'Deleting…' : 'Yes, delete it'}
-        cancelLabel="No, keep it"
-        onConfirm={confirmDelete}
-        onCancel={() => !deleting && setToDelete(null)}
-      />
+      {/* ====================================================================
+          EXISTING CASES REPOSITORY TABLE
+          ==================================================================== */}
+      <Card
+        title="Cases Already Received"
+        subtitle="Search and review the active job orders on file"
+        icon={<ClipboardList size={20} />}
+        padded={false}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '14px',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '16px 20px',
+            borderBottom: `1px solid ${c.border}`,
+          }}
+        >
+          <Box sx={{ position: 'relative', flex: '1 1 260px', maxWidth: 400 }}>
+            <Search
+              size={18}
+              color={c.textMute}
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+            />
+            <input
+              className="hjm-input"
+              type="search"
+              aria-label="Search cases"
+              placeholder="Search by patient, dentist or case ID..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setVisible(8)
+              }}
+              style={{ paddingLeft: 38 }}
+            />
+          </Box>
+          <Box role="group" aria-label="Filter by status" sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {statusFilters.map((f) => (
+              <Button
+                key={f.value}
+                variant={statusFilter === f.value ? 'primary' : 'secondary'}
+                size="md"
+                onClick={() => {
+                  setStatusFilter(f.value)
+                  setVisible(8)
+                }}
+              >
+                {f.label}
+              </Button>
+            ))}
+          </Box>
+        </Box>
 
-      <Dialog open={enlarged} onClose={() => setEnlarged(false)} maxWidth="md" fullWidth>
-        <DialogContent sx={{ textAlign: 'center', position: 'relative' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-            <Button variant="secondary" size="md" onClick={() => setEnlarged(false)} icon={<X size={18} aria-hidden />}>
-              Close
+        {ordersLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', padding: '48px' }}>
+            <CircularProgress size={32} sx={{ color: c.primary }} />
+          </Box>
+        ) : ordersFailed ? (
+          <EmptyState
+            title="We could not load the cases"
+            message="Please check your connection and try again."
+            action={
+              <Button variant="secondary" onClick={loadOrders}>
+                Retry
+              </Button>
+            }
+          />
+        ) : filteredOrders.length === 0 ? (
+          <EmptyState
+            title="No matching cases found"
+            message={search ? 'No job orders matched your search criteria.' : 'No cases recorded yet.'}
+          />
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="hjm-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Dentist / Clinic</th>
+                  <th>Patient Name</th>
+                  <th>Description / Specs</th>
+                  <th>Received</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredOrders.slice(0, visible).map((order) => {
+                  const meta = getStatusMeta(order.jobOrderStatus)
+                  return (
+                    <tr key={order.jobOrderID}>
+                      <td style={{ fontWeight: 700, color: c.text }}>#{order.jobOrderID}</td>
+                      <td style={{ fontWeight: 600 }}>{clientName(order.clientID)}</td>
+                      <td>{order.patientName || 'Anonymous'}</td>
+                      <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: c.textSoft, fontSize: '0.84rem' }}>
+                        {order.jobOrderDescription || '—'}
+                      </td>
+                      <td style={{ color: c.textMute, fontSize: '0.84rem' }}>
+                        {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                      </td>
+                      <td style={{ color: c.textMute, fontSize: '0.84rem' }}>
+                        {order.dueDate ? new Date(order.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                      </td>
+                      <td>
+                        <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <Button
+                          variant="danger"
+                          size="md"
+                          onClick={() => setToDelete(order)}
+                          aria-label={`Delete case ${order.jobOrderID}`}
+                        >
+                          <Trash2 size={14} />
+                          <span>Delete</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {filteredOrders.length > visible && (
+          <Box sx={{ padding: '16px', display: 'flex', justifyContent: 'center', borderTop: `1px solid ${c.border}` }}>
+            <Button variant="secondary" size="md" onClick={() => setVisible((v) => v + 8)}>
+              Load More Cases ({filteredOrders.length - visible} remaining)
             </Button>
           </Box>
+        )}
+      </Card>
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Delete Job Order"
+        message={`Are you sure you want to delete Case #${toDelete?.jobOrderID}? This cannot be undone.`}
+        confirmLabel={deleting ? 'Deleting…' : 'Delete Case'}
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setToDelete(null)}
+      />
+
+      {/* Photo Lightbox */}
+      <Dialog open={enlarged} onClose={() => setEnlarged(false)} maxWidth="md" fullWidth>
+        <DialogContent sx={{ position: 'relative', padding: 0, bgcolor: '#000', display: 'flex', justifyContent: 'center' }}>
+          <button
+            type="button"
+            onClick={() => setEnlarged(false)}
+            style={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              border: 'none',
+              background: 'rgba(0,0,0,0.6)',
+              color: '#fff',
+              borderRadius: '50%',
+              padding: 6,
+              cursor: 'pointer',
+            }}
+          >
+            <X size={20} />
+          </button>
           {attachment?.url && (
-            <img src={attachment.url} alt="Enlarged attachment" style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 12 }} />
+            <img src={attachment.url} alt="Enlarged Attachment" style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }} />
           )}
         </DialogContent>
       </Dialog>
