@@ -12,6 +12,8 @@
  *   node scripts/seed-fakes.js 1000         # 1000 total fakes (50 clinics, 200 clients, 80 users, 500 job orders, 300 payments)
  */
 
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 require('dotenv').config();
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');

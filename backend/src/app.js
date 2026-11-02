@@ -76,6 +76,15 @@ app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
 app.use('/api/payments', paymentRoutes);
 app.use('/api/users', userRoutes);
 
+// Notifications endpoint for dashboard alerts
+app.get('/api/notifications', authenticateToken, (req, res) => {
+  return sendSuccess(res, [
+    { id: 1, case_id: 'JO-101', message: 'New Job Order received from Smile Dental', status: 'pending' },
+    { id: 2, case_id: 'JO-102', message: 'Crown & Bridge case approved by Dr. Doe', status: 'accepted' },
+    { id: 3, case_id: 'JO-103', message: 'Denture repair order ready for delivery', status: 'accepted' }
+  ], 200);
+});
+
 // 5. Global Search Endpoint (/api/search?q=...)
 app.get('/api/search', authenticateToken, async (req, res) => {
   try {

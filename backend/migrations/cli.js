@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Load environment variables
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 require('dotenv').config();
 
 const dbConfig = {

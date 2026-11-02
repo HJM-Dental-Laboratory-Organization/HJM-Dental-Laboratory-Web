@@ -110,6 +110,35 @@ class DashboardController {
       return sendError(res, error, req);
     }
   }
+
+  async getStatusOverview(req, res) {
+    try {
+      const data = await this.dashboardService.getStatusOverview();
+      return sendSuccess(res, data, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  async getCurrentUpdates(req, res) {
+    try {
+      const limit = parseInt(req.query.limit, 10) || 10;
+      const updates = await this.dashboardService.getCurrentUpdates(limit);
+      return sendSuccess(res, updates, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  async getDailyCases(req, res) {
+    try {
+      const days = parseInt(req.query.days, 10) || 10;
+      const daily = await this.dashboardService.getDailyCases(days);
+      return sendSuccess(res, daily, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
 }
 
 module.exports = DashboardController;

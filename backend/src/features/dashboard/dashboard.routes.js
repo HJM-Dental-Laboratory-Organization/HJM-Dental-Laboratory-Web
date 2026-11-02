@@ -70,4 +70,22 @@ router.get(
   (req, res) => dashboardController.getRecentActivities(req, res)
 );
 
+router.get(
+  '/status-overview',
+  authenticateToken,
+  (req, res) => dashboardController.getStatusOverview(req, res)
+);
+
+router.get(
+  '/current-updates',
+  authenticateToken,
+  (req, res) => dashboardController.getCurrentUpdates(req, res)
+);
+
+router.get(
+  '/daily-cases',
+  authenticateToken,
+  (req, res) => dashboardController.getDailyCases(req, res)
+);
+
 module.exports = router;
