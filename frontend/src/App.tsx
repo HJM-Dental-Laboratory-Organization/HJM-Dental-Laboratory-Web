@@ -16,6 +16,7 @@ import AdminRegister from './components/AdminRegister'
 import AcceptInvite from './components/AcceptInvite'
 import DashboardDB from './components/DashboardDB'
 import DashboardIn from './components/DashboardIn'
+import DashboardNewCase from './components/DashboardNewCase'
 import DashboardOut from './components/DashboardOut'
 import DashboardPrices from './components/DashboardPrices'
 import DashboardDue from './components/DashboardDue'
@@ -77,6 +78,7 @@ function ThemedApp() {
         >
           <Route index element={<DashboardDB />} />
           <Route path="in" element={<DashboardIn />} />
+          <Route path="in/new" element={<DashboardNewCase />} />
           <Route path="out" element={<DashboardOut />} />
           <Route path="prices" element={<DashboardPrices />} />
           <Route path="due" element={<DashboardDue />} />
