@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, Typography, Chip } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 
-interface StatItem {
+export interface StatItem {
   label: string
   value: string | number
   color?: string
 }
 
-interface DashboardHeaderProps {
+export interface DashboardHeaderProps {
   title?: string
   subtitle?: string
   stats?: StatItem[]
@@ -23,12 +23,24 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const { user } = useAuth()
   const { darkMode } = useTheme()
   const [currentTime, setCurrentTime] = useState<string>('--:--:--')
+  const [currentDate, setCurrentDate] = useState<string>('')
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date()
       const pad = (n: number) => String(n).padStart(2, '0')
-      setCurrentTime(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`)
+      let hours = now.getHours()
+      const ampm = hours >= 12 ? 'PM' : 'AM'
+      hours = hours % 12 || 12
+      setCurrentTime(`${pad(hours)}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ampm}`)
+
+      const options: Intl.DateTimeFormatOptions = {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }
+      setCurrentDate(now.toLocaleDateString(undefined, options))
     }
     updateTime()
     const timer = setInterval(updateTime, 1000)
@@ -53,144 +65,196 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
   const greetingTitle = title || `Good day, ${displayName}!`
 
+  const panelBg = darkMode ? '#131b2e' : '#ffffff'
+  const borderCol = darkMode ? '#334155' : '#cbd5e1'
+  const textCol = darkMode ? '#ffffff' : '#0f172a'
+  const subTextCol = darkMode ? '#94a3b8' : '#475569'
+
   return (
     <Box
       sx={{
         display: 'flex',
-        flexWrap: 'wrap',
+        flexDirection: 'column',
         gap: '16px',
-        marginBottom: '20px',
-        alignItems: 'stretch',
+        marginBottom: '24px',
       }}
     >
-      {/* Welcome / Stats Card */}
+      {/* Top Banner: Greeting + Live Clock */}
       <Box
         sx={{
-          flex: 1,
-          minWidth: '280px',
-          bgcolor: darkMode ? '#171a21' : '#ffffff',
-          border: `1px solid ${darkMode ? '#2a2f3a' : '#e5e7eb'}`,
-          borderRadius: '14px',
-          padding: '18px 24px',
+          bgcolor: panelBg,
+          border: `2px solid ${borderCol}`,
+          borderRadius: '16px',
+          padding: { xs: '18px 20px', md: '22px 28px' },
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '20px',
           boxShadow: darkMode
-            ? '0 4px 20px rgba(0,0,0,0.25)'
-            : '0 4px 20px rgba(0,0,0,0.04)',
+            ? '0 8px 24px rgba(0,0,0,0.35)'
+            : '0 4px 20px rgba(15,23,42,0.06)',
         }}
       >
-        <Box>
-          <Typography
-            variant="h6"
+        {/* Left: Avatar + Title + Subtitle */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '18px', flex: 1, minWidth: '280px' }}>
+          <Box
             sx={{
-              fontWeight: 700,
-              fontSize: '18px',
-              color: darkMode ? '#f1f5f9' : '#0f172a',
-              marginBottom: '6px',
+              width: 54,
+              height: 54,
+              borderRadius: '50%',
+              bgcolor: '#2563eb',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 800,
+              fontSize: '20px',
+              border: '3px solid #38bdf8',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(37,99,235,0.35)',
             }}
           >
-            {greetingTitle}
-          </Typography>
-          {subtitle && (
+            {initials}
+          </Box>
+          <Box>
             <Typography
-              variant="body2"
-              sx={{ color: darkMode ? '#94a3b8' : '#64748b', marginBottom: '8px' }}
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                fontSize: { xs: '20px', md: '24px' },
+                color: textCol,
+                lineHeight: 1.25,
+                marginBottom: '4px',
+              }}
             >
-              {subtitle}
+              {greetingTitle}
             </Typography>
-          )}
-
-          {stats.length > 0 && (
-            <Box sx={{ display: 'flex', gap: '20px', marginTop: '4px' }}>
-              {stats.map((s, idx) => (
-                <Box key={idx}>
-                  <Typography
-                    variant="caption"
-                    sx={{ color: darkMode ? '#94a3b8' : '#64748b', fontSize: '11px', display: 'block' }}
-                  >
-                    {s.label}
-                  </Typography>
-                  <Typography
-                    variant="subtitle1"
-                    sx={{
-                      fontWeight: 800,
-                      color: s.color || (darkMode ? '#38bdf8' : '#0284c7'),
-                      fontSize: '17px',
-                    }}
-                  >
-                    {s.value}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
+            {subtitle && (
+              <Typography
+                variant="body1"
+                sx={{
+                  color: subTextCol,
+                  fontSize: '15px',
+                  fontWeight: 500,
+                }}
+              >
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
         </Box>
 
-        {/* User Badge / Avatar */}
+        {/* Right: Live Digital Clock & Date Display */}
         <Box
           sx={{
-            width: 48,
-            height: 48,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 800,
-            fontSize: '16px',
-            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.35)',
-            border: '2px solid rgba(255,255,255,0.2)',
+            gap: '12px',
+            bgcolor: darkMode ? '#0b0f19' : '#f8fafc',
+            border: `2px solid ${borderCol}`,
+            borderRadius: '12px',
+            padding: '10px 18px',
           }}
         >
-          {initials}
+          <Box sx={{ fontSize: '24px', lineHeight: 1 }}>🕒</Box>
+          <Box sx={{ textAlign: 'right' }}>
+            <Box
+              sx={{
+                fontFamily: 'monospace, system-ui',
+                fontWeight: 800,
+                fontSize: '20px',
+                color: '#38bdf8',
+                letterSpacing: '1px',
+                lineHeight: 1.2,
+              }}
+            >
+              {currentTime}
+            </Box>
+            <Box sx={{ fontSize: '13px', fontWeight: 600, color: subTextCol }}>
+              {currentDate || 'Live Time'}
+            </Box>
+          </Box>
+          <Chip
+            label="Live Time"
+            size="small"
+            sx={{
+              bgcolor: 'rgba(56, 189, 248, 0.15)',
+              color: '#38bdf8',
+              fontWeight: 700,
+              fontSize: '11px',
+              border: '1px solid rgba(56, 189, 248, 0.4)',
+              display: { xs: 'none', sm: 'inline-flex' },
+            }}
+          />
         </Box>
       </Box>
 
-      {/* Live Digital Clock Card */}
-      <Box
-        sx={{
-          bgcolor: darkMode ? '#171a21' : '#ffffff',
-          border: `1px solid ${darkMode ? '#2a2f3a' : '#e5e7eb'}`,
-          borderRadius: '14px',
-          padding: '18px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minWidth: '160px',
-          boxShadow: darkMode
-            ? '0 4px 20px rgba(0,0,0,0.25)'
-            : '0 4px 20px rgba(0,0,0,0.04)',
-        }}
-      >
-        <Typography
-          variant="caption"
+      {/* KPI Stats Row (if provided) */}
+      {stats.length > 0 && (
+        <Box
           sx={{
-            color: darkMode ? '#94a3b8' : '#64748b',
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-            fontSize: '10px',
-            fontWeight: 600,
-            marginBottom: '4px',
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: 'repeat(1, 1fr)',
+              sm: 'repeat(2, 1fr)',
+              md: `repeat(${Math.min(stats.length, 4)}, 1fr)`,
+            },
+            gap: '14px',
           }}
         >
-          Live Time
-        </Typography>
-        <Typography
-          sx={{
-            fontFamily: 'monospace',
-            fontWeight: 800,
-            fontSize: '22px',
-            letterSpacing: '2px',
-            color: darkMode ? '#38bdf8' : '#0284c7',
-          }}
-        >
-          {currentTime}
-        </Typography>
-      </Box>
+          {stats.map((stat, idx) => {
+            const cardColor = stat.color || '#3b82f6'
+            return (
+              <Box
+                key={idx}
+                sx={{
+                  bgcolor: panelBg,
+                  border: `2px solid ${borderCol}`,
+                  borderLeft: `6px solid ${cardColor}`,
+                  borderRadius: '12px',
+                  padding: '14px 18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  boxShadow: darkMode
+                    ? '0 4px 12px rgba(0,0,0,0.25)'
+                    : '0 2px 8px rgba(0,0,0,0.04)',
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: subTextCol,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px',
+                    }}
+                  >
+                    {stat.label}
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontWeight: 800,
+                      fontSize: '26px',
+                      color: cardColor,
+                      lineHeight: 1.15,
+                      marginTop: '2px',
+                    }}
+                  >
+                    {stat.value}
+                  </Typography>
+                </Box>
+              </Box>
+            )
+          })}
+        </Box>
+      )}
     </Box>
   )
 }
+
 export default DashboardHeader

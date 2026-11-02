@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Box } from '@mui/material'
+import { Box, Tooltip, IconButton } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import GlobalSearch from './GlobalSearch'
@@ -16,30 +16,37 @@ import {
   Settings,
   Info,
   UserPlus,
+  LogOut,
+  Sun,
+  Moon,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 
 const drawerWidth = 280
 
 const navigationItems = [
-  { text: 'Home', path: '/', icon: Home },
-  { text: 'In-Cases', path: '/in', icon: Inbox },
-  { text: 'Out-Cases', path: '/out', icon: Send },
-  { text: 'Price List', path: '/prices', icon: FileText },
-  { text: 'Due Date', path: '/due', icon: Calendar },
-  { text: 'Statement of Account', path: '/statement', icon: BarChart3 },
-  { text: 'Pick-up Monitoring', path: '/pickup', icon: CheckSquare },
-  { text: 'Dentists', path: '/external', icon: Database },
+  { text: 'Home', path: '/', icon: Home, description: 'Lab Overview & Stats' },
+  { text: 'In-Cases', path: '/in', icon: Inbox, description: 'Case Intake & Job Orders' },
+  { text: 'Out-Cases', path: '/out', icon: Send, description: 'Client & Dentist Directory' },
+  { text: 'Price List', path: '/prices', icon: FileText, description: 'Product Catalog & Pricing' },
+  { text: 'Due Date', path: '/due', icon: Calendar, description: 'Case Due Date Tracking' },
+  { text: 'Statement of Account', path: '/statement', icon: BarChart3, description: 'Invoices & Billing' },
+  { text: 'Pick-up Monitoring', path: '/pickup', icon: CheckSquare, description: 'Courier & Pickup Log' },
+  { text: 'Dentists', path: '/external', icon: Database, description: 'External Clinic Database' },
 ]
 
 const systemItems = [
-  { text: 'Settings', path: '/settings', icon: Settings },
-  { text: 'About Us', path: '/about', icon: Info },
+  { text: 'Settings', path: '/settings', icon: Settings, description: 'Preferences & System Config' },
+  { text: 'About Us', path: '/about', icon: Info, description: 'Lab Profile & Information' },
 ]
 
-const adminItems = [{ text: 'Invite Users', path: '/admin/invite', icon: UserPlus }]
+const adminItems = [
+  { text: 'Invite Users', path: '/admin/invite', icon: UserPlus, description: 'User Access Management' },
+]
 
 const pageTitle: Record<string, string> = {
-  '/': 'Home',
+  '/': 'Home Dashboard',
   '/in': 'In-Cases',
   '/out': 'Out-Cases',
   '/prices': 'Price List',
@@ -49,32 +56,20 @@ const pageTitle: Record<string, string> = {
   '/external': 'Dentists',
   '/settings': 'Settings',
   '/about': 'About Us',
+  '/admin/invite': 'Invite Users',
 }
 
 export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { darkMode, setDarkMode } = useTheme()
+  const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme()
   const { user, logout } = useAuth()
-  const [clockTime, setClockTime] = useState<string>('--:--:--')
   const [showNotifications, setShowNotifications] = useState(false)
-  const [showUserMenu, setShowUserMenu] = useState(false)
-  const [notifications, setNotifications] = useState([
-    { id: 1, message: 'New case assigned', time: '2 minutes ago' },
-    { id: 2, message: 'Payment received', time: '1 hour ago' },
-    { id: 3, message: 'Pickup scheduled', time: '3 hours ago' },
+  const [notifications] = useState([
+    { id: 1, message: 'New case order assigned (Dr. John Doe)', time: '5m ago' },
+    { id: 2, message: 'Payment confirmed for Clinic #102', time: '1h ago' },
+    { id: 3, message: 'Courier pickup scheduled for 3:00 PM', time: '2h ago' },
   ])
-
-  useEffect(() => {
-    const updateClock = () => {
-      const now = new Date()
-      const pad = (n: number) => String(n).padStart(2, '0')
-      setClockTime(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`)
-    }
-    updateClock()
-    const interval = setInterval(updateClock, 1000)
-    return () => clearInterval(interval)
-  }, [])
 
   const u = user as any
   const displayName =
@@ -101,24 +96,22 @@ export default function Layout() {
     setDarkMode(!darkMode)
   }
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === '/') {
-      e.preventDefault()
-      const searchInput = document.querySelector('.topbar-search') as HTMLInputElement
-      if (searchInput) searchInput.focus()
+  const handleScaleChange = (newScale: number) => {
+    setUiScale(newScale)
+  }
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out of the system?')) {
+      logout()
+      navigate('/login')
     }
   }
 
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [])
-
-  const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
-  const panelColor = darkMode ? '#171a21' : '#ffffff'
-  const textColor = darkMode ? '#e7ecf3' : '#101319'
-  const borderColor = darkMode ? '#2a2f3a' : '#e5e7eb'
-  const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
+  const bgColor = darkMode ? '#0b0f19' : '#f8fafc'
+  const panelColor = darkMode ? '#131b2e' : '#ffffff'
+  const textColor = darkMode ? '#ffffff' : '#0f172a'
+  const borderColor = darkMode ? '#334155' : '#cbd5e1'
+  const mutedColor = darkMode ? '#94a3b8' : '#475569'
 
   return (
     <Box
@@ -134,11 +127,12 @@ export default function Layout() {
     >
       {/* Sidebar */}
       <Box
+        component="aside"
         sx={{
           gridArea: 'sidebar',
           bgcolor: panelColor,
-          borderRight: `1px solid ${borderColor}`,
-          padding: '16px',
+          borderRight: `2px solid ${borderColor}`,
+          padding: '20px 14px',
           position: 'sticky',
           top: 0,
           height: '100dvh',
@@ -146,57 +140,73 @@ export default function Layout() {
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
+          zIndex: 20,
         }}
       >
-        {/* Brand */}
+        {/* Brand / Logo */}
         <Box
+          onClick={() => navigate('/')}
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: '12px',
-            padding: '12px',
-            marginBottom: '24px',
+            gap: '14px',
+            padding: '12px 14px',
+            marginBottom: '20px',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            bgcolor: darkMode ? '#0b0f19' : '#f1f5f9',
+            border: `2px solid ${borderColor}`,
+            transition: 'all 0.2s',
+            '&:hover': {
+              borderColor: '#3b82f6',
+            },
           }}
         >
           <Box
             sx={{
-              width: 64,
-              height: 64,
+              width: 44,
+              height: 44,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
+              bgcolor: '#2563eb',
+              borderRadius: '10px',
+              color: '#fff',
+              fontWeight: 800,
+              fontSize: '20px',
             }}
           >
-            <img
-              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
-              alt="HJM Logo"
-              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-            />
+            HJM
           </Box>
-          <Box sx={{ fontSize: '15px', fontWeight: 600, color: textColor, letterSpacing: '0.4px' }}>
-            Dental Management System
+          <Box>
+            <Box sx={{ fontSize: '16px', fontWeight: 800, color: textColor, lineHeight: 1.2 }}>
+              HJM Dental Lab
+            </Box>
+            <Box sx={{ fontSize: '12px', color: mutedColor, fontWeight: 600 }}>
+              Management System
+            </Box>
           </Box>
         </Box>
 
         {/* Navigation Groups */}
-        <Box sx={{ flex: 1 }}>
+        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Main Navigation */}
-          <Box sx={{ marginBottom: '32px' }}>
+          <Box>
             <Box
               sx={{
-                padding: '12px 16px',
-                marginBottom: '16px',
+                padding: '6px 14px',
+                marginBottom: '8px',
                 color: mutedColor,
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 800,
                 textTransform: 'uppercase',
-                letterSpacing: '0.5px',
+                letterSpacing: '1px',
               }}
             >
-              MAIN
+              MAIN MENU
             </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0px' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {navigationItems.map((item) => {
                 const isActive = location.pathname === item.path
                 const IconComponent = item.icon
@@ -204,64 +214,61 @@ export default function Layout() {
                   <Box
                     key={item.text}
                     onClick={() => handleNavigation(item.path)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') handleNavigation(item.path)
+                    }}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '16px',
-                      padding: '14px 16px',
+                      gap: '14px',
+                      padding: '12px 16px',
+                      borderRadius: '10px',
                       cursor: 'pointer',
-                      bgcolor: isActive ? '#3b9dff' : 'transparent',
+                      bgcolor: isActive ? '#2563eb' : 'transparent',
                       color: isActive ? '#ffffff' : textColor,
-                      textDecoration: 'none',
                       fontSize: '16px',
-                      fontWeight: isActive ? 600 : 400,
+                      fontWeight: isActive ? 700 : 500,
+                      border: isActive ? '2px solid #38bdf8' : '2px solid transparent',
+                      transition: 'all 0.15s ease',
                       '&:hover': {
-                        bgcolor: isActive ? '#3b9dff' : darkMode ? '#333333' : '#f0f2f7',
+                        bgcolor: isActive ? '#2563eb' : darkMode ? '#1e293b' : '#f1f5f9',
+                        borderColor: isActive ? '#38bdf8' : borderColor,
                       },
-                      userSelect: 'none',
                     }}
                   >
                     <IconComponent
-                      size={24}
-                      strokeWidth={2}
+                      size={22}
+                      strokeWidth={isActive ? 2.5 : 2}
                       style={{
                         flexShrink: 0,
-                        color: isActive ? '#ffffff' : mutedColor,
+                        color: isActive ? '#ffffff' : '#3b82f6',
                       }}
                     />
-                    <span style={{ lineHeight: '1.5' }}>{item.text}</span>
+                    <span style={{ lineHeight: '1.4' }}>{item.text}</span>
                   </Box>
                 )
               })}
             </Box>
           </Box>
 
-          {/* Divider */}
-          <Box
-            sx={{
-              height: '1px',
-              bgcolor: borderColor,
-              margin: '16px 16px',
-              opacity: 0.6,
-            }}
-          />
-
           {/* System Navigation */}
-          <Box sx={{ marginBottom: '32px' }}>
+          <Box>
             <Box
               sx={{
-                padding: '12px 16px',
-                marginBottom: '16px',
+                padding: '6px 14px',
+                marginBottom: '8px',
                 color: mutedColor,
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 800,
                 textTransform: 'uppercase',
-                letterSpacing: '0.5px',
+                letterSpacing: '1px',
               }}
             >
               SYSTEM
             </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0px' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {systemItems.map((item) => {
                 const isActive = location.pathname === item.path
                 const IconComponent = item.icon
@@ -269,63 +276,59 @@ export default function Layout() {
                   <Box
                     key={item.text}
                     onClick={() => handleNavigation(item.path)}
+                    role="button"
+                    tabIndex={0}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '16px',
-                      padding: '14px 16px',
+                      gap: '14px',
+                      padding: '12px 16px',
+                      borderRadius: '10px',
                       cursor: 'pointer',
-                      bgcolor: isActive ? '#3b9dff' : 'transparent',
+                      bgcolor: isActive ? '#2563eb' : 'transparent',
                       color: isActive ? '#ffffff' : textColor,
-                      textDecoration: 'none',
                       fontSize: '16px',
-                      fontWeight: isActive ? 600 : 400,
+                      fontWeight: isActive ? 700 : 500,
+                      border: isActive ? '2px solid #38bdf8' : '2px solid transparent',
+                      transition: 'all 0.15s ease',
                       '&:hover': {
-                        bgcolor: isActive ? '#3b9dff' : darkMode ? '#333333' : '#f0f2f7',
+                        bgcolor: isActive ? '#2563eb' : darkMode ? '#1e293b' : '#f1f5f9',
+                        borderColor: isActive ? '#38bdf8' : borderColor,
                       },
-                      userSelect: 'none',
                     }}
                   >
                     <IconComponent
-                      size={24}
-                      strokeWidth={2}
+                      size={22}
+                      strokeWidth={isActive ? 2.5 : 2}
                       style={{
                         flexShrink: 0,
-                        color: isActive ? '#ffffff' : mutedColor,
+                        color: isActive ? '#ffffff' : '#3b82f6',
                       }}
                     />
-                    <span style={{ lineHeight: '1.5' }}>{item.text}</span>
+                    <span style={{ lineHeight: '1.4' }}>{item.text}</span>
                   </Box>
                 )
               })}
             </Box>
           </Box>
 
-          {/* Admin Navigation - Only show for admins */}
+          {/* Admin Navigation (if role === admin) */}
           {user?.role === 'admin' && (
-            <Box sx={{ marginBottom: '32px' }}>
+            <Box>
               <Box
                 sx={{
-                  height: '1px',
-                  bgcolor: borderColor,
-                  margin: '16px 16px',
-                  opacity: 0.6,
-                }}
-              />
-              <Box
-                sx={{
-                  padding: '12px 16px',
-                  marginBottom: '16px',
+                  padding: '6px 14px',
+                  marginBottom: '8px',
                   color: mutedColor,
                   fontSize: '12px',
-                  fontWeight: 600,
+                  fontWeight: 800,
                   textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
+                  letterSpacing: '1px',
                 }}
               >
-                ADMIN
+                ADMINISTRATOR
               </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0px' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {adminItems.map((item) => {
                   const isActive = location.pathname === item.path
                   const IconComponent = item.icon
@@ -333,32 +336,36 @@ export default function Layout() {
                     <Box
                       key={item.text}
                       onClick={() => handleNavigation(item.path)}
+                      role="button"
+                      tabIndex={0}
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '16px',
-                        padding: '14px 16px',
+                        gap: '14px',
+                        padding: '12px 16px',
+                        borderRadius: '10px',
                         cursor: 'pointer',
-                        bgcolor: isActive ? '#3b9dff' : 'transparent',
+                        bgcolor: isActive ? '#2563eb' : 'transparent',
                         color: isActive ? '#ffffff' : textColor,
-                        textDecoration: 'none',
                         fontSize: '16px',
-                        fontWeight: isActive ? 600 : 400,
+                        fontWeight: isActive ? 700 : 500,
+                        border: isActive ? '2px solid #38bdf8' : '2px solid transparent',
+                        transition: 'all 0.15s ease',
                         '&:hover': {
-                          bgcolor: isActive ? '#3b9dff' : darkMode ? '#333333' : '#f0f2f7',
+                          bgcolor: isActive ? '#2563eb' : darkMode ? '#1e293b' : '#f1f5f9',
+                          borderColor: isActive ? '#38bdf8' : borderColor,
                         },
-                        userSelect: 'none',
                       }}
                     >
                       <IconComponent
-                        size={24}
-                        strokeWidth={2}
+                        size={22}
+                        strokeWidth={isActive ? 2.5 : 2}
                         style={{
                           flexShrink: 0,
-                          color: isActive ? '#ffffff' : mutedColor,
+                          color: isActive ? '#ffffff' : '#3b82f6',
                         }}
                       />
-                      <span style={{ lineHeight: '1.5' }}>{item.text}</span>
+                      <span style={{ lineHeight: '1.4' }}>{item.text}</span>
                     </Box>
                   )
                 })}
@@ -367,70 +374,46 @@ export default function Layout() {
           )}
         </Box>
 
-        {/* Theme Toggle Section - Pinned to bottom */}
+        {/* Accessibility & Theme Controls at Sidebar Bottom */}
         <Box
           sx={{
-            borderTop: `1px solid ${borderColor}`,
+            borderTop: `2px solid ${borderColor}`,
             paddingTop: '16px',
-            paddingBottom: '0px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
           }}
         >
-          <Box
-            sx={{
+          {/* Quick Theme Switcher Button */}
+          <button
+            onClick={handleThemeToggle}
+            className="btn-large"
+            style={{
+              width: '100%',
+              minHeight: '44px',
+              padding: '10px 14px',
+              borderRadius: '10px',
+              border: `2px solid ${borderColor}`,
+              background: darkMode ? '#1e293b' : '#f1f5f9',
+              color: textColor,
+              cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '12px',
-              padding: '16px',
+              gap: '10px',
+              fontSize: '14px',
+              fontWeight: 700,
             }}
           >
-            <Box
-              sx={{
-                fontSize: '16px',
-              }}
-            >
-              {darkMode ? '🌙' : '☀️'}
-            </Box>
-            <Box
-              onClick={handleThemeToggle}
-              sx={{
-                width: '48px',
-                height: '28px',
-                borderRadius: '14px',
-                background: darkMode ? '#3b9dff' : '#ccc',
-                cursor: 'pointer',
-                position: 'relative',
-                transition: 'none',
-                '&::after': {
-                  content: '""',
-                  position: 'absolute',
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '12px',
-                  background: '#ffffff',
-                  top: '2px',
-                  left: darkMode ? '22px' : '2px',
-                  transition: 'none',
-                },
-              }}
-            />
-          </Box>
-          <Box
-            sx={{
-              textAlign: 'center',
-              fontSize: '13px',
-              fontWeight: 600,
-              color: mutedColor,
-              padding: '0px 16px 16px 16px',
-            }}
-          >
-            {darkMode ? 'Dark Mode' : 'Light Mode'}
-          </Box>
+            {darkMode ? <Sun size={18} color="#fbbf24" /> : <Moon size={18} color="#2563eb" />}
+            <span>{darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+          </button>
         </Box>
       </Box>
 
       {/* Topbar */}
       <Box
+        component="header"
         sx={{
           gridArea: 'topbar',
           bgcolor: panelColor,
@@ -438,19 +421,26 @@ export default function Layout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '14px 20px',
+          padding: '12px 24px',
           position: 'sticky',
           top: 0,
-          zIndex: 10,
+          zIndex: 15,
           boxSizing: 'border-box',
+          gap: '16px',
+          flexWrap: 'wrap',
         }}
       >
+        {/* Left: Breadcrumb / Page Title */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Box
-            sx={{ fontWeight: 700, letterSpacing: '0.3px', fontSize: '18px', minWidth: '150px' }}
-          >
-            {pageTitle[location.pathname] || 'Dashboard'}
+          <Box>
+            <Box sx={{ fontSize: '12px', fontWeight: 700, color: mutedColor, textTransform: 'uppercase' }}>
+              HJM Laboratory
+            </Box>
+            <Box sx={{ fontWeight: 800, fontSize: '20px', color: textColor, lineHeight: 1.2 }}>
+              {pageTitle[location.pathname] || 'Dashboard'}
+            </Box>
           </Box>
+
           <GlobalSearch
             darkMode={darkMode}
             borderColor={borderColor}
@@ -459,255 +449,244 @@ export default function Layout() {
             panelColor={panelColor}
           />
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
-          {/* Notifications Button */}
+
+        {/* Right: Elderly Zoom Tool + Notifications + User & Logout */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* Text Size Magnification Controls for Elderly Users */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              bgcolor: darkMode ? '#0b0f19' : '#f1f5f9',
+              border: `2px solid ${borderColor}`,
+              borderRadius: '10px',
+              padding: '4px 8px',
+            }}
+          >
+            <span style={{ fontSize: '13px', fontWeight: 800, color: mutedColor, marginRight: '4px' }}>
+              Text:
+            </span>
+            <Tooltip title="Normal Text Size (100%)">
+              <button
+                onClick={() => handleScaleChange(100)}
+                style={{
+                  border: 'none',
+                  background: uiScale === 100 ? '#2563eb' : 'transparent',
+                  color: uiScale === 100 ? '#fff' : textColor,
+                  fontWeight: 700,
+                  fontSize: '13px',
+                  borderRadius: '6px',
+                  padding: '4px 8px',
+                  cursor: 'pointer',
+                }}
+              >
+                A
+              </button>
+            </Tooltip>
+            <Tooltip title="Large Text Size (115%)">
+              <button
+                onClick={() => handleScaleChange(115)}
+                style={{
+                  border: 'none',
+                  background: uiScale === 115 ? '#2563eb' : 'transparent',
+                  color: uiScale === 115 ? '#fff' : textColor,
+                  fontWeight: 800,
+                  fontSize: '15px',
+                  borderRadius: '6px',
+                  padding: '4px 8px',
+                  cursor: 'pointer',
+                }}
+              >
+                A+
+              </button>
+            </Tooltip>
+            <Tooltip title="Extra Large Text Size (130%)">
+              <button
+                onClick={() => handleScaleChange(130)}
+                style={{
+                  border: 'none',
+                  background: uiScale === 130 ? '#2563eb' : 'transparent',
+                  color: uiScale === 130 ? '#fff' : textColor,
+                  fontWeight: 900,
+                  fontSize: '17px',
+                  borderRadius: '6px',
+                  padding: '4px 8px',
+                  cursor: 'pointer',
+                }}
+              >
+                A++
+              </button>
+            </Tooltip>
+          </Box>
+
+          {/* Notifications Bell */}
           <Box sx={{ position: 'relative' }}>
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              style={{
-                border: `2px solid ${borderColor}`,
-                background: darkMode ? '#1d222b' : '#f5f6f8',
-                padding: '10px 13px',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                color: textColor,
-                fontSize: '18px',
-                position: 'relative',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#2f7dff'
-                ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode
-                  ? '#252b37'
-                  : '#f0f2f7'
-              }}
-              onMouseLeave={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.borderColor = borderColor
-                ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode
-                  ? '#1d222b'
-                  : '#f5f6f8'
-              }}
-            >
-              🔔
-              {notifications.length > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '0px',
-                    right: '0px',
-                    background: '#ff4d4f',
-                    color: 'white',
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '10px',
-                    fontWeight: 'bold',
-                  }}
-                >
-                  {notifications.length}
-                </span>
-              )}
-            </button>
+            <Tooltip title="Notifications">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                style={{
+                  border: `2px solid ${borderColor}`,
+                  background: darkMode ? '#1e293b' : '#f8fafc',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  cursor: 'pointer',
+                  color: textColor,
+                  fontSize: '16px',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                🔔
+                {notifications.length > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      background: '#ef4444',
+                      color: 'white',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '11px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
+
             {showNotifications && (
               <Box
                 sx={{
                   position: 'absolute',
                   top: '100%',
                   right: 0,
-                  backgroundColor: panelColor,
-                  border: `1px solid ${borderColor}`,
+                  bgcolor: panelColor,
+                  border: `2px solid ${borderColor}`,
                   borderRadius: '12px',
-                  minWidth: '300px',
-                  maxWidth: '400px',
-                  maxHeight: '400px',
+                  minWidth: '320px',
+                  maxWidth: '380px',
+                  maxHeight: '360px',
                   overflowY: 'auto',
-                  zIndex: 1000,
-                  marginTop: '8px',
-                  boxShadow: darkMode
-                    ? '0 10px 40px rgba(0,0,0,0.3)'
-                    : '0 10px 40px rgba(0,0,0,0.1)',
+                  zIndex: 100,
+                  marginTop: '10px',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
                 }}
               >
                 <Box
                   sx={{
-                    padding: '12px 16px',
-                    borderBottom: `1px solid ${borderColor}`,
-                    fontWeight: 600,
+                    padding: '14px 18px',
+                    borderBottom: `2px solid ${borderColor}`,
+                    fontWeight: 800,
+                    fontSize: '15px',
                   }}
                 >
-                  Notifications
+                  Lab Alerts & Notifications
                 </Box>
-                {notifications.length === 0 ? (
+                {notifications.map((notif) => (
                   <Box
+                    key={notif.id}
                     sx={{
-                      padding: '16px',
-                      textAlign: 'center',
-                      color: mutedColor,
-                      fontSize: '14px',
+                      padding: '12px 18px',
+                      borderBottom: `1px solid ${borderColor}`,
+                      '&:hover': {
+                        bgcolor: darkMode ? '#1e293b' : '#f1f5f9',
+                      },
                     }}
                   >
-                    No notifications
-                  </Box>
-                ) : (
-                  notifications.map((notif) => (
-                    <Box
-                      key={notif.id}
-                      sx={{
-                        padding: '12px 16px',
-                        borderBottom: `1px solid ${borderColor}`,
-                        cursor: 'pointer',
-                        transition: 'background-color 0.2s',
-                        '&:hover': {
-                          backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                        },
-                      }}
-                    >
-                      <div style={{ fontSize: '14px', fontWeight: 500 }}>{notif.message}</div>
-                      <div style={{ fontSize: '12px', color: mutedColor, marginTop: '4px' }}>
-                        {notif.time}
-                      </div>
+                    <Box sx={{ fontSize: '14px', fontWeight: 600 }}>{notif.message}</Box>
+                    <Box sx={{ fontSize: '12px', color: mutedColor, marginTop: '2px' }}>
+                      {notif.time}
                     </Box>
-                  ))
-                )}
+                  </Box>
+                ))}
               </Box>
             )}
           </Box>
 
-          {/* User Menu */}
-          <Box sx={{ position: 'relative' }}>
+          {/* User Badge */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              bgcolor: darkMode ? '#1e293b' : '#f1f5f9',
+              border: `2px solid ${borderColor}`,
+              borderRadius: '10px',
+              padding: '6px 12px',
+            }}
+          >
             <Box
-              onClick={() => setShowUserMenu(!showUserMenu)}
               sx={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                bgcolor: '#2563eb',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: '13px',
+              }}
+            >
+              {initials}
+            </Box>
+            <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+              <Box sx={{ fontSize: '14px', fontWeight: 700, color: textColor }}>
+                {displayName}
+              </Box>
+            </Box>
+          </Box>
+
+          {/* Prominent, Elderly-friendly Direct Logout Button */}
+          <Tooltip title="Sign Out of HJM Dental Lab">
+            <button
+              onClick={handleLogout}
+              style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                padding: '6px 10px',
-                border: `1px solid ${borderColor}`,
-                background: darkMode ? '#1d222b' : '#f5f6f8',
-                borderRadius: '999px',
+                padding: '9px 16px',
+                borderRadius: '10px',
+                border: '2px solid #ef4444',
+                background: 'rgba(239, 68, 68, 0.1)',
+                color: '#ef4444',
+                fontWeight: 700,
+                fontSize: '14px',
                 cursor: 'pointer',
-                transition: 'all 0.2s',
-                '&:hover': {
-                  backgroundColor: darkMode ? '#252b37' : '#f0f2f7',
-                },
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#ef4444'
+                e.currentTarget.style.color = '#ffffff'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'
+                e.currentTarget.style.color = '#ef4444'
               }}
             >
-              <Box
-                sx={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #ffe8b2, #ffb020)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#111',
-                  fontWeight: 700,
-                  fontSize: '12px',
-                }}
-              >
-                {initials}
-              </Box>
-              <span style={{ fontSize: '14px' }}>{displayName}</span>
-            </Box>
-
-            {showUserMenu && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: 0,
-                  backgroundColor: panelColor,
-                  border: `1px solid ${borderColor}`,
-                  borderRadius: '12px',
-                  minWidth: '200px',
-                  zIndex: 1000,
-                  marginTop: '8px',
-                  boxShadow: darkMode
-                    ? '0 10px 40px rgba(0,0,0,0.3)'
-                    : '0 10px 40px rgba(0,0,0,0.1)',
-                  overflow: 'hidden',
-                }}
-              >
-                <Box
-                  sx={{
-                    padding: '12px 16px',
-                    borderBottom: `1px solid ${borderColor}`,
-                    fontSize: '12px',
-                    color: mutedColor,
-                  }}
-                >
-                  {user?.email}
-                </Box>
-                <Box
-                  onClick={() => {
-                    navigate('/settings')
-                    setShowUserMenu(false)
-                  }}
-                  sx={{
-                    padding: '12px 16px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.2s',
-                    fontSize: '14px',
-                    '&:hover': {
-                      backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                    },
-                  }}
-                >
-                  ⚙️ Settings
-                </Box>
-                <Box
-                  onClick={() => {
-                    navigate('/about')
-                    setShowUserMenu(false)
-                  }}
-                  sx={{
-                    padding: '12px 16px',
-                    borderBottom: `1px solid ${borderColor}`,
-                    cursor: 'pointer',
-                    transition: 'background-color 0.2s',
-                    fontSize: '14px',
-                    '&:hover': {
-                      backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                    },
-                  }}
-                >
-                  ℹ️ About
-                </Box>
-                <Box
-                  onClick={() => {
-                    logout()
-                    navigate('/login')
-                    setShowUserMenu(false)
-                  }}
-                  sx={{
-                    padding: '12px 16px',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.2s',
-                    fontSize: '14px',
-                    color: '#ff4d4f',
-                    '&:hover': {
-                      backgroundColor: 'rgba(255, 77, 79, 0.1)',
-                    },
-                  }}
-                >
-                  🚪 Logout
-                </Box>
-              </Box>
-            )}
-          </Box>
+              <LogOut size={16} />
+              <span>Sign Out</span>
+            </button>
+          </Tooltip>
         </Box>
       </Box>
 
-      {/* Main Content */}
+      {/* Main Content Area */}
       <Box
         component="main"
         sx={{
           gridArea: 'main',
-          padding: '20px',
+          padding: { xs: '16px', md: '24px' },
           boxSizing: 'border-box',
           bgcolor: bgColor,
           color: textColor,
