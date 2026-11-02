@@ -25,6 +25,7 @@ interface JobOrder {
   shadeGuide: boolean
   articulator: boolean
   fileName?: string
+  previewUrl?: string
 }
 
 const DashboardIn: React.FC = () => {
@@ -99,8 +100,22 @@ const DashboardIn: React.FC = () => {
   }
 
   const handleFileChange = (index: number, file: File) => {
+    const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
     const updated = [...jobOrders]
-    updated[index] = { ...updated[index], fileName: file.name }
+    updated[index] = { ...updated[index], fileName: file.name, previewUrl }
+    setJobOrders(updated)
+  }
+
+  const handleRemoveFile = (index: number, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const updated = [...jobOrders]
+    if (updated[index].previewUrl) {
+      URL.revokeObjectURL(updated[index].previewUrl!)
+    }
+    updated[index] = { ...updated[index], fileName: undefined, previewUrl: undefined }
+    if (fileInputRef.current[index]) {
+      fileInputRef.current[index]!.value = ''
+    }
     setJobOrders(updated)
   }
 
@@ -894,23 +909,61 @@ const DashboardIn: React.FC = () => {
                             }
                           }}
                         />
-                        {order.fileName && (
-                          <div
-                            style={{
-                              marginTop: '8px',
-                              fontSize: '11px',
-                              color: '#39d98a',
-                              fontWeight: 600,
-                              wordBreak: 'break-word',
-                              maxHeight: '50px',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
-                            title={order.fileName}
-                          >
-                            ✓ {order.fileName}
-                          </div>
-                        )}
+                        {order.previewUrl ? (
+                          <Box sx={{ marginTop: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                            <img
+                              src={order.previewUrl}
+                              alt="Attachment Preview"
+                              style={{
+                                maxWidth: '120px',
+                                maxHeight: '90px',
+                                borderRadius: '6px',
+                                objectFit: 'cover',
+                                border: '1px solid #3b82f6',
+                              }}
+                            />
+                            <div style={{ fontSize: '11px', color: '#39d98a', fontWeight: 600, wordBreak: 'break-all' }}>
+                              ✓ {order.fileName}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => handleRemoveFile(actualIdx, e)}
+                              style={{
+                                background: '#ef4444',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '4px',
+                                padding: '2px 8px',
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                                marginTop: '2px',
+                              }}
+                            >
+                              Remove Image
+                            </button>
+                          </Box>
+                        ) : order.fileName ? (
+                          <Box sx={{ marginTop: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                            <div style={{ fontSize: '11px', color: '#39d98a', fontWeight: 600 }}>
+                              ✓ {order.fileName}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => handleRemoveFile(actualIdx, e)}
+                              style={{
+                                background: '#ef4444',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '4px',
+                                padding: '2px 8px',
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Remove Attachment
+                            </button>
+                          </Box>
+                        ) : null}
                       </Box>
                     </Box>
 

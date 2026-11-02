@@ -204,10 +204,12 @@ const DashboardOut: React.FC = () => {
   }
 
   const handleAdminAction = () => {
+    const next = !adminMode
+    setAdminMode(next)
     setSnackbar({
       open: true,
-      message: 'Admin privileges enabled. You can now manage all clinic data globally.',
-      severity: 'success',
+      message: next ? 'Admin mode enabled: global directory management active.' : 'Admin mode disabled.',
+      severity: next ? 'success' : 'info',
     })
   }
 
@@ -273,14 +275,15 @@ const DashboardOut: React.FC = () => {
               padding: '7px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: '#2f7dff',
+              background: adminMode ? '#10b981' : '#2f7dff',
               color: '#fff',
               cursor: 'pointer',
               fontSize: '13px',
               marginLeft: '8px',
+              fontWeight: 600,
             }}
           >
-            Admin
+            {adminMode ? '✓ Admin Active' : 'Admin'}
           </button>
           <button
             onClick={handleShowAllCustomers}
