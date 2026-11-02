@@ -17,8 +17,6 @@ import {
   Sun,
   Moon,
   Bell,
-  Menu,
-  X,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -71,7 +69,6 @@ export default function Layout() {
   const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme()
   const { user, logout } = useAuth()
   const { c } = useDesign()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [confirmLogout, setConfirmLogout] = useState(false)
@@ -95,16 +92,14 @@ export default function Layout() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setAlertsOpen(false)
-        setMobileMenuOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
-  // Close mobile menu on navigate
+  // Close alerts on navigate
   useEffect(() => {
-    setMobileMenuOpen(false)
     setAlertsOpen(false)
   }, [location.pathname])
 
@@ -165,48 +160,33 @@ export default function Layout() {
         Skip to main content
       </a>
 
-      {/* Backdrop for mobile navigation */}
-      {mobileMenuOpen && (
-        <Box
-          onClick={() => setMobileMenuOpen(false)}
-          sx={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 90,
-            bgcolor: 'rgba(0,0,0,0.4)',
-            display: { md: 'none' },
-          }}
-        />
-      )}
-
       {/* ====================================================================
           LEFT SIDEBAR (Fitts's Law, Jakob's Law, Miller's Law)
           ==================================================================== */}
       <Box
         component="aside"
         sx={{
-          width: 250,
+          width: 240,
+          minWidth: 240,
           bgcolor: c.sidebarBg,
           borderRight: `1px solid ${c.sidebarBorder}`,
-          display: { xs: mobileMenuOpen ? 'flex' : 'none', md: 'flex' },
+          display: 'flex',
           flexDirection: 'column',
-          position: { xs: 'fixed', md: 'sticky' },
+          position: 'sticky',
           top: 0,
           left: 0,
           height: '100dvh',
-          zIndex: 100,
+          zIndex: 50,
           overflowY: 'auto',
-          boxShadow: { xs: '4px 0 24px rgba(0,0,0,0.15)', md: 'none' },
         }}
       >
         {/* Brand Banner */}
         <Box
           sx={{
-            padding: '20px 18px 16px',
+            padding: '18px 16px 14px',
             borderBottom: `1px solid ${c.sidebarBorder}`,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
           }}
         >
           <Link
@@ -216,8 +196,8 @@ export default function Layout() {
             <Box
               aria-hidden
               sx={{
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 borderRadius: '8px',
                 bgcolor: c.primary,
                 color: '#FFFFFF',
@@ -225,38 +205,21 @@ export default function Layout() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: 800,
-                fontSize: '0.95rem',
+                fontSize: '0.92rem',
                 letterSpacing: '-0.02em',
               }}
             >
               HJM
             </Box>
             <Box sx={{ lineHeight: 1.2 }}>
-              <Box sx={{ fontSize: '0.98rem', fontWeight: 700, color: c.text, letterSpacing: '-0.01em' }}>
+              <Box sx={{ fontSize: '0.95rem', fontWeight: 700, color: c.text, letterSpacing: '-0.01em' }}>
                 HJM Dental Lab
               </Box>
-              <Box sx={{ fontSize: '0.72rem', color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <Box sx={{ fontSize: '0.7rem', color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Management System
               </Box>
             </Box>
           </Link>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              display: 'inline-flex',
-              padding: '4px',
-              border: 'none',
-              background: 'transparent',
-              color: c.textMute,
-              cursor: 'pointer',
-            }}
-            className="md:hidden"
-            aria-label="Close menu"
-          >
-            <X size={20} />
-          </button>
         </Box>
 
         {/* Navigation Sections */}
@@ -365,27 +328,9 @@ export default function Layout() {
             gap: '16px',
           }}
         >
-          {/* Mobile Menu Trigger & Search */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, maxWidth: 440 }}>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              style={{
-                display: 'inline-flex',
-                padding: '6px',
-                border: `1px solid ${c.border}`,
-                borderRadius: '6px',
-                background: 'transparent',
-                color: c.text,
-                cursor: 'pointer',
-              }}
-              className="md:hidden"
-              aria-label="Open navigation menu"
-            >
-              <Menu size={18} />
-            </button>
-
-            <Box sx={{ flex: 1 }}>
+          {/* Search Bar */}
+          <Box sx={{ display: 'flex', alignItems: 'center', flex: 1, maxWidth: 440 }}>
+            <Box sx={{ width: '100%' }}>
               <GlobalSearch
                 darkMode={darkMode}
                 borderColor={c.border}
