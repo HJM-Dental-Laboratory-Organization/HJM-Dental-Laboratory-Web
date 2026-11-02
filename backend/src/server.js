@@ -13,7 +13,7 @@ const MigrationRunner = require('../migrations/migrationRunner');
 handleUncaughtException();
 handleUnhandledRejection();
 
-const PORT = parseInt(process.env.PORT, 10) || 3000;
+const PORT = parseInt(process.env.PORT, 10) || 5000;
 
 /**
  * Run pending database migrations on startup

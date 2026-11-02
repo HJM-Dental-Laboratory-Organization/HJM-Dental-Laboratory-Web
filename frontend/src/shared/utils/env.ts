@@ -19,7 +19,7 @@ export const getEnv = (key: string, fallback: string = ''): string => {
  * Environment configuration
  */
 export const envConfig = {
-  apiBaseUrl: getEnv('VITE_API_BASE_URL', 'http://localhost:3000/api'),
+  apiBaseUrl: getEnv('VITE_API_BASE_URL', 'http://localhost:5000/api'),
   apiTimeout: parseInt(getEnv('VITE_API_TIMEOUT', '30000'), 10),
   tokenKey: getEnv('VITE_TOKEN_KEY', 'auth_token'),
   logLevel: getEnv('VITE_LOG_LEVEL', 'info'),

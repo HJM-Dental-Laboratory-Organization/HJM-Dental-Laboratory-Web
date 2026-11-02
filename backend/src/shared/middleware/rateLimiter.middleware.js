@@ -19,6 +19,7 @@ const authRateLimiter = rateLimit({
   legacyHeaders: false, // Disable `X-RateLimit-*` headers
   
   // Add Retry-After header
+  skip: (req) => process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test',
   handler: (req, res) => {
     const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);
     
@@ -69,6 +70,7 @@ const passwordResetRateLimiter = rateLimit({
     return req.body?.email || req.ip;
   },
   
+  skip: (req) => process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test',
   handler: (req, res) => {
     const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);
     
@@ -110,6 +112,7 @@ const generalApiRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   
+  skip: (req) => process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test',
   handler: (req, res) => {
     const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);
     
@@ -163,7 +166,8 @@ function createRateLimiter(options = {}) {
     standardHeaders: true,
     legacyHeaders: false,
     
-    handler: (req, res) => {
+    skip: (req) => process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test',
+  handler: (req, res) => {
       const retryAfter = Math.ceil(req.rateLimit.resetTime / 1000 - Date.now() / 1000);
       
       logger.warn('Rate limit exceeded', {

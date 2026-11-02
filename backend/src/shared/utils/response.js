@@ -58,7 +58,9 @@ function sendError(res, error, req = null) {
     success: false,
     error: {
       code: error.name || 'ERROR',
-      message: error.message || 'An error occurred'
+      message: (error.code === 'ECONNREFUSED' || (error.message && error.message.includes('ECONNREFUSED')) || error.name === 'AggregateError')
+        ? 'Database connection failed: MySQL service is not running on localhost:3306. Please start MySQL.'
+        : (error.message || 'An error occurred')
     }
   };
   

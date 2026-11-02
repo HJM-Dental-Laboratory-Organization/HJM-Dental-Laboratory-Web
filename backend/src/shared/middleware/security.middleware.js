@@ -61,7 +61,7 @@ function configureCors() {
   // Get allowed origins from environment variable
   const allowedOrigins = process.env.CORS_ORIGINS 
     ? process.env.CORS_ORIGINS.split(',').map(origin => origin.trim())
-    : ['http://localhost:3000', 'http://localhost:5173']; // Default for development
+    : ['http://localhost:3000', 'http://localhost:5000', 'http://localhost:5173']; // Default for development
   
   return cors({
     origin: (origin, callback) => {

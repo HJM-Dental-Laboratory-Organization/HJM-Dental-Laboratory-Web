@@ -94,7 +94,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
         return { success: true }
       } catch (err: any) {
-        const errorMsg = err.response?.data?.message || err.message || 'Login failed'
+        const errorMsg =
+          err.response?.data?.error?.message ||
+          err.response?.data?.message ||
+          err.message ||
+          'Login failed'
         return { success: false, error: errorMsg }
       } finally {
         setIsLoading(false)

@@ -127,6 +127,12 @@ app.get('/api/search', authenticateToken, async (req, res) => {
 const frontendDistPath = path.join(__dirname, '..', '..', 'frontend', 'dist');
 if (fs.existsSync(frontendDistPath)) {
   app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/health')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
 }
 
 // 7. 404 Not Found & Global Error Handler

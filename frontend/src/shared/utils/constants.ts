@@ -234,7 +234,7 @@ export const PAGINATION = {
 // ============================================================================
 
 export const API_CONFIG = {
-  BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:3000/api',
+  BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
   TIMEOUT: 30000, // 30 seconds
   RETRY_ATTEMPTS: 3,
   RETRY_DELAY: 1000, // 1 second
