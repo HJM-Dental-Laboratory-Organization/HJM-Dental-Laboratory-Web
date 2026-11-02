@@ -5,7 +5,9 @@ This directory contains comprehensive tests for the authentication feature, cove
 ## Test Files
 
 ### 1. authContext.test.tsx
+
 Tests for the AuthContext and useAuth hook, covering:
+
 - AuthProvider initialization
 - Login flow and state management
 - Logout functionality
@@ -15,6 +17,7 @@ Tests for the AuthContext and useAuth hook, covering:
 - Authentication state consistency
 
 **Coverage:**
+
 - Login with valid/invalid credentials
 - Token storage and retrieval
 - User data persistence
@@ -22,7 +25,9 @@ Tests for the AuthContext and useAuth hook, covering:
 - Error handling
 
 ### 2. authFlows.test.tsx
+
 Integration tests for complete authentication flows:
+
 - Login flow from login page to dashboard
 - Role-based access control
 - Token persistence across page reloads
@@ -31,13 +36,16 @@ Integration tests for complete authentication flows:
 - Edge cases (rapid route changes, empty role arrays)
 
 **Coverage:**
+
 - Protected route access
 - Role-based route access
 - Session persistence
 - Error recovery
 
 ### 3. authIntegration.test.tsx
+
 End-to-end integration tests for authentication scenarios:
+
 - Complete login flow
 - Complete registration flow
 - Role-based access control integration
@@ -48,13 +56,16 @@ End-to-end integration tests for authentication scenarios:
 - Authentication state consistency
 
 **Coverage:**
+
 - Full authentication workflows
 - Multi-route protection
 - Session restoration
 - Corrupted data handling
 
 ### 4. authEdgeCases.test.tsx
+
 Comprehensive edge case and error scenario tests:
+
 - Storage errors (quota exceeded, access denied)
 - Malformed data handling (corrupted JSON, null values, incomplete objects)
 - API error scenarios (timeouts, 401/500 errors, malformed responses)
@@ -64,13 +75,16 @@ Comprehensive edge case and error scenario tests:
 - State consistency after failures
 
 **Coverage:**
+
 - Error resilience
 - Data validation
 - Concurrent operation handling
 - Edge case scenarios
 
 ### 5. authFormValidation.test.tsx
+
 Form validation tests for login and registration:
+
 - Email validation (format, required, special cases)
 - Password validation (complexity, length, character requirements)
 - Password confirmation matching
@@ -81,13 +95,16 @@ Form validation tests for login and registration:
 - Form-level validation
 
 **Coverage:**
+
 - Input validation
 - Error message display
 - Real-time feedback
 - Form submission handling
 
 ### 6. passwordReset.test.tsx
+
 Password reset flow tests:
+
 - Forgot password form
 - Reset password form
 - Complete password reset flow
@@ -95,13 +112,16 @@ Password reset flow tests:
 - Loading states
 
 **Coverage:**
+
 - Password reset request
 - Token validation
 - Password complexity validation
 - Success/error messaging
 
 ### 7. tokenManagement.test.ts
+
 Token management service tests:
+
 - Token storage and retrieval
 - Token clearing
 - Refresh token handling
@@ -111,13 +131,16 @@ Token management service tests:
 - Error handling
 
 **Coverage:**
+
 - Token lifecycle
 - Token persistence
 - Token expiration
 - Refresh token flow
 
 ### 8. authService.test.ts
+
 Authentication service tests:
+
 - Login functionality
 - Registration functionality
 - Logout functionality
@@ -128,6 +151,7 @@ Authentication service tests:
 - Error handling
 
 **Coverage:**
+
 - API integration
 - Token management
 - User data management
@@ -136,7 +160,9 @@ Authentication service tests:
 ## Component Tests
 
 ### LoginForm.test.tsx
+
 Tests for the LoginForm component:
+
 - Form rendering
 - Email validation
 - Password validation
@@ -147,7 +173,9 @@ Tests for the LoginForm component:
 - Accessibility
 
 ### RegisterForm.test.tsx
+
 Tests for the RegisterForm component:
+
 - Form rendering
 - Invitation code validation
 - Email validation
@@ -159,7 +187,9 @@ Tests for the RegisterForm component:
 - Error handling
 
 ### ForgotPasswordForm.test.tsx
+
 Tests for the ForgotPasswordForm component:
+
 - Form rendering
 - Email validation
 - Form submission
@@ -167,7 +197,9 @@ Tests for the ForgotPasswordForm component:
 - Loading states
 
 ### ResetPasswordForm.test.tsx
+
 Tests for the ResetPasswordForm component:
+
 - Form rendering
 - Password validation
 - Password confirmation
@@ -176,7 +208,9 @@ Tests for the ResetPasswordForm component:
 - Loading states
 
 ### ProtectedRoute.test.tsx
+
 Tests for the ProtectedRoute component:
+
 - Loading state
 - Unauthenticated user redirect
 - Authenticated user access
@@ -241,21 +275,25 @@ The authentication test suite covers:
 ## Running Tests
 
 Run all authentication tests:
+
 ```bash
 npm run test:run -- --testPathPatterns="auth"
 ```
 
 Run specific test file:
+
 ```bash
 npm run test:run -- src/features/auth/__tests__/authContext.test.tsx
 ```
 
 Run tests in watch mode:
+
 ```bash
 npm test -- --testPathPatterns="auth"
 ```
 
 Run tests with coverage:
+
 ```bash
 npm run test:coverage -- --testPathPatterns="auth"
 ```
@@ -263,17 +301,20 @@ npm run test:coverage -- --testPathPatterns="auth"
 ## Test Patterns
 
 ### Mocking
+
 - AuthContext is mocked for component tests
 - API calls are mocked using jest.mock
 - localStorage is mocked for storage tests
 - React Router is mocked for navigation tests
 
 ### Setup
+
 - localStorage is cleared before each test
 - jest.clearAllMocks() is called before each test
 - Mock implementations are reset between tests
 
 ### Assertions
+
 - Tests verify state changes
 - Tests verify API calls
 - Tests verify localStorage updates

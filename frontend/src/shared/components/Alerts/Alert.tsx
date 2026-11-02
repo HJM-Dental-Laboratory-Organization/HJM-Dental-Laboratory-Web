@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState } from 'react'
 
 export interface AlertProps {
-  id?: string;
-  type: 'success' | 'error' | 'warning' | 'info';
-  title?: string;
-  message: string;
-  dismissible?: boolean;
-  onDismiss?: () => void;
-  className?: string;
+  id?: string
+  type: 'success' | 'error' | 'warning' | 'info'
+  title?: string
+  message: string
+  dismissible?: boolean
+  onDismiss?: () => void
+  className?: string
 }
 
 const Alert: React.FC<AlertProps> = ({
@@ -19,15 +19,15 @@ const Alert: React.FC<AlertProps> = ({
   onDismiss,
   className = '',
 }) => {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(true)
 
   const handleDismiss = () => {
-    setIsVisible(false);
-    onDismiss?.();
-  };
+    setIsVisible(false)
+    onDismiss?.()
+  }
 
   if (!isVisible) {
-    return null;
+    return null
   }
 
   const getTypeStyles = () => {
@@ -41,7 +41,7 @@ const Alert: React.FC<AlertProps> = ({
           titleColor: 'text-green-900',
           textColor: 'text-green-800',
           buttonHover: 'hover:bg-green-100',
-        };
+        }
       case 'error':
         return {
           bg: 'bg-red-50',
@@ -51,7 +51,7 @@ const Alert: React.FC<AlertProps> = ({
           titleColor: 'text-red-900',
           textColor: 'text-red-800',
           buttonHover: 'hover:bg-red-100',
-        };
+        }
       case 'warning':
         return {
           bg: 'bg-yellow-50',
@@ -61,7 +61,7 @@ const Alert: React.FC<AlertProps> = ({
           titleColor: 'text-yellow-900',
           textColor: 'text-yellow-800',
           buttonHover: 'hover:bg-yellow-100',
-        };
+        }
       case 'info':
         return {
           bg: 'bg-blue-50',
@@ -71,7 +71,7 @@ const Alert: React.FC<AlertProps> = ({
           titleColor: 'text-blue-900',
           textColor: 'text-blue-800',
           buttonHover: 'hover:bg-blue-100',
-        };
+        }
       default:
         return {
           bg: 'bg-gray-50',
@@ -81,11 +81,11 @@ const Alert: React.FC<AlertProps> = ({
           titleColor: 'text-gray-900',
           textColor: 'text-gray-800',
           buttonHover: 'hover:bg-gray-100',
-        };
+        }
     }
-  };
+  }
 
-  const styles = getTypeStyles();
+  const styles = getTypeStyles()
 
   return (
     <div
@@ -100,15 +100,9 @@ const Alert: React.FC<AlertProps> = ({
       `}
       data-testid={`alert-${id || type}`}
     >
-      <div className={`flex-shrink-0 text-xl font-bold ${styles.iconColor}`}>
-        {styles.icon}
-      </div>
+      <div className={`flex-shrink-0 text-xl font-bold ${styles.iconColor}`}>{styles.icon}</div>
       <div className="flex-1">
-        {title && (
-          <h3 className={`text-sm font-semibold ${styles.titleColor} mb-1`}>
-            {title}
-          </h3>
-        )}
+        {title && <h3 className={`text-sm font-semibold ${styles.titleColor} mb-1`}>{title}</h3>}
         <p className={`text-sm ${styles.textColor}`}>{message}</p>
       </div>
       {dismissible && (
@@ -126,7 +120,7 @@ const Alert: React.FC<AlertProps> = ({
         </button>
       )}
     </div>
-  );
-};
+  )
+}
 
-export default Alert;
+export default Alert

@@ -1,2 +1,2 @@
-export { useClinics } from './useClinics';
-export { useClinic } from './useClinic';
+export { useClinics } from './useClinics'
+export { useClinic } from './useClinic'

@@ -4,9 +4,5 @@
  */
 
 export const RegisterForm = () => {
-  return (
-    <div className="register-form">
-      {/* Register form implementation */}
-    </div>
-  );
-};
+  return <div className="register-form">{/* Register form implementation */}</div>
+}

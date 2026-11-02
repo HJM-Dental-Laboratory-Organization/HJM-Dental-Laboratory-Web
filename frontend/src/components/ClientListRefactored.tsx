@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo } from 'react';
-import { Box, Button } from '@mui/material';
-import { Add as AddIcon } from '@mui/icons-material';
+import React, { useEffect, useMemo } from 'react'
+import { Box, Button } from '@mui/material'
+import { Add as AddIcon } from '@mui/icons-material'
 
-import { clientService } from '../services';
-import { useThemeColors, usePagination, useSnackbar } from '../hooks';
-import { filterBySearchTerm } from '../utils';
-import { SearchBox, Pagination, LoadingSpinner, ErrorBox, SnackbarNotification } from './shared';
-import { ClientForm } from './ClientForm';
-import type { Client } from '../types/api';
+import { clientService } from '../services'
+import { useThemeColors, usePagination, useSnackbar } from '../hooks'
+import { filterBySearchTerm } from '../utils'
+import { SearchBox, Pagination, LoadingSpinner, ErrorBox, SnackbarNotification } from './shared'
+import { ClientForm } from './ClientForm'
+import type { Client } from '../types/api'
 
 /**
  * Refactored ClientList component demonstrating modularized pattern
@@ -18,60 +18,65 @@ import type { Client } from '../types/api';
  */
 export const ClientListRefactored: React.FC = () => {
   // Custom hooks handle all state management
-  const colors = useThemeColors();
-  const { paginatedData, currentPage, totalPages, goToPage } = usePagination([], 10);
-  const { open, message, severity, openSnackbar, closeSnackbar, showSuccess, showError } = useSnackbar();
+  const colors = useThemeColors()
+  const { paginatedData, currentPage, totalPages, goToPage } = usePagination([], 10)
+  const { open, message, severity, openSnackbar, closeSnackbar, showSuccess, showError } =
+    useSnackbar()
 
-  const [clients, setClients] = React.useState<Client[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = React.useState('');
-  const [showForm, setShowForm] = React.useState(false);
+  const [clients, setClients] = React.useState<Client[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = React.useState('')
+  const [showForm, setShowForm] = React.useState(false)
 
   // Filter and paginate
   const filteredClients = useMemo(
     () => filterBySearchTerm(clients, searchTerm, ['clientName', 'contactInfo']),
-    [clients, searchTerm]
-  );
+    [clients, searchTerm],
+  )
 
   // Load clients on mount
   useEffect(() => {
-    loadClients();
-  }, []);
+    loadClients()
+  }, [])
 
   const loadClients = async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const data = await clientService.getAll();
-      setClients(data.value || []);
+      setLoading(true)
+      setError(null)
+      const data = await clientService.getAll()
+      setClients(data.value || [])
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to load clients';
-      setError(errorMsg);
-      showError(errorMsg);
+      const errorMsg = err instanceof Error ? err.message : 'Failed to load clients'
+      setError(errorMsg)
+      showError(errorMsg)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const handleAddClient = async () => {
-    await loadClients();
-    setShowForm(false);
-    showSuccess('Client added successfully');
-  };
+    await loadClients()
+    setShowForm(false)
+    showSuccess('Client added successfully')
+  }
 
-  if (loading) return <LoadingSpinner message="Loading clients..." />;
+  if (loading) return <LoadingSpinner message="Loading clients..." />
 
   return (
     <Box sx={{ bgcolor: colors.bgColor, color: colors.textColor, padding: '24px' }}>
       {/* Header with search and add button */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          mb: 3,
+          gap: 2,
+        }}
+      >
         <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 600 }}>Clients</h1>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setShowForm(true)}
-        >
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowForm(true)}>
           Add Client
         </Button>
       </Box>
@@ -96,16 +101,25 @@ export const ClientListRefactored: React.FC = () => {
           marginTop: '16px',
         }}
       >
-        <table style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          fontSize: '14px',
-        }}>
+        <table
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            fontSize: '14px',
+          }}
+        >
           <thead>
-            <tr style={{ backgroundColor: colors.tableHeaderBg, borderBottom: `1px solid ${colors.borderColor}` }}>
+            <tr
+              style={{
+                backgroundColor: colors.tableHeaderBg,
+                borderBottom: `1px solid ${colors.borderColor}`,
+              }}
+            >
               <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600 }}>ID</th>
               <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600 }}>Name</th>
-              <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600 }}>Contact Info</th>
+              <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600 }}>
+                Contact Info
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -119,7 +133,9 @@ export const ClientListRefactored: React.FC = () => {
               >
                 <td style={{ padding: '12px 16px' }}>{client.clientID}</td>
                 <td style={{ padding: '12px 16px' }}>{client.clientName}</td>
-                <td style={{ padding: '12px 16px', color: colors.mutedColor }}>{client.contactInfo}</td>
+                <td style={{ padding: '12px 16px', color: colors.mutedColor }}>
+                  {client.contactInfo}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -127,18 +143,10 @@ export const ClientListRefactored: React.FC = () => {
       </Box>
 
       {/* Pagination */}
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={goToPage}
-      />
+      <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
 
       {/* Form Dialog */}
-      <ClientForm
-        open={showForm}
-        onClose={() => setShowForm(false)}
-        onSubmit={handleAddClient}
-      />
+      <ClientForm open={showForm} onClose={() => setShowForm(false)} onSubmit={handleAddClient} />
 
       {/* Snackbar Notification */}
       <SnackbarNotification
@@ -148,7 +156,7 @@ export const ClientListRefactored: React.FC = () => {
         onClose={closeSnackbar}
       />
     </Box>
-  );
-};
+  )
+}
 
-export default ClientListRefactored;
+export default ClientListRefactored

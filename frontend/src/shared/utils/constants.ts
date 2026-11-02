@@ -89,7 +89,7 @@ export const API_ENDPOINTS = {
     DELETE: (id: number) => `/invitations/${id}`,
     VERIFY: '/invitations/verify',
   },
-};
+}
 
 // ============================================================================
 // USER ROLES
@@ -99,15 +99,15 @@ export const USER_ROLES = {
   ADMIN: 'admin',
   STAFF: 'staff',
   TECHNICIAN: 'technician',
-} as const;
+} as const
 
-export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
+export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES]
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   [USER_ROLES.ADMIN]: 'Administrator',
   [USER_ROLES.STAFF]: 'Staff',
   [USER_ROLES.TECHNICIAN]: 'Technician',
-};
+}
 
 // ============================================================================
 // USER STATUSES
@@ -117,21 +117,21 @@ export const USER_STATUSES = {
   ACTIVE: 'active',
   INACTIVE: 'inactive',
   SUSPENDED: 'suspended',
-} as const;
+} as const
 
-export type UserStatus = typeof USER_STATUSES[keyof typeof USER_STATUSES];
+export type UserStatus = (typeof USER_STATUSES)[keyof typeof USER_STATUSES]
 
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   [USER_STATUSES.ACTIVE]: 'Active',
   [USER_STATUSES.INACTIVE]: 'Inactive',
   [USER_STATUSES.SUSPENDED]: 'Suspended',
-};
+}
 
 export const USER_STATUS_COLORS: Record<UserStatus, string> = {
   [USER_STATUSES.ACTIVE]: 'bg-green-100 text-green-800',
   [USER_STATUSES.INACTIVE]: 'bg-gray-100 text-gray-800',
   [USER_STATUSES.SUSPENDED]: 'bg-red-100 text-red-800',
-};
+}
 
 // ============================================================================
 // JOB ORDER STATUSES
@@ -144,9 +144,9 @@ export const JOB_ORDER_STATUSES = {
   CANCELLED: 'cancelled',
   ACCEPTED: 'accepted',
   DECLINED: 'declined',
-} as const;
+} as const
 
-export type JobOrderStatus = typeof JOB_ORDER_STATUSES[keyof typeof JOB_ORDER_STATUSES];
+export type JobOrderStatus = (typeof JOB_ORDER_STATUSES)[keyof typeof JOB_ORDER_STATUSES]
 
 export const JOB_ORDER_STATUS_LABELS: Record<JobOrderStatus, string> = {
   [JOB_ORDER_STATUSES.NEW]: 'New',
@@ -155,7 +155,7 @@ export const JOB_ORDER_STATUS_LABELS: Record<JobOrderStatus, string> = {
   [JOB_ORDER_STATUSES.CANCELLED]: 'Cancelled',
   [JOB_ORDER_STATUSES.ACCEPTED]: 'Accepted',
   [JOB_ORDER_STATUSES.DECLINED]: 'Declined',
-};
+}
 
 export const JOB_ORDER_STATUS_COLORS: Record<JobOrderStatus, string> = {
   [JOB_ORDER_STATUSES.NEW]: 'bg-blue-100 text-blue-800',
@@ -164,7 +164,7 @@ export const JOB_ORDER_STATUS_COLORS: Record<JobOrderStatus, string> = {
   [JOB_ORDER_STATUSES.CANCELLED]: 'bg-red-100 text-red-800',
   [JOB_ORDER_STATUSES.ACCEPTED]: 'bg-green-100 text-green-800',
   [JOB_ORDER_STATUSES.DECLINED]: 'bg-red-100 text-red-800',
-};
+}
 
 // ============================================================================
 // PAYMENT STATUSES
@@ -175,23 +175,23 @@ export const PAYMENT_STATUSES = {
   COMPLETED: 'completed',
   FAILED: 'failed',
   REFUNDED: 'refunded',
-} as const;
+} as const
 
-export type PaymentStatus = typeof PAYMENT_STATUSES[keyof typeof PAYMENT_STATUSES];
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES]
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   [PAYMENT_STATUSES.PENDING]: 'Pending',
   [PAYMENT_STATUSES.COMPLETED]: 'Completed',
   [PAYMENT_STATUSES.FAILED]: 'Failed',
   [PAYMENT_STATUSES.REFUNDED]: 'Refunded',
-};
+}
 
 export const PAYMENT_STATUS_COLORS: Record<PaymentStatus, string> = {
   [PAYMENT_STATUSES.PENDING]: 'bg-yellow-100 text-yellow-800',
   [PAYMENT_STATUSES.COMPLETED]: 'bg-green-100 text-green-800',
   [PAYMENT_STATUSES.FAILED]: 'bg-red-100 text-red-800',
   [PAYMENT_STATUSES.REFUNDED]: 'bg-blue-100 text-blue-800',
-};
+}
 
 // ============================================================================
 // INVITATION STATUSES
@@ -201,21 +201,21 @@ export const INVITATION_STATUSES = {
   PENDING: 'pending',
   ACCEPTED: 'accepted',
   EXPIRED: 'expired',
-} as const;
+} as const
 
-export type InvitationStatus = typeof INVITATION_STATUSES[keyof typeof INVITATION_STATUSES];
+export type InvitationStatus = (typeof INVITATION_STATUSES)[keyof typeof INVITATION_STATUSES]
 
 export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
   [INVITATION_STATUSES.PENDING]: 'Pending',
   [INVITATION_STATUSES.ACCEPTED]: 'Accepted',
   [INVITATION_STATUSES.EXPIRED]: 'Expired',
-};
+}
 
 export const INVITATION_STATUS_COLORS: Record<InvitationStatus, string> = {
   [INVITATION_STATUSES.PENDING]: 'bg-blue-100 text-blue-800',
   [INVITATION_STATUSES.ACCEPTED]: 'bg-green-100 text-green-800',
   [INVITATION_STATUSES.EXPIRED]: 'bg-red-100 text-red-800',
-};
+}
 
 // ============================================================================
 // PAGINATION DEFAULTS
@@ -227,7 +227,7 @@ export const PAGINATION = {
   DEFAULT_SORT_BY: 'createdAt',
   DEFAULT_SORT_ORDER: 'desc' as const,
   PAGE_SIZE_OPTIONS: [5, 10, 25, 50, 100],
-} as const;
+} as const
 
 // ============================================================================
 // API CONFIGURATION
@@ -239,7 +239,7 @@ export const API_CONFIG = {
   RETRY_ATTEMPTS: 3,
   RETRY_DELAY: 1000, // 1 second
   RETRY_BACKOFF_MULTIPLIER: 2,
-} as const;
+} as const
 
 // ============================================================================
 // VALIDATION RULES
@@ -270,7 +270,7 @@ export const VALIDATION_RULES = {
   URL: {
     PATTERN: /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/,
   },
-} as const;
+} as const
 
 // ============================================================================
 // DATE AND TIME FORMATS
@@ -282,7 +282,7 @@ export const DATE_FORMATS = {
   DISPLAY_DATETIME: 'MM/dd/yyyy hh:mm a',
   ISO_DATE: 'yyyy-MM-dd',
   ISO_DATETIME: "yyyy-MM-dd'T'HH:mm:ss",
-} as const;
+} as const
 
 // ============================================================================
 // NOTIFICATION SETTINGS
@@ -292,7 +292,7 @@ export const NOTIFICATION = {
   AUTO_DISMISS_DURATION: 3000, // 3 seconds
   POSITION: 'top-right' as const,
   MAX_NOTIFICATIONS: 5,
-} as const;
+} as const
 
 // ============================================================================
 // ERROR MESSAGES
@@ -311,7 +311,7 @@ export const ERROR_MESSAGES = {
   INVALID_PASSWORD: 'Password must be at least 8 characters with uppercase, lowercase, and number.',
   REQUIRED_FIELD: 'This field is required.',
   INVALID_PHONE: 'Please enter a valid phone number.',
-} as const;
+} as const
 
 // ============================================================================
 // SUCCESS MESSAGES
@@ -327,7 +327,7 @@ export const SUCCESS_MESSAGES = {
   PASSWORD_RESET_SUCCESS: 'Password reset successfully.',
   INVITATION_SENT: 'Invitation sent successfully.',
   COPY_SUCCESS: 'Copied to clipboard.',
-} as const;
+} as const
 
 // ============================================================================
 // FEATURE FLAGS
@@ -339,7 +339,7 @@ export const FEATURE_FLAGS = {
   ENABLE_ANALYTICS: true,
   ENABLE_ERROR_TRACKING: true,
   ENABLE_PERFORMANCE_MONITORING: true,
-} as const;
+} as const
 
 // ============================================================================
 // CACHE SETTINGS
@@ -350,7 +350,7 @@ export const CACHE_SETTINGS = {
   DETAIL_CACHE_DURATION: 10 * 60 * 1000, // 10 minutes
   DASHBOARD_CACHE_DURATION: 5 * 60 * 1000, // 5 minutes
   USER_CACHE_DURATION: 30 * 60 * 1000, // 30 minutes
-} as const;
+} as const
 
 // ============================================================================
 // ROUTE PATHS
@@ -404,7 +404,7 @@ export const ROUTES = {
   NOT_FOUND: '/404',
   UNAUTHORIZED: '/401',
   FORBIDDEN: '/403',
-} as const;
+} as const
 
 // ============================================================================
 // LOCAL STORAGE KEYS
@@ -419,7 +419,7 @@ export const LOCAL_STORAGE_KEYS = {
   SIDEBAR_COLLAPSED: 'sidebar_collapsed',
   RECENT_SEARCHES: 'recent_searches',
   DASHBOARD_FILTERS: 'dashboard_filters',
-} as const;
+} as const
 
 // ============================================================================
 // DEBOUNCE DELAYS
@@ -430,7 +430,7 @@ export const DEBOUNCE_DELAYS = {
   FILTER: 500, // 500ms
   RESIZE: 250, // 250ms
   SCROLL: 200, // 200ms
-} as const;
+} as const
 
 // ============================================================================
 // ANIMATION DURATIONS
@@ -440,7 +440,7 @@ export const ANIMATION_DURATIONS = {
   FAST: 150, // 150ms
   NORMAL: 300, // 300ms
   SLOW: 500, // 500ms
-} as const;
+} as const
 
 // ============================================================================
 // BREAKPOINTS
@@ -452,7 +452,7 @@ export const BREAKPOINTS = {
   TABLET: 768,
   TABLET_MAX: 1023,
   DESKTOP: 1024,
-} as const;
+} as const
 
 // ============================================================================
 // ROLE-BASED FEATURE ACCESS
@@ -478,12 +478,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'manage_payments',
     'view_users',
   ],
-  [USER_ROLES.TECHNICIAN]: [
-    'view_dashboard',
-    'view_job_orders',
-    'update_job_order_status',
-  ],
-};
+  [USER_ROLES.TECHNICIAN]: ['view_dashboard', 'view_job_orders', 'update_job_order_status'],
+}
 
 // ============================================================================
 // EXPORT ALL CONSTANTS
@@ -520,4 +516,4 @@ export default {
   ANIMATION_DURATIONS,
   BREAKPOINTS,
   ROLE_PERMISSIONS,
-};
+}

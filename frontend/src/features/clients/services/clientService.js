@@ -27,4 +27,4 @@ export const clientService = {
   getByClinic: async (clinicId) => {
     // Implementation
   },
-};
+}

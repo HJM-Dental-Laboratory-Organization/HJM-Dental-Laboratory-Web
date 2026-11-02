@@ -1,13 +1,13 @@
-import React from 'react';
-import { Snackbar, Alert } from '@mui/material';
-import { SnackbarSeverity } from '../../hooks/useSnackbar';
+import React from 'react'
+import { Snackbar, Alert } from '@mui/material'
+import { SnackbarSeverity } from '../../hooks/useSnackbar'
 
 interface SnackbarNotificationProps {
-  open: boolean;
-  message: string;
-  severity: SnackbarSeverity;
-  onClose: () => void;
-  autoHideDuration?: number;
+  open: boolean
+  message: string
+  severity: SnackbarSeverity
+  onClose: () => void
+  autoHideDuration?: number
 }
 
 /**
@@ -31,7 +31,7 @@ export const SnackbarNotification: React.FC<SnackbarNotificationProps> = ({
         {message}
       </Alert>
     </Snackbar>
-  );
-};
+  )
+}
 
-export default SnackbarNotification;
+export default SnackbarNotification

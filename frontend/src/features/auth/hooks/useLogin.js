@@ -11,5 +11,5 @@ export const useLogin = () => {
     isLoading: false,
     handleChange: () => {},
     handleSubmit: () => {},
-  };
-};
+  }
+}

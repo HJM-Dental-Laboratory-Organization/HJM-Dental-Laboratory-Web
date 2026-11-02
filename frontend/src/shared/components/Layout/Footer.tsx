@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react'
 
 /**
  * Footer Component
@@ -6,7 +6,7 @@ import React from 'react';
  * Responsive design: stacked on mobile, horizontal on desktop
  */
 export const Footer: React.FC = () => {
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getFullYear()
 
   return (
     <footer className="border-t border-border bg-background py-6 px-4 md:px-6">
@@ -41,7 +41,7 @@ export const Footer: React.FC = () => {
         </div>
       </div>
     </footer>
-  );
-};
+  )
+}
 
-export default Footer;
+export default Footer

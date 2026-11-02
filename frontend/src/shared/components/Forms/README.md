@@ -9,6 +9,7 @@ This directory contains reusable form components for the HJM Dental Laboratory M
 A reusable form field component that wraps input fields with label and error display.
 
 **Features:**
+
 - Renders input field with label
 - Displays validation errors below field
 - Highlights invalid fields with red border
@@ -20,6 +21,7 @@ A reusable form field component that wraps input fields with label and error dis
 - Customizable styling with Tailwind CSS
 
 **Props:**
+
 - `name` (string, required): Field name for form integration
 - `label` (string, required): Label text displayed above the field
 - `type` (string, default: 'text'): Input type (text, email, password, number, date, etc.)
@@ -40,9 +42,9 @@ A reusable form field component that wraps input fields with label and error dis
 **Usage Example:**
 
 ```tsx
-import { FormField } from '@/shared/components';
-import { useForm } from '@/shared/hooks';
-import { validateEmail, validatePassword } from '@/shared/utils/validators';
+import { FormField } from '@/shared/components'
+import { useForm } from '@/shared/hooks'
+import { validateEmail, validatePassword } from '@/shared/utils/validators'
 
 function LoginForm() {
   const { values, errors, touched, handleChange, handleBlur, handleSubmit } = useForm({
@@ -52,9 +54,9 @@ function LoginForm() {
       password: (value) => validatePassword(value).error,
     },
     onSubmit: async (values) => {
-      await api.post('/auth/login', values);
+      await api.post('/auth/login', values)
     },
-  });
+  })
 
   return (
     <form onSubmit={handleSubmit}>
@@ -87,7 +89,7 @@ function LoginForm() {
 
       <button type="submit">Login</button>
     </form>
-  );
+  )
 }
 ```
 
@@ -96,7 +98,7 @@ function LoginForm() {
 The FormField component works seamlessly with the `useForm` hook and validator functions:
 
 ```tsx
-import { validateEmail, validatePassword, validateRequired } from '@/shared/utils/validators';
+import { validateEmail, validatePassword, validateRequired } from '@/shared/utils/validators'
 
 const { values, errors, touched, handleChange, handleBlur } = useForm({
   initialValues: { email: '', password: '' },
@@ -104,22 +106,24 @@ const { values, errors, touched, handleChange, handleBlur } = useForm({
     email: (value) => validateEmail(value).error,
     password: (value) => validatePassword(value).error,
   },
-});
+})
 ```
 
 **Styling:**
 
 The component uses Tailwind CSS for styling and supports:
+
 - Red border for invalid fields
 - Red focus ring for invalid fields
 - Green/blue focus ring for valid fields
 - Error icon (✕) next to error messages
-- Required field indicator (*)
+- Required field indicator (\*)
 - Helper text below the field
 
 **Accessibility:**
 
 The component includes full accessibility support:
+
 - Proper `aria-invalid` attribute
 - `aria-describedby` for error messages and helper text
 - Label associated with input using `htmlFor`
@@ -129,6 +133,7 @@ The component includes full accessibility support:
 **Testing:**
 
 The component includes comprehensive tests covering:
+
 - Rendering (label, input, placeholder, required indicator)
 - Input types (text, email, password, number, date, tel, url)
 - Error display (error message, error icon, red border)
@@ -141,6 +146,7 @@ The component includes comprehensive tests covering:
 - Focus and blur behavior
 
 Run tests with:
+
 ```bash
 npm test -- FormField.test.tsx
 ```
@@ -148,6 +154,7 @@ npm test -- FormField.test.tsx
 ## Requirements
 
 This component validates the following requirements:
+
 - **Requirement 12: Form Validation**
   - Display validation errors below each field
   - Highlight invalid fields with red border
@@ -157,6 +164,7 @@ This component validates the following requirements:
 ## Future Components
 
 Planned form components:
+
 - `FormError`: Standalone error message display
 - `FormSubmitButton`: Submit button with loading state
 - `Form`: Form wrapper with validation

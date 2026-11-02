@@ -1,22 +1,22 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext';
-import { FormField } from '../../../shared/components/Forms/FormField';
-import { Button } from '../../../shared/components/ui/button';
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../context/AuthContext'
+import { FormField } from '../../../shared/components/Forms/FormField'
+import { Button } from '../../../shared/components/ui/button'
 import {
   validateEmail,
   validatePassword,
   validateRequired,
   validateInvitationCode,
   validateMatch,
-} from '../../../shared/utils/validators';
+} from '../../../shared/utils/validators'
 
 /**
  * RegisterForm Component
- * 
+ *
  * Handles user registration with invitation code validation.
  * Integrates with AuthContext for registration.
- * 
+ *
  * Features:
  * - Invitation code input field with validation
  * - Email input field with format and uniqueness validation
@@ -26,12 +26,12 @@ import {
  * - Loading state during submission
  * - Error message display for validation and API errors
  * - Responsive form layout
- * 
+ *
  * Validates: Requirements 3 (User Registration with Invitation), Requirements 12 (Form Validation)
  */
 export const RegisterForm = () => {
-  const navigate = useNavigate();
-  const { register, isLoading } = useAuth();
+  const navigate = useNavigate()
+  const { register, isLoading } = useAuth()
 
   // Form state
   const [formData, setFormData] = useState({
@@ -41,7 +41,7 @@ export const RegisterForm = () => {
     username: '',
     password: '',
     confirmPassword: '',
-  });
+  })
 
   const [errors, setErrors] = useState({
     invitationCode: '',
@@ -51,7 +51,7 @@ export const RegisterForm = () => {
     password: '',
     confirmPassword: '',
     submit: '',
-  });
+  })
 
   const [touched, setTouched] = useState({
     invitationCode: false,
@@ -60,7 +60,7 @@ export const RegisterForm = () => {
     username: false,
     password: false,
     confirmPassword: false,
-  });
+  })
 
   /**
    * Validate a single field
@@ -68,72 +68,72 @@ export const RegisterForm = () => {
   const validateField = (name: string, value: string): string => {
     switch (name) {
       case 'invitationCode': {
-        const result = validateInvitationCode(value);
-        return result.error || '';
+        const result = validateInvitationCode(value)
+        return result.error || ''
       }
       case 'email': {
-        const result = validateEmail(value);
-        return result.error || '';
+        const result = validateEmail(value)
+        return result.error || ''
       }
       case 'fullName': {
-        const result = validateRequired(value, 'Full name');
-        return result.error || '';
+        const result = validateRequired(value, 'Full name')
+        return result.error || ''
       }
       case 'username': {
-        const result = validateRequired(value, 'Username');
-        return result.error || '';
+        const result = validateRequired(value, 'Username')
+        return result.error || ''
       }
       case 'password': {
-        const result = validatePassword(value);
-        return result.error || '';
+        const result = validatePassword(value)
+        return result.error || ''
       }
       case 'confirmPassword': {
-        const result = validateMatch(value, formData.password, 'Passwords');
-        return result.error || '';
+        const result = validateMatch(value, formData.password, 'Passwords')
+        return result.error || ''
       }
       default:
-        return '';
+        return ''
     }
-  };
+  }
 
   /**
    * Handle input change
    */
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
+    const { name, value } = e.target
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-    }));
+    }))
 
     // Clear error when user starts typing
     if (errors[name as keyof typeof errors]) {
       setErrors((prev) => ({
         ...prev,
         [name]: '',
-      }));
+      }))
     }
-  };
+  }
 
   /**
    * Handle field blur - validate and mark as touched
    */
   const handleBlur = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    const error = validateField(name, value);
+    const { name, value } = e.target
+    const error = validateField(name, value)
 
     setTouched((prev) => ({
       ...prev,
       [name]: true,
-    }));
+    }))
 
     if (error) {
       setErrors((prev) => ({
         ...prev,
         [name]: error,
-      }));
+      }))
     }
-  };
+  }
 
   /**
    * Validate all fields
@@ -147,9 +147,9 @@ export const RegisterForm = () => {
       password: validateField('password', formData.password),
       confirmPassword: validateField('confirmPassword', formData.confirmPassword),
       submit: '',
-    };
+    }
 
-    setErrors(newErrors);
+    setErrors(newErrors)
     setTouched({
       invitationCode: true,
       email: true,
@@ -157,7 +157,7 @@ export const RegisterForm = () => {
       username: true,
       password: true,
       confirmPassword: true,
-    });
+    })
 
     return (
       !newErrors.invitationCode &&
@@ -166,18 +166,18 @@ export const RegisterForm = () => {
       !newErrors.username &&
       !newErrors.password &&
       !newErrors.confirmPassword
-    );
-  };
+    )
+  }
 
   /**
    * Handle form submission
    */
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    e.preventDefault()
 
     // Validate form
     if (!validateForm()) {
-      return;
+      return
     }
 
     try {
@@ -188,26 +188,26 @@ export const RegisterForm = () => {
         fullName: formData.fullName,
         username: formData.username,
         password: formData.password,
-      });
+      })
 
       // Show success message
-      console.log('Registration successful');
+      console.log('Registration successful')
 
       // Redirect to dashboard
-      navigate('/dashboard');
+      navigate('/dashboard')
     } catch (error: any) {
       // Handle registration error
       const errorMessage =
         error?.response?.data?.error?.message ||
         error?.message ||
-        'An unexpected error occurred. Please try again later.';
+        'An unexpected error occurred. Please try again later.'
 
       setErrors((prev) => ({
         ...prev,
         submit: errorMessage,
-      }));
+      }))
     }
-  };
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -310,13 +310,9 @@ export const RegisterForm = () => {
       )}
 
       {/* Submit Button */}
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={isLoading}
-      >
+      <Button type="submit" className="w-full" disabled={isLoading}>
         {isLoading ? 'Creating account...' : 'Create Account'}
       </Button>
     </form>
-  );
-};
+  )
+}

@@ -1,16 +1,16 @@
-import React from 'react';
-import { Box, CircularProgress } from '@mui/material';
-import { useThemeColors } from '../../hooks';
+import React from 'react'
+import { Box, CircularProgress } from '@mui/material'
+import { useThemeColors } from '../../hooks'
 
 interface LoadingSpinnerProps {
-  message?: string;
+  message?: string
 }
 
 /**
  * Reusable loading spinner component
  */
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ message = 'Loading...' }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors()
 
   return (
     <Box
@@ -26,7 +26,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ message = 'Loadi
       <CircularProgress />
       <span style={{ color: colors.mutedColor }}>{message}</span>
     </Box>
-  );
-};
+  )
+}
 
-export default LoadingSpinner;
+export default LoadingSpinner

@@ -10,5 +10,5 @@ export const useDashboard = () => {
     isLoading: false,
     error: null,
     fetchStats: () => {},
-  };
-};
+  }
+}

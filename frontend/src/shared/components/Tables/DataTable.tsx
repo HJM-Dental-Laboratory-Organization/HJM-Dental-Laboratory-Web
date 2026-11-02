@@ -1,61 +1,61 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { Button } from '../ui/button';
+import React, { useState, useMemo, useCallback } from 'react'
+import { Button } from '../ui/button'
 
 /**
  * Column definition for DataTable
  */
 export interface DataTableColumn<T> {
-  key: keyof T;
-  label: string;
-  sortable?: boolean;
-  filterable?: boolean;
-  render?: (value: any, row: T) => React.ReactNode;
-  width?: string;
+  key: keyof T
+  label: string
+  sortable?: boolean
+  filterable?: boolean
+  render?: (value: any, row: T) => React.ReactNode
+  width?: string
 }
 
 /**
  * Row action definition
  */
 export interface RowAction<T> {
-  label: string;
-  icon?: React.ReactNode;
-  onClick: (row: T) => void;
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  className?: string;
+  label: string
+  icon?: React.ReactNode
+  onClick: (row: T) => void
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
+  className?: string
 }
 
 /**
  * DataTable props
  */
 export interface DataTableProps<T> {
-  columns: DataTableColumn<T>[];
-  data: T[];
-  loading?: boolean;
-  empty?: boolean;
-  emptyMessage?: string;
-  loadingMessage?: string;
-  onSort?: (sortBy: keyof T, sortOrder: 'asc' | 'desc') => void;
-  onFilter?: (filters: Record<string, any>) => void;
-  sortBy?: keyof T;
-  sortOrder?: 'asc' | 'desc';
-  filters?: Record<string, any>;
-  rowActions?: RowAction<T>[];
-  selectable?: boolean;
-  onRowSelect?: (selectedRows: T[]) => void;
-  selectedRows?: T[];
-  rowKey?: keyof T;
-  className?: string;
-  headerClassName?: string;
-  rowClassName?: string;
-  cellClassName?: string;
-  striped?: boolean;
-  hover?: boolean;
-  compact?: boolean;
+  columns: DataTableColumn<T>[]
+  data: T[]
+  loading?: boolean
+  empty?: boolean
+  emptyMessage?: string
+  loadingMessage?: string
+  onSort?: (sortBy: keyof T, sortOrder: 'asc' | 'desc') => void
+  onFilter?: (filters: Record<string, any>) => void
+  sortBy?: keyof T
+  sortOrder?: 'asc' | 'desc'
+  filters?: Record<string, any>
+  rowActions?: RowAction<T>[]
+  selectable?: boolean
+  onRowSelect?: (selectedRows: T[]) => void
+  selectedRows?: T[]
+  rowKey?: keyof T
+  className?: string
+  headerClassName?: string
+  rowClassName?: string
+  cellClassName?: string
+  striped?: boolean
+  hover?: boolean
+  compact?: boolean
 }
 
 /**
  * DataTable Component
- * 
+ *
  * A reusable, flexible table component with support for:
  * - Sorting by columns
  * - Filtering data
@@ -64,7 +64,7 @@ export interface DataTableProps<T> {
  * - Loading and empty states
  * - Responsive design
  * - Customizable styling
- * 
+ *
  * @example
  * ```tsx
  * const columns: DataTableColumn<User>[] = [
@@ -72,12 +72,12 @@ export interface DataTableProps<T> {
  *   { key: 'email', label: 'Email', sortable: true },
  *   { key: 'role', label: 'Role', sortable: true },
  * ];
- * 
+ *
  * const actions: RowAction<User>[] = [
  *   { label: 'Edit', onClick: (row) => handleEdit(row) },
  *   { label: 'Delete', onClick: (row) => handleDelete(row), variant: 'destructive' },
  * ];
- * 
+ *
  * <DataTable
  *   columns={columns}
  *   data={users}
@@ -115,103 +115,97 @@ const DataTableComponent = React.forwardRef<HTMLTableElement, DataTableProps<any
       hover = true,
       compact = false,
     },
-    ref
+    ref,
   ) => {
-    const [localSortBy, setLocalSortBy] = useState<keyof any | null>(sortBy || null);
-    const [localSortOrder, setLocalSortOrder] = useState<'asc' | 'desc'>(sortOrder);
-    const [localSelectedRows, setLocalSelectedRows] = useState<any[]>(selectedRows);
+    const [localSortBy, setLocalSortBy] = useState<keyof any | null>(sortBy || null)
+    const [localSortOrder, setLocalSortOrder] = useState<'asc' | 'desc'>(sortOrder)
+    const [localSelectedRows, setLocalSelectedRows] = useState<any[]>(selectedRows)
 
     /**
      * Handle column sort
      */
     const handleSort = useCallback(
       (column: DataTableColumn<any>) => {
-        if (!column.sortable) return;
+        if (!column.sortable) return
 
-        let newSortOrder: 'asc' | 'desc' = 'asc';
+        let newSortOrder: 'asc' | 'desc' = 'asc'
         if (localSortBy === column.key && localSortOrder === 'asc') {
-          newSortOrder = 'desc';
+          newSortOrder = 'desc'
         }
 
-        setLocalSortBy(column.key);
-        setLocalSortOrder(newSortOrder);
+        setLocalSortBy(column.key)
+        setLocalSortOrder(newSortOrder)
 
         if (onSort) {
-          onSort(column.key, newSortOrder);
+          onSort(column.key, newSortOrder)
         }
       },
-      [localSortBy, localSortOrder, onSort]
-    );
+      [localSortBy, localSortOrder, onSort],
+    )
 
     /**
      * Handle row selection
      */
     const handleRowSelect = useCallback(
       (row: any) => {
-        let newSelectedRows: any[];
+        let newSelectedRows: any[]
         const isSelected = localSelectedRows.some(
-          (r) => r[rowKey as string] === row[rowKey as string]
-        );
+          (r) => r[rowKey as string] === row[rowKey as string],
+        )
 
         if (isSelected) {
           newSelectedRows = localSelectedRows.filter(
-            (r) => r[rowKey as string] !== row[rowKey as string]
-          );
+            (r) => r[rowKey as string] !== row[rowKey as string],
+          )
         } else {
-          newSelectedRows = [...localSelectedRows, row];
+          newSelectedRows = [...localSelectedRows, row]
         }
 
-        setLocalSelectedRows(newSelectedRows);
+        setLocalSelectedRows(newSelectedRows)
         if (onRowSelect) {
-          onRowSelect(newSelectedRows);
+          onRowSelect(newSelectedRows)
         }
       },
-      [localSelectedRows, rowKey, onRowSelect]
-    );
+      [localSelectedRows, rowKey, onRowSelect],
+    )
 
     /**
      * Handle select all
      */
     const handleSelectAll = useCallback(() => {
       if (localSelectedRows.length === data.length) {
-        setLocalSelectedRows([]);
+        setLocalSelectedRows([])
         if (onRowSelect) {
-          onRowSelect([]);
+          onRowSelect([])
         }
       } else {
-        setLocalSelectedRows(data);
+        setLocalSelectedRows(data)
         if (onRowSelect) {
-          onRowSelect(data);
+          onRowSelect(data)
         }
       }
-    }, [data, localSelectedRows, onRowSelect]);
+    }, [data, localSelectedRows, onRowSelect])
 
     /**
      * Check if row is selected
      */
     const isRowSelected = useCallback(
       (row: any) => {
-        return localSelectedRows.some(
-          (r) => r[rowKey as string] === row[rowKey as string]
-        );
+        return localSelectedRows.some((r) => r[rowKey as string] === row[rowKey as string])
       },
-      [localSelectedRows, rowKey]
-    );
+      [localSelectedRows, rowKey],
+    )
 
     /**
      * Get sort icon for column
      */
     const getSortIcon = (column: DataTableColumn<any>) => {
-      if (!column.sortable) return null;
+      if (!column.sortable) return null
       if (localSortBy !== column.key) {
-        return <span className="text-gray-400 ml-1">⇅</span>;
+        return <span className="text-gray-400 ml-1">⇅</span>
       }
-      return (
-        <span className="text-dental-700 ml-1">
-          {localSortOrder === 'asc' ? '↑' : '↓'}
-        </span>
-      );
-    };
+      return <span className="text-dental-700 ml-1">{localSortOrder === 'asc' ? '↑' : '↓'}</span>
+    }
 
     // Render loading state
     if (loading) {
@@ -222,7 +216,7 @@ const DataTableComponent = React.forwardRef<HTMLTableElement, DataTableProps<any
           </div>
           <p className="mt-4 text-gray-600">{loadingMessage}</p>
         </div>
-      );
+      )
     }
 
     // Render empty state
@@ -231,12 +225,12 @@ const DataTableComponent = React.forwardRef<HTMLTableElement, DataTableProps<any
         <div className={`w-full p-8 text-center ${className}`}>
           <p className="text-gray-500">{emptyMessage}</p>
         </div>
-      );
+      )
     }
 
-    const paddingClass = compact ? 'px-3 py-2' : 'px-4 py-3';
-    const rowHoverClass = hover ? 'hover:bg-gray-50' : '';
-    const stripedClass = striped ? 'odd:bg-white even:bg-gray-50' : 'bg-white';
+    const paddingClass = compact ? 'px-3 py-2' : 'px-4 py-3'
+    const rowHoverClass = hover ? 'hover:bg-gray-50' : ''
+    const stripedClass = striped ? 'odd:bg-white even:bg-gray-50' : 'bg-white'
 
     return (
       <div className={`w-full overflow-x-auto ${className}`}>
@@ -279,9 +273,7 @@ const DataTableComponent = React.forwardRef<HTMLTableElement, DataTableProps<any
 
               {/* Actions column header */}
               {rowActions.length > 0 && (
-                <th className={`${paddingClass} text-left font-semibold text-gray-700`}>
-                  Actions
-                </th>
+                <th className={`${paddingClass} text-left font-semibold text-gray-700`}>Actions</th>
               )}
             </tr>
           </thead>
@@ -343,14 +335,14 @@ const DataTableComponent = React.forwardRef<HTMLTableElement, DataTableProps<any
           </tbody>
         </table>
       </div>
-    );
-  }
-);
+    )
+  },
+)
 
-DataTableComponent.displayName = 'DataTable';
+DataTableComponent.displayName = 'DataTable'
 
-export const DataTable = DataTableComponent as <T,>(
-  props: DataTableProps<T> & { ref?: React.ForwardedRef<HTMLTableElement> }
-) => JSX.Element;
+export const DataTable = DataTableComponent as <T>(
+  props: DataTableProps<T> & { ref?: React.ForwardedRef<HTMLTableElement> },
+) => JSX.Element
 
-export default DataTable;
+export default DataTable

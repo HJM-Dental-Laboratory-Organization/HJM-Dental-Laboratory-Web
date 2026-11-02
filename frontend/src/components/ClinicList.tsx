@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react'
 import {
   Box,
   Button,
@@ -14,41 +14,43 @@ import {
   TextField,
   Typography,
   InputAdornment,
-} from '@mui/material';
-import { Search as SearchIcon, Add as AddIcon, Edit as EditIcon } from '@mui/icons-material';
-import { clinicService } from '../services';
-import { Clinic } from '../types/api';
-import { ClinicForm } from './ClinicForm';
+} from '@mui/material'
+import { Search as SearchIcon, Add as AddIcon, Edit as EditIcon } from '@mui/icons-material'
+import { clinicService } from '../services'
+import { Clinic } from '../types/api'
+import { ClinicForm } from './ClinicForm'
 
 export function ClinicList() {
-  const [clinics, setClinics] = useState<Clinic[]>([]);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [selectedClinic, setSelectedClinic] = useState<Clinic | null>(null);
+  const [clinics, setClinics] = useState<Clinic[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [selectedClinic, setSelectedClinic] = useState<Clinic | null>(null)
 
   useEffect(() => {
-    loadClinics();
-  }, []);
+    loadClinics()
+  }, [])
 
   const loadClinics = async () => {
     try {
-      const response = await clinicService.getAll();
-      setClinics(response.value);
-      setLoading(false);
+      const response = await clinicService.getAll()
+      setClinics(response.value)
+      setLoading(false)
     } catch (error) {
-      console.error('Failed to load clinics:', error);
-      setLoading(false);
+      console.error('Failed to load clinics:', error)
+      setLoading(false)
     }
-  };
+  }
 
-  const filteredClinics = useMemo(() => 
-    clinics.filter(clinic =>
-      clinic.clinicName.toLowerCase().includes(search.toLowerCase()) ||
-      (clinic.clinicAddress?.toLowerCase().includes(search.toLowerCase()))
-    ),
-    [clinics, search]
-  );
+  const filteredClinics = useMemo(
+    () =>
+      clinics.filter(
+        (clinic) =>
+          clinic.clinicName.toLowerCase().includes(search.toLowerCase()) ||
+          clinic.clinicAddress?.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [clinics, search],
+  )
 
   return (
     <Box>
@@ -58,8 +60,8 @@ export function ClinicList() {
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => {
-            setSelectedClinic(null);
-            setShowForm(true);
+            setSelectedClinic(null)
+            setShowForm(true)
           }}
         >
           Add Clinic
@@ -98,11 +100,15 @@ export function ClinicList() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={5} align="center">Loading clinics...</TableCell>
+                  <TableCell colSpan={5} align="center">
+                    Loading clinics...
+                  </TableCell>
                 </TableRow>
               ) : filteredClinics.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} align="center">No clinics found</TableCell>
+                  <TableCell colSpan={5} align="center">
+                    No clinics found
+                  </TableCell>
                 </TableRow>
               ) : (
                 filteredClinics.map((clinic) => (
@@ -115,8 +121,8 @@ export function ClinicList() {
                       <IconButton
                         size="small"
                         onClick={() => {
-                          setSelectedClinic(clinic);
-                          setShowForm(true);
+                          setSelectedClinic(clinic)
+                          setShowForm(true)
                         }}
                       >
                         <EditIcon />
@@ -133,16 +139,16 @@ export function ClinicList() {
       <ClinicForm
         open={showForm}
         onClose={() => {
-          setShowForm(false);
-          setSelectedClinic(null);
+          setShowForm(false)
+          setSelectedClinic(null)
         }}
         onSubmit={async () => {
-          await loadClinics();
-          setShowForm(false);
-          setSelectedClinic(null);
+          await loadClinics()
+          setShowForm(false)
+          setSelectedClinic(null)
         }}
         clinic={selectedClinic}
       />
     </Box>
-  );
+  )
 }

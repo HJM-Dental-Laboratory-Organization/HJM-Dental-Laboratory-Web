@@ -24,4 +24,4 @@
  * @property {string | null} error
  */
 
-export {};
+export {}

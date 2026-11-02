@@ -1,41 +1,44 @@
-import { useState } from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import { clientService } from '../services';
+import { useState } from 'react'
+import Dialog from '@mui/material/Dialog'
+import DialogTitle from '@mui/material/DialogTitle'
+import DialogContent from '@mui/material/DialogContent'
+import DialogActions from '@mui/material/DialogActions'
+import Button from '@mui/material/Button'
+import TextField from '@mui/material/TextField'
+import { clientService } from '../services'
 
 interface Props {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: () => void;
+  open: boolean
+  onClose: () => void
+  onSubmit: () => void
 }
 
 export function ClientForm({ open, onClose, onSubmit }: Props) {
-  const [clientName, setClientName] = useState('');
-  const [contactInfo, setContactInfo] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [clientName, setClientName] = useState('')
+  const [contactInfo, setContactInfo] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!clientName.trim()) return;
+    e.preventDefault()
+    if (!clientName.trim()) return
 
     try {
-      setSubmitting(true);
-      setError(null);
-      await clientService.create({ clientName: clientName.trim(), contactInfo: contactInfo.trim() || undefined });
-      setClientName('');
-      setContactInfo('');
-      onSubmit();
+      setSubmitting(true)
+      setError(null)
+      await clientService.create({
+        clientName: clientName.trim(),
+        contactInfo: contactInfo.trim() || undefined,
+      })
+      setClientName('')
+      setContactInfo('')
+      onSubmit()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create client');
+      setError(err instanceof Error ? err.message : 'Failed to create client')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
     <Dialog open={open} onClose={onClose}>
@@ -58,9 +61,7 @@ export function ClientForm({ open, onClose, onSubmit }: Props) {
             value={contactInfo}
             onChange={(e) => setContactInfo(e.target.value)}
           />
-          {error && (
-            <div style={{ color: 'red', marginTop: 8 }}>{error}</div>
-          )}
+          {error && <div style={{ color: 'red', marginTop: 8 }}>{error}</div>}
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
@@ -70,5 +71,5 @@ export function ClientForm({ open, onClose, onSubmit }: Props) {
         </DialogActions>
       </form>
     </Dialog>
-  );
+  )
 }

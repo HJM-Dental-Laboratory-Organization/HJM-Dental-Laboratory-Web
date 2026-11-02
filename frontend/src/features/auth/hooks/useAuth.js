@@ -13,5 +13,5 @@ export const useAuth = () => {
     login: () => {},
     logout: () => {},
     register: () => {},
-  };
-};
+  }
+}

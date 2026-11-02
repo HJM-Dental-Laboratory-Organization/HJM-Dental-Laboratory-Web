@@ -1,7 +1,7 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '@/context/AuthContext';
-import { ROUTES, ROLE_PERMISSIONS, USER_ROLES } from '@/shared/utils/constants';
+import React from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { ROUTES, ROLE_PERMISSIONS, UserRole } from '@/shared/utils/constants'
 import {
   LayoutDashboard,
   Building2,
@@ -11,18 +11,18 @@ import {
   Mail,
   Settings,
   ChevronRight,
-} from 'lucide-react';
+} from 'lucide-react'
 
 interface SidebarProps {
-  isOpen?: boolean;
-  onClose?: () => void;
+  isOpen?: boolean
+  onClose?: () => void
 }
 
 interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ReactNode;
-  requiredPermission: string;
+  label: string
+  href: string
+  icon: React.ReactNode
+  requiredPermission: string
 }
 
 /**
@@ -31,8 +31,8 @@ interface NavItem {
  * Responsive design: hidden on mobile, collapsed on tablet, full on desktop
  */
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
-  const { user } = useAuth();
-  const location = useLocation();
+  const { user } = useAuth()
+  const location = useLocation()
 
   // Navigation items with required permissions
   const navItems: NavItem[] = [
@@ -78,13 +78,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
       icon: <Settings className="h-5 w-5" />,
       requiredPermission: 'manage_users',
     },
-  ];
+  ]
 
   // Filter items based on user role
-  const userPermissions = user ? ROLE_PERMISSIONS[user.role as keyof typeof USER_ROLES] : [];
-  const visibleItems = navItems.filter((item) => userPermissions.includes(item.requiredPermission));
+  const userPermissions = user ? ROLE_PERMISSIONS[user.role as UserRole] || [] : []
+  const visibleItems = navItems.filter((item) => userPermissions.includes(item.requiredPermission))
 
-  const isActive = (href: string) => location.pathname === href;
+  const isActive = (href: string) => location.pathname === href
 
   return (
     <>
@@ -123,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
         </nav>
       </aside>
     </>
-  );
-};
+  )
+}
 
-export default Sidebar;
+export default Sidebar

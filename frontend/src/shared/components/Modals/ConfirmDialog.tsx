@@ -1,28 +1,27 @@
-import React from 'react';
-import Modal, { ModalProps } from './Modal';
-import { Button } from '../ui/button';
+import React from 'react'
+import Modal, { ModalProps } from './Modal'
+import { Button } from '../ui/button'
 
 /**
  * ConfirmDialog component props
  */
-export interface ConfirmDialogProps
-  extends Omit<ModalProps, 'children' | 'footer'> {
+export interface ConfirmDialogProps extends Omit<ModalProps, 'children' | 'footer'> {
   /** Dialog message/content */
-  message: string;
+  message: string
   /** Confirmation button text */
-  confirmText?: string;
+  confirmText?: string
   /** Cancel button text */
-  cancelText?: string;
+  cancelText?: string
   /** Confirmation button variant */
-  confirmVariant?: 'default' | 'destructive';
+  confirmVariant?: 'default' | 'destructive'
   /** Callback when confirmed */
-  onConfirm: () => void | Promise<void>;
+  onConfirm: () => void | Promise<void>
   /** Callback when cancelled */
-  onCancel?: () => void;
+  onCancel?: () => void
   /** Whether confirmation is loading */
-  isLoading?: boolean;
+  isLoading?: boolean
   /** Optional description text */
-  description?: string;
+  description?: string
 }
 
 /**
@@ -75,20 +74,20 @@ export const ConfirmDialog = React.forwardRef<HTMLDivElement, ConfirmDialogProps
       size = 'md',
       ...modalProps
     },
-    ref
+    ref,
   ) => {
     const handleConfirm = async () => {
       try {
-        await onConfirm();
+        await onConfirm()
       } catch (error) {
-        console.error('Confirmation error:', error);
+        console.error('Confirmation error:', error)
       }
-    };
+    }
 
     const handleCancel = () => {
-      onCancel?.();
-      onClose();
-    };
+      onCancel?.()
+      onClose()
+    }
 
     return (
       <Modal
@@ -131,15 +130,13 @@ export const ConfirmDialog = React.forwardRef<HTMLDivElement, ConfirmDialogProps
       >
         <div className="space-y-4">
           <p className="text-gray-700">{message}</p>
-          {description && (
-            <p className="text-sm text-gray-500">{description}</p>
-          )}
+          {description && <p className="text-sm text-gray-500">{description}</p>}
         </div>
       </Modal>
-    );
-  }
-);
+    )
+  },
+)
 
-ConfirmDialog.displayName = 'ConfirmDialog';
+ConfirmDialog.displayName = 'ConfirmDialog'
 
-export default ConfirmDialog;
+export default ConfirmDialog

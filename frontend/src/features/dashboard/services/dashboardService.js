@@ -15,4 +15,4 @@ export const dashboardService = {
   getCompletionRate: async () => {
     // Implementation
   },
-};
+}

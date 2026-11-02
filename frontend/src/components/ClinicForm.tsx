@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogTitle,
@@ -10,56 +10,58 @@ import {
   FormControl,
   InputLabel,
   Select,
-} from '@mui/material';
-import { clinicService } from '../services';
-import type { Clinic } from '../types/api';
+} from '@mui/material'
+import { clinicService } from '../services'
+import type { Clinic } from '../types/api'
 
 interface Props {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: () => Promise<void>;
-  clinic?: Clinic | null;
+  open: boolean
+  onClose: () => void
+  onSubmit: () => Promise<void>
+  clinic?: Clinic | null
 }
 
 export function ClinicForm({ open, onClose, onSubmit, clinic }: Props) {
-  const [name, setName] = useState(clinic?.clinicName || '');
-  const [address, setAddress] = useState(clinic?.clinicAddress || '');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(clinic?.clinicName || '')
+  const [address, setAddress] = useState(clinic?.clinicAddress || '')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // Reset form when clinic prop changes
   useEffect(() => {
-    setName(clinic?.clinicName || '');
-    setAddress(clinic?.clinicAddress || '');
-  }, [clinic]);
+    setName(clinic?.clinicName || '')
+    setAddress(clinic?.clinicAddress || '')
+  }, [clinic])
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+    e.preventDefault()
+    if (!name.trim()) return
 
     try {
-      setSubmitting(true);
-      setError(null);
+      setSubmitting(true)
+      setError(null)
       const clinicData = {
         name: name.trim(),
-        address: address.trim() || null
-      };
-
-      if (clinic) {
-        await clinicService.update(clinic.clinicID, clinicData);
-      } else {
-        await clinicService.create(clinicData);
+        address: address.trim() || null,
       }
 
-      setName('');
-      setAddress('');
-      await onSubmit();
+      if (clinic) {
+        await clinicService.update(clinic.clinicID, clinicData)
+      } else {
+        await clinicService.create(clinicData)
+      }
+
+      setName('')
+      setAddress('')
+      await onSubmit()
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Failed to ${clinic ? 'update' : 'create'} clinic`);
+      setError(
+        err instanceof Error ? err.message : `Failed to ${clinic ? 'update' : 'create'} clinic`,
+      )
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -87,21 +89,15 @@ export function ClinicForm({ open, onClose, onSubmit, clinic }: Props) {
             sx={{ mb: 2 }}
           />
           {/* Phone field removed, not in schema */}
-          {error && (
-            <div style={{ color: 'red', marginTop: 8 }}>{error}</div>
-          )}
+          {error && <div style={{ color: 'red', marginTop: 8 }}>{error}</div>}
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
-          <Button 
-            type="submit"
-            variant="contained"
-            disabled={submitting || !name.trim()}
-          >
+          <Button type="submit" variant="contained" disabled={submitting || !name.trim()}>
             {clinic ? 'Update Clinic' : 'Add Clinic'}
           </Button>
         </DialogActions>
       </form>
     </Dialog>
-  );
+  )
 }

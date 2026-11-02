@@ -27,4 +27,4 @@ export const paymentService = {
   updateStatus: async (id, status) => {
     // Implementation
   },
-};
+}

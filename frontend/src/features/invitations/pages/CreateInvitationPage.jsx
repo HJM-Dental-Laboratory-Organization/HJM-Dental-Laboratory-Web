@@ -4,9 +4,5 @@
  */
 
 export const CreateInvitationPage = () => {
-  return (
-    <div className="create-invitation-page">
-      {/* Create invitation page implementation */}
-    </div>
-  );
-};
+  return <div className="create-invitation-page">{/* Create invitation page implementation */}</div>
+}

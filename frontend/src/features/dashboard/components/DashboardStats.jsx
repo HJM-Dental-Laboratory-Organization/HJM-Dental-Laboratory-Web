@@ -4,9 +4,5 @@
  */
 
 export const DashboardStats = () => {
-  return (
-    <div className="dashboard-stats">
-      {/* Dashboard stats implementation */}
-    </div>
-  );
-};
+  return <div className="dashboard-stats">{/* Dashboard stats implementation */}</div>
+}

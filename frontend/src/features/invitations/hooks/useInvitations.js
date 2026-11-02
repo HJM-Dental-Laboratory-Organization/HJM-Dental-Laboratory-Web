@@ -10,5 +10,5 @@ export const useInvitations = () => {
     isLoading: false,
     error: null,
     fetchInvitations: () => {},
-  };
-};
+  }
+}

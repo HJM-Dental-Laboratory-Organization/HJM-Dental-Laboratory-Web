@@ -1,27 +1,27 @@
-import React, { useState, useCallback } from 'react';
-import { Button } from '../ui/button';
+import React, { useState, useCallback } from 'react'
+import { Button } from '../ui/button'
 
 /**
  * Pagination component props
  */
 export interface PaginationProps {
-  page: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-  onNextPage?: () => void;
-  onPrevPage?: () => void;
-  className?: string;
-  showPageNumbers?: boolean;
-  maxVisiblePages?: number;
-  disabled?: boolean;
+  page: number
+  totalPages: number
+  onPageChange: (page: number) => void
+  onNextPage?: () => void
+  onPrevPage?: () => void
+  className?: string
+  showPageNumbers?: boolean
+  maxVisiblePages?: number
+  disabled?: boolean
 }
 
 /**
  * Pagination Component
- * 
+ *
  * A reusable pagination component for managing page navigation in tables and lists.
  * Displays page navigation controls with previous/next buttons and optional page numbers.
- * 
+ *
  * Features:
  * - Previous/Next page navigation
  * - Direct page navigation via input or page number buttons
@@ -29,7 +29,7 @@ export interface PaginationProps {
  * - Responsive design (mobile-friendly with 44x44px minimum touch targets)
  * - Disabled state support
  * - Customizable page number display
- * 
+ *
  * @example
  * ```tsx
  * const { page, totalPages, goToPage, nextPage, prevPage } = usePagination({
@@ -37,7 +37,7 @@ export interface PaginationProps {
  *   initialLimit: 10,
  *   initialTotal: 100,
  * });
- * 
+ *
  * <Pagination
  *   page={page}
  *   totalPages={totalPages}
@@ -61,30 +61,30 @@ const PaginationComponent = React.forwardRef<HTMLDivElement, PaginationProps>(
       maxVisiblePages = 5,
       disabled = false,
     },
-    ref
+    ref,
   ) => {
-    const [inputValue, setInputValue] = useState<string>(String(page));
+    const [inputValue, setInputValue] = useState<string>(String(page))
 
     /**
      * Handle direct page input
      */
     const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-      setInputValue(e.target.value);
-    }, []);
+      setInputValue(e.target.value)
+    }, [])
 
     /**
      * Handle page input submission
      */
     const handleInputSubmit = useCallback(() => {
-      const newPage = parseInt(inputValue, 10);
+      const newPage = parseInt(inputValue, 10)
       if (!isNaN(newPage) && newPage >= 1 && newPage <= totalPages) {
-        onPageChange(newPage);
-        setInputValue(String(newPage));
+        onPageChange(newPage)
+        setInputValue(String(newPage))
       } else {
         // Reset to current page if invalid
-        setInputValue(String(page));
+        setInputValue(String(page))
       }
-    }, [inputValue, page, totalPages, onPageChange]);
+    }, [inputValue, page, totalPages, onPageChange])
 
     /**
      * Handle Enter key in input
@@ -92,41 +92,41 @@ const PaginationComponent = React.forwardRef<HTMLDivElement, PaginationProps>(
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
-          handleInputSubmit();
+          handleInputSubmit()
         }
       },
-      [handleInputSubmit]
-    );
+      [handleInputSubmit],
+    )
 
     /**
      * Calculate visible page numbers
      */
     const getVisiblePages = (): number[] => {
       if (totalPages <= maxVisiblePages) {
-        return Array.from({ length: totalPages }, (_, i) => i + 1);
+        return Array.from({ length: totalPages }, (_, i) => i + 1)
       }
 
-      const pages: number[] = [];
-      const halfVisible = Math.floor(maxVisiblePages / 2);
+      const pages: number[] = []
+      const halfVisible = Math.floor(maxVisiblePages / 2)
 
-      let start = Math.max(1, page - halfVisible);
-      let end = Math.min(totalPages, start + maxVisiblePages - 1);
+      let start = Math.max(1, page - halfVisible)
+      let end = Math.min(totalPages, start + maxVisiblePages - 1)
 
       // Adjust start if we're near the end
       if (end - start + 1 < maxVisiblePages) {
-        start = Math.max(1, end - maxVisiblePages + 1);
+        start = Math.max(1, end - maxVisiblePages + 1)
       }
 
       for (let i = start; i <= end; i++) {
-        pages.push(i);
+        pages.push(i)
       }
 
-      return pages;
-    };
+      return pages
+    }
 
-    const visiblePages = getVisiblePages();
-    const canGoPrev = page > 1;
-    const canGoNext = page < totalPages;
+    const visiblePages = getVisiblePages()
+    const canGoPrev = page > 1
+    const canGoNext = page < totalPages
 
     return (
       <div
@@ -245,14 +245,14 @@ const PaginationComponent = React.forwardRef<HTMLDivElement, PaginationProps>(
           </div>
         )}
       </div>
-    );
-  }
-);
+    )
+  },
+)
 
-PaginationComponent.displayName = 'Pagination';
+PaginationComponent.displayName = 'Pagination'
 
 export const Pagination = PaginationComponent as React.ForwardRefExoticComponent<
   PaginationProps & React.RefAttributes<HTMLDivElement>
->;
+>
 
-export default Pagination;
+export default Pagination

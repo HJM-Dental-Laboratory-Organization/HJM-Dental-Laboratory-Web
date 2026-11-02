@@ -1,16 +1,24 @@
-import React from "react";
-import { Box, Typography, Paper, Button, Avatar } from "@mui/material";
+import React from 'react'
+import { Box, Typography, Paper, Button, Avatar } from '@mui/material'
 
 export default function InCases() {
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>In-Cases Dashboard</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
+        In-Cases Dashboard
+      </Typography>
       {/* Welcome and Clock */}
       <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-        <Paper sx={{ flex: 1, p: 3, display: 'flex', alignItems: 'center', gap: 3, borderRadius: 2 }}>
+        <Paper
+          sx={{ flex: 1, p: 3, display: 'flex', alignItems: 'center', gap: 3, borderRadius: 2 }}
+        >
           <Box>
-            <Typography variant="body1" sx={{ fontWeight: 500 }}>Welcome back, E.delacruz!</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>Here are your in-cases for today.</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 500 }}>
+              Welcome back, E.delacruz!
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Here are your in-cases for today.
+            </Typography>
             <Box sx={{ display: 'flex', gap: 3, mt: 1 }}>
               <Box>
                 <span style={{ color: '#a8b0bd', fontSize: 13 }}>Total In-Cases</span>
@@ -24,20 +32,45 @@ export default function InCases() {
           </Box>
           <Avatar src="/avatar.png" sx={{ width: 48, height: 48 }} />
         </Paper>
-        <Paper sx={{ minWidth: 160, p: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 2 }}>
-          <Typography variant="h4" sx={{ color: '#2f7dff', fontWeight: 700 }}>12:34</Typography>
+        <Paper
+          sx={{
+            minWidth: 160,
+            p: 3,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 2,
+          }}
+        >
+          <Typography variant="h4" sx={{ color: '#2f7dff', fontWeight: 700 }}>
+            12:34
+          </Typography>
         </Paper>
       </Box>
       {/* In-Cases Section */}
       <Paper sx={{ p: 3, borderRadius: 2, mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6">Job Orders</Typography>
-          <input type="search" placeholder="Search job orders…" style={{ maxWidth: 300, padding: '8px 14px', borderRadius: 999, border: '1px solid #2a2f3a', background: '#171a21', color: '#e7ecf3', outline: 'none' }} />
+          <input
+            type="search"
+            placeholder="Search job orders…"
+            style={{
+              maxWidth: 300,
+              padding: '8px 14px',
+              borderRadius: 999,
+              border: '1px solid #2a2f3a',
+              background: '#171a21',
+              color: '#e7ecf3',
+              outline: 'none',
+            }}
+          />
         </Box>
         {/* Example job order cards could go here */}
         <Box sx={{ color: '#a8b0bd', fontSize: 13 }}>No job orders to display.</Box>
       </Paper>
-      <Box sx={{ color: '#a8b0bd', fontSize: 12, textAlign: 'center', mt: 2 }}>© HJM Dental Laboratory · v1.0</Box>
+      <Box sx={{ color: '#a8b0bd', fontSize: 12, textAlign: 'center', mt: 2 }}>
+        © HJM Dental Laboratory · v1.0
+      </Box>
     </Box>
-  );
+  )
 }

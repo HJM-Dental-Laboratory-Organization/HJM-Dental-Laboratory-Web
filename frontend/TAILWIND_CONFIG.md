@@ -7,7 +7,9 @@ This document describes the Tailwind CSS configuration for the HJM Dental Labora
 ## Configuration Files
 
 ### 1. `tailwind.config.js`
+
 Main Tailwind CSS configuration file that defines:
+
 - Content paths for component scanning
 - Theme customization (colors, spacing, typography, etc.)
 - Responsive breakpoints
@@ -15,19 +17,25 @@ Main Tailwind CSS configuration file that defines:
 - Plugins
 
 ### 2. `postcss.config.js`
+
 PostCSS configuration that processes Tailwind directives:
+
 - Tailwind CSS plugin
 - Autoprefixer for vendor prefixes
 
 ### 3. `src/styles/globals.css`
+
 Global CSS file that:
+
 - Imports Tailwind directives (@tailwind base, components, utilities)
 - Defines CSS custom properties (variables)
 - Implements responsive utility classes
 - Provides dental theme-specific styles
 
 ### 4. `vite.config.ts`
+
 Vite configuration that:
+
 - Integrates React plugin
 - Configures development server
 - Sets up API proxy for backend
@@ -52,6 +60,7 @@ xl:  1280px  - Large desktop
 4. **lg:** prefix for desktops (1024px+)
 
 Example:
+
 ```html
 <!-- Mobile: 1 column, Tablet: 2 columns, Desktop: 3 columns -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,6 +73,7 @@ Example:
 ### Colors
 
 #### Dental Theme Colors
+
 - **dental-700**: Primary dental blue (#0066cc)
 - **teal-700**: Accent teal (#00a8a8)
 - **success**: Green (#10b981)
@@ -72,11 +82,10 @@ Example:
 - **info**: Blue (#3b82f6)
 
 #### Usage
+
 ```html
 <!-- Using dental colors -->
-<button class="bg-dental-700 text-white hover:bg-dental-800">
-  Primary Button
-</button>
+<button class="bg-dental-700 text-white hover:bg-dental-800">Primary Button</button>
 
 <!-- Using semantic colors -->
 <div class="bg-success text-white">Success Message</div>
@@ -87,6 +96,7 @@ Example:
 ### Spacing
 
 Consistent spacing scale:
+
 ```
 xs: 0.25rem (4px)
 sm: 0.5rem  (8px)
@@ -100,6 +110,7 @@ xl: 2rem    (32px)
 ### Typography
 
 #### Font Sizes
+
 ```
 xs:  0.75rem   (12px)
 sm:  0.875rem  (14px)
@@ -112,6 +123,7 @@ xl:  1.25rem   (20px)
 ```
 
 #### Font Weights
+
 ```
 light:     300
 normal:    400
@@ -121,6 +133,7 @@ bold:      700
 ```
 
 #### Line Heights
+
 ```
 tight:    1.25
 normal:   1.5
@@ -468,14 +481,10 @@ Always start with mobile styles and add responsive prefixes for larger screens:
 
 ```html
 <!-- Good: Mobile-first -->
-<div class="text-sm md:text-base lg:text-lg">
-  Responsive text
-</div>
+<div class="text-sm md:text-base lg:text-lg">Responsive text</div>
 
 <!-- Avoid: Desktop-first -->
-<div class="text-lg md:text-base sm:text-sm">
-  Not mobile-first
-</div>
+<div class="text-lg md:text-base sm:text-sm">Not mobile-first</div>
 ```
 
 ### 2. Use Responsive Utilities
@@ -500,14 +509,10 @@ Use the spacing scale consistently:
 
 ```html
 <!-- Good: Using spacing scale -->
-<div class="p-4 md:p-6 lg:p-8">
-  Content with consistent spacing
-</div>
+<div class="p-4 md:p-6 lg:p-8">Content with consistent spacing</div>
 
 <!-- Avoid: Arbitrary values -->
-<div style="padding: 17px;">
-  Inconsistent spacing
-</div>
+<div style="padding: 17px;">Inconsistent spacing</div>
 ```
 
 ### 4. Semantic Colors
@@ -530,9 +535,7 @@ Always consider accessibility:
 
 ```html
 <!-- Good: Accessible button -->
-<button class="btn-touch focus:ring-2 focus:ring-dental-700">
-  Accessible button
-</button>
+<button class="btn-touch focus:ring-2 focus:ring-dental-700">Accessible button</button>
 
 <!-- Avoid: Small, inaccessible button -->
 <button class="px-2 py-1">Small button</button>

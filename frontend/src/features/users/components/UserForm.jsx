@@ -4,9 +4,5 @@
  */
 
 export const UserForm = () => {
-  return (
-    <div className="user-form">
-      {/* User form implementation */}
-    </div>
-  );
-};
+  return <div className="user-form">{/* User form implementation */}</div>
+}

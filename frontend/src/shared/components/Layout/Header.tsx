@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
-import { Button } from '@/shared/components/ui/button';
-import { Menu, X, LogOut, User } from 'lucide-react';
+import React, { useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
+import { Button } from '@/shared/components/ui/button'
+import { Menu, X, LogOut, User } from 'lucide-react'
 
 interface HeaderProps {
-  onMenuClick?: () => void;
-  isSidebarOpen?: boolean;
+  onMenuClick?: () => void
+  isSidebarOpen?: boolean
 }
 
 /**
@@ -14,12 +14,12 @@ interface HeaderProps {
  * Responsive design: hamburger menu on mobile, full menu on desktop
  */
 export const Header: React.FC<HeaderProps> = ({ onMenuClick, isSidebarOpen = false }) => {
-  const { user, logout } = useAuth();
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const { user, logout } = useAuth()
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
 
   const handleLogout = () => {
-    logout();
-  };
+    logout()
+  }
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background shadow-sm">
@@ -32,11 +32,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, isSidebarOpen = fal
             className="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-md hover:bg-accent"
             aria-label="Toggle menu"
           >
-            {isSidebarOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
+            {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
           {/* Logo/Brand */}
@@ -100,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, isSidebarOpen = fal
         </div>
       </div>
     </header>
-  );
-};
+  )
+}
 
-export default Header;
+export default Header

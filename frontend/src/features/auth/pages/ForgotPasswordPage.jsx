@@ -4,9 +4,5 @@
  */
 
 export const ForgotPasswordPage = () => {
-  return (
-    <div className="forgot-password-page">
-      {/* Forgot password page implementation */}
-    </div>
-  );
-};
+  return <div className="forgot-password-page">{/* Forgot password page implementation */}</div>
+}

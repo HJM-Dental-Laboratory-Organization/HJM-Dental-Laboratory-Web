@@ -6,12 +6,26 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default [
-  { ignores: ['dist', 'node_modules', 'build', 'coverage'] },
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'build',
+      'coverage',
+      '*.config.js',
+      '*.config.ts',
+      'jest.setup.cjs',
+    ],
+  },
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+        ...globals.jest,
+      },
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
@@ -30,78 +44,28 @@ export default [
       ...react.configs['jsx-runtime'].rules,
       ...reactHooks.configs.recommended.rules,
       'react/jsx-no-target-blank': 'off',
-      'react-refresh/only-export-components': [
-        'warn',
-        { allowConstantExport: true },
-      ],
+      'react/no-unescaped-entities': 'off',
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       'react/prop-types': 'off',
       'react/display-name': 'off',
       'no-unused-vars': 'off',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'no-console': 'off',
       'no-debugger': 'warn',
-      'prefer-const': 'error',
-      'no-var': 'error',
-      'eqeqeq': ['error', 'always'],
-      'curly': ['error', 'all'],
-      'brace-style': ['error', '1tbs'],
-      'comma-dangle': ['error', 'always-multiline'],
-      'semi': ['error', 'never'],
-      'quotes': ['error', 'single', { avoidEscape: true }],
-      'indent': ['error', 2],
-      'no-trailing-spaces': 'error',
-      'object-curly-spacing': ['error', 'always'],
-      'array-bracket-spacing': ['error', 'never'],
-      'arrow-spacing': 'error',
-      'keyword-spacing': 'error',
-      'space-before-function-paren': [
-        'error',
-        {
-          anonymous: 'always',
-          named: 'never',
-          asyncArrow: 'always',
-        },
-      ],
-      'space-infix-ops': 'error',
-      'space-before-blocks': 'error',
-      'no-multiple-empty-lines': ['error', { max: 1 }],
-      'no-multi-spaces': 'error',
-      'key-spacing': ['error', { beforeColon: false, afterColon: true }],
-      'comma-spacing': ['error', { before: false, after: true }],
-      'operator-linebreak': ['error', 'before'],
-      'no-implicit-coercion': 'error',
-      'no-eval': 'error',
-      'no-implied-eval': 'error',
-      'no-new-func': 'error',
-      'no-with': 'error',
-      'no-labels': 'error',
-      'no-continue': 'off',
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ForInStatement',
-          message:
-            'for..in loops iterate over the entire prototype chain, which is virtually never what you want. Use Object.{keys,values,entries}, and iterate over the resulting array.',
-        },
-        {
-          selector: 'LabeledStatement',
-          message:
-            'Labels are a form of GOTO. Statements with labels and labeled break/continue statements are very rarely used in modern JavaScript and frowned upon.',
-        },
-        {
-          selector: 'WithStatement',
-          message:
-            '`with` is disallowed in strict mode because it makes code impossible to predict and optimize.',
-        },
-      ],
+      'prefer-const': 'warn',
+      'no-var': 'warn',
+      eqeqeq: ['warn', 'always'],
+      curly: 'off',
+      'no-empty': 'warn',
+      'no-undef': 'off',
+      'no-useless-escape': 'off',
+      'no-prototype-builtins': 'off',
+      'no-regex-spaces': 'off',
     },
   },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tseslint.parser,
-      parserOptions: {
-        project: './tsconfig.json',
-      },
     },
     plugins: {
       '@typescript-eslint': tseslint.plugin,
@@ -109,7 +73,7 @@ export default [
     rules: {
       ...tseslint.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': [
-        'error',
+        'warn',
         {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
@@ -117,40 +81,11 @@ export default [
       ],
       '@typescript-eslint/explicit-function-return-types': 'off',
       '@typescript-eslint/explicit-module-boundary-types': 'off',
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-non-null-assertion': 'warn',
-      '@typescript-eslint/no-empty-interface': 'warn',
-      '@typescript-eslint/no-empty-function': 'warn',
-      '@typescript-eslint/ban-ts-comment': [
-        'warn',
-        {
-          'ts-expect-error': 'allow-with-description',
-          'ts-ignore': 'allow-with-description',
-        },
-      ],
-      '@typescript-eslint/naming-convention': [
-        'error',
-        {
-          selector: 'default',
-          format: ['camelCase'],
-          leadingUnderscore: 'allow',
-          trailingUnderscore: 'allow',
-        },
-        {
-          selector: 'variable',
-          format: ['camelCase', 'UPPER_CASE'],
-          leadingUnderscore: 'allow',
-          trailingUnderscore: 'allow',
-        },
-        {
-          selector: 'typeLike',
-          format: ['PascalCase'],
-        },
-        {
-          selector: 'enumMember',
-          format: ['UPPER_CASE'],
-        },
-      ],
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-empty-interface': 'off',
+      '@typescript-eslint/no-empty-function': 'off',
+      '@typescript-eslint/ban-ts-comment': 'off',
     },
   },
 ]

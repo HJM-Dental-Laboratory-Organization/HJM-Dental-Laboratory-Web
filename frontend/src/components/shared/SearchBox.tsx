@@ -1,24 +1,24 @@
-import React from 'react';
-import { Box, Card, TextField } from '@mui/material';
-import { useThemeColors } from '../../hooks';
+import React from 'react'
+import { Box, Card, TextField } from '@mui/material'
+import { useThemeColors } from '../../hooks'
 
 interface SearchBoxProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
 }
 
 /**
  * Reusable search input component
  */
-export const SearchBox: React.FC<SearchBoxProps> = ({ 
-  value, 
-  onChange, 
-  placeholder = 'Search...', 
-  className 
+export const SearchBox: React.FC<SearchBoxProps> = ({
+  value,
+  onChange,
+  placeholder = 'Search...',
+  className,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors()
 
   return (
     <Box
@@ -55,7 +55,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
         }}
       />
     </Box>
-  );
-};
+  )
+}
 
-export default SearchBox;
+export default SearchBox

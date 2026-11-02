@@ -1,21 +1,21 @@
-import React from 'react';
+import React from 'react'
 
 /**
  * Skeleton component props
  */
 export interface SkeletonProps {
   /** Width of the skeleton */
-  width?: string | number;
+  width?: string | number
   /** Height of the skeleton */
-  height?: string | number;
+  height?: string | number
   /** Border radius */
-  borderRadius?: 'none' | 'sm' | 'md' | 'lg' | 'full';
+  borderRadius?: 'none' | 'sm' | 'md' | 'lg' | 'full'
   /** Custom CSS classes */
-  className?: string;
+  className?: string
   /** Number of lines to display (for text skeleton) */
-  lines?: number;
+  lines?: number
   /** Variant type */
-  variant?: 'text' | 'circular' | 'rectangular';
+  variant?: 'text' | 'circular' | 'rectangular'
 }
 
 /**
@@ -60,26 +60,26 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     md: 'rounded-md',
     lg: 'rounded-lg',
     full: 'rounded-full',
-  };
+  }
 
   // Determine border radius based on variant
   const getDefaultBorderRadius = () => {
-    if (variant === 'circular') return 'full';
-    if (variant === 'text') return 'sm';
-    return borderRadius;
-  };
+    if (variant === 'circular') return 'full'
+    if (variant === 'text') return 'sm'
+    return borderRadius
+  }
 
-  const finalBorderRadius = getDefaultBorderRadius();
+  const finalBorderRadius = getDefaultBorderRadius()
 
   // Convert dimensions to style
   const getStyle = (w: string | number, h: string | number) => {
-    const widthValue = typeof w === 'number' ? `${w}px` : w;
-    const heightValue = typeof h === 'number' ? `${h}px` : h;
+    const widthValue = typeof w === 'number' ? `${w}px` : w
+    const heightValue = typeof h === 'number' ? `${h}px` : h
     return {
       width: widthValue,
       height: heightValue,
-    };
-  };
+    }
+  }
 
   // Single skeleton element
   const SkeletonElement = () => (
@@ -98,7 +98,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
       role="status"
       aria-label="Loading"
     />
-  );
+  )
 
   // Multiple lines
   if (lines > 1 && variant === 'text') {
@@ -116,20 +116,17 @@ export const Skeleton: React.FC<SkeletonProps> = ({
               animate-pulse
               ${className}
             `}
-            style={getStyle(
-              index === lines - 1 ? '80%' : width,
-              height
-            )}
+            style={getStyle(index === lines - 1 ? '80%' : width, height)}
             data-testid={`skeleton-line-${index}`}
             role="status"
             aria-label="Loading"
           />
         ))}
       </div>
-    );
+    )
   }
 
-  return <SkeletonElement />;
-};
+  return <SkeletonElement />
+}
 
-export default Skeleton;
+export default Skeleton

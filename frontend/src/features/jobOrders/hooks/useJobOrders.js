@@ -10,5 +10,5 @@ export const useJobOrders = () => {
     isLoading: false,
     error: null,
     fetchJobOrders: () => {},
-  };
-};
+  }
+}

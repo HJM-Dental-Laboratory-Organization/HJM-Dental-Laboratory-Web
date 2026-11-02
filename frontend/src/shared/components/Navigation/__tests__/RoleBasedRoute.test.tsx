@@ -1,9 +1,9 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { Routes, Route, MemoryRouter } from 'react-router-dom';
-import RoleBasedRoute from '../RoleBasedRoute';
-import { AuthContext, AuthContextType } from '../../../../context/AuthContext';
-import { User } from '../../../../types';
+import React from 'react'
+import { render, screen } from '@testing-library/react'
+import { Routes, Route, MemoryRouter } from 'react-router-dom'
+import RoleBasedRoute from '../RoleBasedRoute'
+import { AuthContext, AuthContextType } from '../../../../context/AuthContext'
+import { User } from '../../../../types'
 
 // Mock the axios instance to avoid import.meta.env issues
 jest.mock('../../../../services/axiosInstance', () => ({
@@ -14,18 +14,18 @@ jest.mock('../../../../services/axiosInstance', () => ({
     delete: jest.fn(),
     patch: jest.fn(),
   },
-}));
+}))
 
 // Mock component to render inside RoleBasedRoute
-const MockProtectedComponent = () => <div>Protected Content</div>;
+const MockProtectedComponent = () => <div>Protected Content</div>
 
 // Mock component for login page
-const MockLoginPage = () => <div>Login Page</div>;
+const MockLoginPage = () => <div>Login Page</div>
 
 interface RenderRoleBasedRouteOptions {
-  authContextValue?: Partial<AuthContextType>;
-  initialRoute?: string;
-  requiredRoles?: string | string[];
+  authContextValue?: Partial<AuthContextType>
+  initialRoute?: string
+  requiredRoles?: string | string[]
 }
 
 /**
@@ -41,15 +41,18 @@ const renderRoleBasedRoute = (options: RenderRoleBasedRouteOptions = {}) => {
     logout: jest.fn(),
     register: jest.fn(),
     updateUser: jest.fn(),
-  };
+    resetPassword: jest.fn(),
+    adminRegister: jest.fn(),
+    acceptInvite: jest.fn(),
+  }
 
   const authContextValue = {
     ...defaultAuthContext,
     ...options.authContextValue,
-  };
+  }
 
-  const initialRoute = options.initialRoute || '/';
-  const requiredRoles = options.requiredRoles || 'admin';
+  const initialRoute = options.initialRoute || '/'
+  const requiredRoles = options.requiredRoles || 'admin'
 
   return render(
     <AuthContext.Provider value={authContextValue}>
@@ -66,37 +69,37 @@ const renderRoleBasedRoute = (options: RenderRoleBasedRouteOptions = {}) => {
           />
         </Routes>
       </MemoryRouter>
-    </AuthContext.Provider>
-  );
-};
+    </AuthContext.Provider>,
+  )
+}
 
 describe('RoleBasedRoute', () => {
   describe('Loading State', () => {
     it('should display loading spinner while checking authentication', () => {
       renderRoleBasedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
-      const loadingElement = screen.getByText('Loading...');
-      expect(loadingElement).toBeInTheDocument();
-    });
+      const loadingElement = screen.getByText('Loading...')
+      expect(loadingElement).toBeInTheDocument()
+    })
 
     it('should not display protected content while loading', () => {
       renderRoleBasedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+    })
 
     it('should not display login page while loading', () => {
       renderRoleBasedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
-      expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Unauthenticated User', () => {
     it('should redirect to login when user is not authenticated', () => {
@@ -107,10 +110,10 @@ describe('RoleBasedRoute', () => {
           token: null,
           user: null,
         },
-      });
+      })
 
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Login Page')).toBeInTheDocument()
+    })
 
     it('should not display protected content when not authenticated', () => {
       renderRoleBasedRoute({
@@ -120,11 +123,11 @@ describe('RoleBasedRoute', () => {
           token: null,
           user: null,
         },
-      });
+      })
 
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Authorized User with Required Role', () => {
     it('should render protected content when user has required role', () => {
@@ -137,7 +140,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -147,10 +150,10 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.getByText('Protected Content')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Protected Content')).toBeInTheDocument()
+    })
 
     it('should not display login page when user has required role', () => {
       const mockUser: User = {
@@ -162,7 +165,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -172,11 +175,11 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Unauthorized User without Required Role', () => {
     it('should display access denied message when user lacks required role', () => {
@@ -189,7 +192,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -199,10 +202,10 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Access Denied')).toBeInTheDocument()
+    })
 
     it('should not display protected content when user lacks required role', () => {
       const mockUser: User = {
@@ -214,7 +217,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -224,10 +227,10 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+    })
 
     it('should display access denied message with helpful text', () => {
       const mockUser: User = {
@@ -239,7 +242,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -249,11 +252,11 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.getByText(/don't have permission/i)).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText(/don't have permission/i)).toBeInTheDocument()
+    })
+  })
 
   describe('Single Role Support', () => {
     it('should accept single role as string', () => {
@@ -266,7 +269,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -276,11 +279,11 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: 'technician',
-      });
+      })
 
-      expect(screen.getByText('Protected Content')).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Protected Content')).toBeInTheDocument()
+    })
+  })
 
   describe('Multiple Roles Support', () => {
     it('should render content when user has one of multiple required roles', () => {
@@ -293,7 +296,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -303,10 +306,10 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: ['admin', 'staff'],
-      });
+      })
 
-      expect(screen.getByText('Protected Content')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Protected Content')).toBeInTheDocument()
+    })
 
     it('should display access denied when user role not in multiple required roles', () => {
       const mockUser: User = {
@@ -318,7 +321,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -328,13 +331,13 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: ['admin', 'staff'],
-      });
+      })
 
-      expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Access Denied')).toBeInTheDocument()
+    })
 
     it('should support all three roles in multiple roles array', () => {
-      const roles: Array<'admin' | 'staff' | 'technician'> = ['admin', 'staff', 'technician'];
+      const roles: Array<'admin' | 'staff' | 'technician'> = ['admin', 'staff', 'technician']
 
       roles.forEach((role) => {
         const mockUser: User = {
@@ -346,7 +349,7 @@ describe('RoleBasedRoute', () => {
           status: 'active',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-        };
+        }
 
         const { unmount } = render(
           <AuthContext.Provider
@@ -359,6 +362,9 @@ describe('RoleBasedRoute', () => {
               logout: jest.fn(),
               register: jest.fn(),
               updateUser: jest.fn(),
+              resetPassword: jest.fn(),
+              adminRegister: jest.fn(),
+              acceptInvite: jest.fn(),
             }}
           >
             <MemoryRouter initialEntries={['/']}>
@@ -373,14 +379,14 @@ describe('RoleBasedRoute', () => {
                 />
               </Routes>
             </MemoryRouter>
-          </AuthContext.Provider>
-        );
+          </AuthContext.Provider>,
+        )
 
-        expect(screen.getByText('Protected Content')).toBeInTheDocument();
-        unmount();
-      });
-    });
-  });
+        expect(screen.getByText('Protected Content')).toBeInTheDocument()
+        unmount()
+      })
+    })
+  })
 
   describe('Location Preservation', () => {
     it('should preserve location when redirecting to login', () => {
@@ -392,11 +398,11 @@ describe('RoleBasedRoute', () => {
           user: null,
         },
         initialRoute: '/',
-      });
+      })
 
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Login Page')).toBeInTheDocument()
+    })
+  })
 
   describe('Edge Cases', () => {
     it('should handle null user with authenticated flag', () => {
@@ -408,10 +414,10 @@ describe('RoleBasedRoute', () => {
           user: null,
         },
         requiredRoles: 'admin',
-      });
+      })
 
-      expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Access Denied')).toBeInTheDocument()
+    })
 
     it('should handle empty required roles array', () => {
       const mockUser: User = {
@@ -423,7 +429,7 @@ describe('RoleBasedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderRoleBasedRoute({
         authContextValue: {
@@ -433,9 +439,9 @@ describe('RoleBasedRoute', () => {
           user: mockUser,
         },
         requiredRoles: [],
-      });
+      })
 
-      expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    });
-  });
-});
+      expect(screen.getByText('Access Denied')).toBeInTheDocument()
+    })
+  })
+})

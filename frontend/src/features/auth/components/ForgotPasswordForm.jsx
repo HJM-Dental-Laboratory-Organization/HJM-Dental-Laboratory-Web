@@ -4,9 +4,5 @@
  */
 
 export const ForgotPasswordForm = () => {
-  return (
-    <div className="forgot-password-form">
-      {/* Forgot password form implementation */}
-    </div>
-  );
-};
+  return <div className="forgot-password-form">{/* Forgot password form implementation */}</div>
+}

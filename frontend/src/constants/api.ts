@@ -30,11 +30,11 @@ export const API_ENDPOINTS = {
 
   // Search
   SEARCH: '/search',
-};
+}
 
 export const STORAGE_KEYS = {
   AUTH_TOKEN: 'hjm_auth_token',
   USER: 'hjm_user',
   DARK_MODE: 'darkMode',
   UI_SCALE: 'uiScale',
-};
+}

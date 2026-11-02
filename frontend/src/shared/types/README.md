@@ -37,13 +37,13 @@ import {
   LoginCredentials,
   ApiResponse,
   PaginatedResponse,
-} from '@/shared/types';
+} from '@/shared/types'
 ```
 
 Or import from the shared module:
 
 ```typescript
-import { User, Clinic, Client } from '@/shared';
+import { User, Clinic, Client } from '@/shared'
 ```
 
 ## Type Definitions
@@ -54,20 +54,21 @@ Represents a system user with authentication and role information.
 
 ```typescript
 interface User {
-  userID: number;
-  username: string;
-  email: string;
-  fullName: string;
-  role: UserRole;
-  status: UserStatus;
-  profileImage?: string;
-  phone?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  userID: number
+  username: string
+  email: string
+  fullName: string
+  role: UserRole
+  status: UserStatus
+  profileImage?: string
+  phone?: string
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreateUserPayload`: For creating new users
 - `UpdateUserPayload`: For updating user information
 
@@ -77,18 +78,19 @@ Represents a dental clinic.
 
 ```typescript
 interface Clinic {
-  clinicID: number;
-  clinicName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  clinicID: number
+  clinicName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreateClinicPayload`: For creating new clinics
 - `UpdateClinicPayload`: For updating clinic information
 
@@ -98,19 +100,20 @@ Represents a client (dental lab) associated with a clinic.
 
 ```typescript
 interface Client {
-  clientID: number;
-  clinicID: number;
-  clientName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  clientID: number
+  clinicID: number
+  clientName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreateClientPayload`: For creating new clients
 - `UpdateClientPayload`: For updating client information
 
@@ -120,26 +123,27 @@ Represents a job order for a client.
 
 ```typescript
 interface JobOrder {
-  jobOrderID: number;
-  clientID: number;
-  caseID?: number;
-  technicianID?: number;
-  patientName: string;
-  dateAdded: Date;
-  timeAdded?: string;
-  jobOrderStatus: JobOrderStatus;
-  jobOrderDescription?: string;
-  jobOrderQuantity?: number;
-  dueDate?: Date;
-  completionDate?: Date;
-  note?: string;
-  remarks?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  jobOrderID: number
+  clientID: number
+  caseID?: number
+  technicianID?: number
+  patientName: string
+  dateAdded: Date
+  timeAdded?: string
+  jobOrderStatus: JobOrderStatus
+  jobOrderDescription?: string
+  jobOrderQuantity?: number
+  dueDate?: Date
+  completionDate?: Date
+  note?: string
+  remarks?: string
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreateJobOrderPayload`: For creating new job orders
 - `UpdateJobOrderPayload`: For updating job order information
 - `UpdateJobOrderStatusPayload`: For updating job order status
@@ -150,20 +154,21 @@ Represents a payment for a job order.
 
 ```typescript
 interface Payment {
-  paymentID: number;
-  jobOrderID: number;
-  amount: number;
-  status: PaymentStatus;
-  paymentDate?: Date;
-  paymentMethod?: string;
-  transactionID?: string;
-  notes?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  paymentID: number
+  jobOrderID: number
+  amount: number
+  status: PaymentStatus
+  paymentDate?: Date
+  paymentMethod?: string
+  transactionID?: string
+  notes?: string
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreatePaymentPayload`: For creating new payments
 - `UpdatePaymentPayload`: For updating payment information
 - `UpdatePaymentStatusPayload`: For updating payment status
@@ -174,17 +179,18 @@ Represents dashboard statistics and analytics.
 
 ```typescript
 interface DashboardStats {
-  totalJobOrders: number;
-  jobOrdersByStatus: JobOrderStatusCount[];
-  completionRate: number;
-  dateRange: DateRange;
-  totalRevenue?: number;
-  pendingPayments?: number;
-  activeUsers?: number;
+  totalJobOrders: number
+  jobOrdersByStatus: JobOrderStatusCount[]
+  completionRate: number
+  dateRange: DateRange
+  totalRevenue?: number
+  pendingPayments?: number
+  activeUsers?: number
 }
 ```
 
 **Related Types:**
+
 - `JobOrderStatusCount`: Count of job orders by status
 - `DateRange`: Date range for statistics
 
@@ -194,20 +200,21 @@ Represents a user invitation.
 
 ```typescript
 interface Invitation {
-  invitationID: number;
-  email: string;
-  invitationCode: string;
-  status: InvitationStatus;
-  role: UserRole;
-  invitedByUserID?: number;
-  expiresAt?: Date;
-  acceptedAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  invitationID: number
+  email: string
+  invitationCode: string
+  status: InvitationStatus
+  role: UserRole
+  invitedByUserID?: number
+  expiresAt?: Date
+  acceptedAt?: Date
+  createdAt: Date
+  updatedAt: Date
 }
 ```
 
 **Related Types:**
+
 - `CreateInvitationPayload`: For creating new invitations
 - `AcceptInvitationPayload`: For accepting invitations
 
@@ -217,32 +224,32 @@ Types for authentication flows:
 
 ```typescript
 interface LoginCredentials {
-  email: string;
-  password: string;
+  email: string
+  password: string
 }
 
 interface LoginResponse {
-  token: string;
-  refreshToken?: string;
-  user: User;
-  expiresIn?: number;
+  token: string
+  refreshToken?: string
+  user: User
+  expiresIn?: number
 }
 
 interface RegisterPayload {
-  email: string;
-  password: string;
-  fullName: string;
-  username: string;
+  email: string
+  password: string
+  fullName: string
+  username: string
 }
 
 interface ForgotPasswordPayload {
-  email: string;
+  email: string
 }
 
 interface ResetPasswordPayload {
-  token: string;
-  newPassword: string;
-  confirmPassword: string;
+  token: string
+  newPassword: string
+  confirmPassword: string
 }
 ```
 
@@ -252,31 +259,31 @@ Generic wrappers for API responses:
 
 ```typescript
 interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  message?: string;
-  statusCode?: number;
+  success: boolean
+  data?: T
+  error?: string
+  message?: string
+  statusCode?: number
 }
 
 interface PaginatedResponse<T> {
-  data: T[];
+  data: T[]
   pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPreviousPage: boolean;
-  };
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPreviousPage: boolean
+  }
 }
 
 interface ApiError {
-  statusCode: number;
-  message: string;
-  errors?: Record<string, string[]>;
-  timestamp?: string;
-  path?: string;
+  statusCode: number
+  message: string
+  errors?: Record<string, string[]>
+  timestamp?: string
+  path?: string
 }
 ```
 
@@ -286,15 +293,15 @@ For managing form validation state:
 
 ```typescript
 interface FormState {
-  isSubmitting: boolean;
-  isValid: boolean;
-  errors: FormFieldError[];
-  touched: Record<string, boolean>;
+  isSubmitting: boolean
+  isValid: boolean
+  errors: FormFieldError[]
+  touched: Record<string, boolean>
 }
 
 interface FormFieldError {
-  field: string;
-  message: string;
+  field: string
+  message: string
 }
 ```
 
@@ -304,14 +311,14 @@ For user notifications:
 
 ```typescript
 interface Notification {
-  id: string;
-  type: 'success' | 'error' | 'warning' | 'info';
-  message: string;
-  duration?: number;
+  id: string
+  type: 'success' | 'error' | 'warning' | 'info'
+  message: string
+  duration?: number
   action?: {
-    label: string;
-    onClick: () => void;
-  };
+    label: string
+    onClick: () => void
+  }
 }
 ```
 
@@ -321,18 +328,18 @@ For data filtering and sorting:
 
 ```typescript
 interface SortOptions {
-  sortBy: string;
-  sortOrder: 'asc' | 'desc';
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
 }
 
 interface PaginationOptions {
-  page: number;
-  limit: number;
+  page: number
+  limit: number
 }
 
 interface ListQueryOptions extends PaginationOptions, SortOptions {
-  search?: string;
-  filters?: Record<string, any>;
+  search?: string
+  filters?: Record<string, any>
 }
 ```
 
@@ -354,12 +361,12 @@ Always use the most specific type available:
 
 ```typescript
 // Good
-const user: User = fetchUser();
-const response: ApiResponse<User> = await apiClient.get('/users/me');
+const user: User = fetchUser()
+const response: ApiResponse<User> = await apiClient.get('/users/me')
 
 // Avoid
-const user: any = fetchUser();
-const response: any = await apiClient.get('/users/me');
+const user: any = fetchUser()
+const response: any = await apiClient.get('/users/me')
 ```
 
 ### 2. Use Payload Types for API Requests
@@ -373,8 +380,8 @@ const payload: CreateUserPayload = {
   email: 'john@example.com',
   fullName: 'John Doe',
   role: USER_ROLES.STAFF,
-};
-await apiClient.post('/users', payload);
+}
+await apiClient.post('/users', payload)
 
 // Avoid
 await apiClient.post('/users', {
@@ -382,7 +389,7 @@ await apiClient.post('/users', {
   email: 'john@example.com',
   fullName: 'John Doe',
   role: 'staff',
-});
+})
 ```
 
 ### 3. Handle Optional Fields
@@ -392,11 +399,11 @@ Remember that many fields are optional (marked with `?`):
 ```typescript
 // Good - check for optional fields
 if (user.profileImage) {
-  displayProfileImage(user.profileImage);
+  displayProfileImage(user.profileImage)
 }
 
 // Avoid - assuming optional fields exist
-displayProfileImage(user.profileImage); // May be undefined
+displayProfileImage(user.profileImage) // May be undefined
 ```
 
 ### 4. Use Generic API Response Types
@@ -405,14 +412,14 @@ Use generic types for type-safe API responses:
 
 ```typescript
 // Good
-const response: ApiResponse<User> = await apiClient.get('/users/me');
+const response: ApiResponse<User> = await apiClient.get('/users/me')
 if (response.success && response.data) {
-  console.log(response.data.fullName);
+  console.log(response.data.fullName)
 }
 
 // Avoid
-const response = await apiClient.get('/users/me');
-console.log(response.data.fullName); // No type safety
+const response = await apiClient.get('/users/me')
+console.log(response.data.fullName) // No type safety
 ```
 
 ### 5. Extend Types When Needed
@@ -422,18 +429,18 @@ Create new types by extending existing ones:
 ```typescript
 // Good - extend existing type
 interface UserWithStats extends User {
-  totalJobOrders: number;
-  completedJobOrders: number;
+  totalJobOrders: number
+  completedJobOrders: number
 }
 
 // Avoid - duplicate properties
 interface UserWithStats {
-  userID: number;
-  username: string;
-  email: string;
+  userID: number
+  username: string
+  email: string
   // ... all other User properties
-  totalJobOrders: number;
-  completedJobOrders: number;
+  totalJobOrders: number
+  completedJobOrders: number
 }
 ```
 

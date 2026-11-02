@@ -93,23 +93,23 @@ The HJM Dental Laboratory Management System frontend is a comprehensive web appl
 
 ### Core Technologies
 
-| Category | Technology | Version |
-|----------|-----------|---------|
-| **Framework** | React | 18.2.0 |
-| **Language** | TypeScript | 5.9.3 |
-| **Build Tool** | Vite | 7.1.7 |
-| **Routing** | React Router | 6.20.0 |
-| **Styling** | Tailwind CSS | 3.3.0 |
-| **UI Components** | Shadcn/ui | Latest |
-| **HTTP Client** | Axios | 1.6.0 |
-| **Forms** | React Hook Form | 7.48.0 |
-| **Validation** | Zod | 3.22.0 |
-| **Charts** | Recharts | 2.10.0 |
-| **Animations** | Framer Motion | 10.16.0 |
-| **Notifications** | Sonner | 1.2.0 |
-| **Testing** | Vitest/Jest | 1.0.0/29.7.0 |
-| **Linting** | ESLint | 9.36.0 |
-| **Formatting** | Prettier | 3.1.1 |
+| Category          | Technology      | Version      |
+| ----------------- | --------------- | ------------ |
+| **Framework**     | React           | 18.2.0       |
+| **Language**      | TypeScript      | 5.9.3        |
+| **Build Tool**    | Vite            | 7.1.7        |
+| **Routing**       | React Router    | 6.20.0       |
+| **Styling**       | Tailwind CSS    | 3.3.0        |
+| **UI Components** | Shadcn/ui       | Latest       |
+| **HTTP Client**   | Axios           | 1.6.0        |
+| **Forms**         | React Hook Form | 7.48.0       |
+| **Validation**    | Zod             | 3.22.0       |
+| **Charts**        | Recharts        | 2.10.0       |
+| **Animations**    | Framer Motion   | 10.16.0      |
+| **Notifications** | Sonner          | 1.2.0        |
+| **Testing**       | Vitest/Jest     | 1.0.0/29.7.0 |
+| **Linting**       | ESLint          | 9.36.0       |
+| **Formatting**    | Prettier        | 3.1.1        |
 
 ### Key Dependencies
 
@@ -227,22 +227,26 @@ frontend/
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd frontend
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Configure environment variables**
+
    ```bash
    cp .env.example .env
    ```
-   
+
    Update `.env` with your configuration:
+
    ```env
    VITE_API_BASE_URL=http://localhost:3000/api
    VITE_APP_NAME=HJM Dental Laboratory
@@ -251,15 +255,17 @@ frontend/
    ```
 
 4. **Start the development server**
+
    ```bash
    npm run dev
    ```
-   
+
    The application will be available at `http://localhost:5173`
 
 ### First Login
 
 Use the default admin credentials:
+
 - **Email**: `admin@hjmclinic.com`
 - **Password**: `admin123`
 
@@ -291,6 +297,7 @@ npm run format:check     # Check formatting without changes
 ### Development Workflow
 
 1. **Create a feature branch**
+
    ```bash
    git checkout -b feature/feature-name
    ```
@@ -301,6 +308,7 @@ npm run format:check     # Check formatting without changes
    - Keep commits atomic and descriptive
 
 3. **Run tests and linting**
+
    ```bash
    npm run test:run
    npm run lint
@@ -308,6 +316,7 @@ npm run format:check     # Check formatting without changes
    ```
 
 4. **Commit your changes**
+
    ```bash
    git commit -m "feat: add new feature"
    ```
@@ -320,6 +329,7 @@ npm run format:check     # Check formatting without changes
 ### Hot Module Replacement (HMR)
 
 The development server supports HMR, so changes are reflected instantly without full page reload. This applies to:
+
 - Component changes
 - Style changes
 - Hook changes
@@ -381,28 +391,28 @@ describe('LoginForm', () => {
 #### Service Tests
 
 ```typescript
-import { authService } from './authService';
+import { authService } from './authService'
 
 describe('authService', () => {
   it('should login user with valid credentials', async () => {
-    const result = await authService.login('user@example.com', 'password');
-    expect(result.token).toBeDefined();
-  });
-});
+    const result = await authService.login('user@example.com', 'password')
+    expect(result.token).toBeDefined()
+  })
+})
 ```
 
 #### Hook Tests
 
 ```typescript
-import { renderHook, act } from '@testing-library/react';
-import { useAuth } from './useAuth';
+import { renderHook, act } from '@testing-library/react'
+import { useAuth } from './useAuth'
 
 describe('useAuth', () => {
   it('should provide auth state', () => {
-    const { result } = renderHook(() => useAuth());
-    expect(result.current.isAuthenticated).toBe(false);
-  });
-});
+    const { result } = renderHook(() => useAuth())
+    expect(result.current.isAuthenticated).toBe(false)
+  })
+})
 ```
 
 ### Test Coverage
@@ -424,6 +434,7 @@ npm run build
 ```
 
 This creates an optimized production build in the `dist/` directory with:
+
 - Minified JavaScript and CSS
 - Code splitting by feature
 - Source maps for debugging
@@ -477,6 +488,7 @@ docker run -p 80:80 hjm-frontend:latest
 ### CI/CD Pipeline
 
 The project includes GitHub Actions workflows for:
+
 - Automated testing on push
 - Linting and code quality checks
 - Building and deploying to staging
@@ -530,15 +542,16 @@ API communication follows a service-based pattern:
 ```typescript
 // Service layer
 export const clinicService = {
-  getAll: (filters, pagination) => apiClient.get('/clinics', { params: { ...filters, ...pagination } }),
+  getAll: (filters, pagination) =>
+    apiClient.get('/clinics', { params: { ...filters, ...pagination } }),
   getById: (id) => apiClient.get(`/clinics/${id}`),
   create: (data) => apiClient.post('/clinics', data),
   update: (id, data) => apiClient.put(`/clinics/${id}`, data),
   delete: (id) => apiClient.delete(`/clinics/${id}`),
-};
+}
 
 // Component usage
-const { data, loading, error } = useApi(() => clinicService.getAll(filters, pagination));
+const { data, loading, error } = useApi(() => clinicService.getAll(filters, pagination))
 ```
 
 ### Error Handling
@@ -547,15 +560,15 @@ Comprehensive error handling with user-friendly messages:
 
 ```typescript
 try {
-  await clinicService.create(data);
-  showSuccess('Clinic created successfully');
+  await clinicService.create(data)
+  showSuccess('Clinic created successfully')
 } catch (error) {
   if (error.response?.status === 400) {
-    showError('Invalid clinic data');
+    showError('Invalid clinic data')
   } else if (error.response?.status === 409) {
-    showError('Clinic already exists');
+    showError('Clinic already exists')
   } else {
-    showError('Failed to create clinic');
+    showError('Failed to create clinic')
   }
 }
 ```
@@ -568,11 +581,15 @@ Forms use React Hook Form with Zod validation:
 const schema = z.object({
   email: z.string().email('Invalid email'),
   password: z.string().min(8, 'Password too short'),
-});
+})
 
-const { register, handleSubmit, formState: { errors } } = useForm({
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+} = useForm({
   resolver: zodResolver(schema),
-});
+})
 ```
 
 ## Code Standards
@@ -601,39 +618,39 @@ const { register, handleSubmit, formState: { errors } } = useForm({
 ```typescript
 // Good: Focused, reusable component
 interface LoginFormProps {
-  onSubmit: (data: LoginData) => Promise<void>;
-  isLoading?: boolean;
+  onSubmit: (data: LoginData) => Promise<void>
+  isLoading?: boolean
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading }) => {
   // Component implementation
-};
+}
 
 // Avoid: Large, monolithic component
 export const LoginPage = () => {
   // Too much logic in one component
-};
+}
 ```
 
 ### File Organization
 
 ```typescript
 // 1. Imports
-import React from 'react';
-import { useForm } from 'react-hook-form';
+import React from 'react'
+import { useForm } from 'react-hook-form'
 
 // 2. Types
 interface Props {
-  onSubmit: () => void;
+  onSubmit: () => void
 }
 
 // 3. Component
 export const MyComponent: React.FC<Props> = ({ onSubmit }) => {
   // Implementation
-};
+}
 
 // 4. Exports
-export default MyComponent;
+export default MyComponent
 ```
 
 ## Troubleshooting

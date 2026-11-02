@@ -201,46 +201,46 @@ export const Page = () => {
 
 ### Naming Conventions
 
-| Type | Convention | Example |
-|------|-----------|---------|
-| Components | PascalCase | `LoginForm.tsx` |
-| Functions | camelCase | `getUserData()` |
-| Constants | UPPER_SNAKE_CASE | `API_BASE_URL` |
-| Types/Interfaces | PascalCase | `User`, `LoginRequest` |
-| Files | kebab-case | `date-utils.ts` |
-| Folders | kebab-case | `shared-components/` |
+| Type              | Convention                | Example                 |
+| ----------------- | ------------------------- | ----------------------- |
+| Components        | PascalCase                | `LoginForm.tsx`         |
+| Functions         | camelCase                 | `getUserData()`         |
+| Constants         | UPPER_SNAKE_CASE          | `API_BASE_URL`          |
+| Types/Interfaces  | PascalCase                | `User`, `LoginRequest`  |
+| Files             | kebab-case                | `date-utils.ts`         |
+| Folders           | kebab-case                | `shared-components/`    |
 | Boolean variables | `is`, `has`, `can` prefix | `isLoading`, `hasError` |
 
 ### File Organization
 
 ```typescript
 // 1. Imports (external, then internal)
-import React from 'react';
-import { useForm } from 'react-hook-form';
-import { Button } from '@/shared/components';
+import React from 'react'
+import { useForm } from 'react-hook-form'
+import { Button } from '@/shared/components'
 
 // 2. Types and Interfaces
 interface Props {
-  onSubmit: (data: FormData) => Promise<void>;
+  onSubmit: (data: FormData) => Promise<void>
 }
 
 interface FormData {
-  email: string;
-  password: string;
+  email: string
+  password: string
 }
 
 // 3. Constants
 const VALIDATION_RULES = {
   email: { required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
-};
+}
 
 // 4. Component
 export const LoginForm: React.FC<Props> = ({ onSubmit }) => {
   // Implementation
-};
+}
 
 // 5. Exports
-export default LoginForm;
+export default LoginForm
 ```
 
 ### Code Style
@@ -255,12 +255,12 @@ export default LoginForm;
 ```typescript
 // Good: Clear and descriptive
 const calculateCompletionRate = (completed: number, total: number): number => {
-  if (total === 0) return 0;
-  return (completed / total) * 100;
-};
+  if (total === 0) return 0
+  return (completed / total) * 100
+}
 
 // Avoid: Unclear naming
-const calc = (a: number, b: number) => (a / b) * 100;
+const calc = (a: number, b: number) => (a / b) * 100
 ```
 
 ### Comments and Documentation
@@ -278,9 +278,9 @@ const calc = (a: number, b: number) => (a / b) * 100;
  * @returns Completion rate as percentage (0-100)
  */
 export const calculateCompletionRate = (completed: number, total: number): number => {
-  if (total === 0) return 0;
-  return (completed / total) * 100;
-};
+  if (total === 0) return 0
+  return (completed / total) * 100
+}
 ```
 
 ## Testing
@@ -322,7 +322,7 @@ import { LoginForm } from './LoginForm';
 describe('LoginForm', () => {
   it('should render login form with email and password fields', () => {
     render(<LoginForm onSubmit={jest.fn()} />);
-    
+
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
@@ -330,7 +330,7 @@ describe('LoginForm', () => {
   it('should call onSubmit with form data when submitted', async () => {
     const onSubmit = jest.fn();
     render(<LoginForm onSubmit={onSubmit} />);
-    
+
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: 'test@example.com' },
     });
@@ -338,7 +338,7 @@ describe('LoginForm', () => {
       target: { value: 'password123' },
     });
     fireEvent.click(screen.getByRole('button', { name: /login/i }));
-    
+
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({
         email: 'test@example.com',
@@ -349,12 +349,12 @@ describe('LoginForm', () => {
 
   it('should display validation error for invalid email', async () => {
     render(<LoginForm onSubmit={jest.fn()} />);
-    
+
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: 'invalid-email' },
     });
     fireEvent.blur(screen.getByLabelText(/email/i));
-    
+
     await waitFor(() => {
       expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
     });
@@ -365,59 +365,61 @@ describe('LoginForm', () => {
 #### Service Tests
 
 ```typescript
-import { authService } from './authService';
-import { apiClient } from '@/shared/services';
+import { authService } from './authService'
+import { apiClient } from '@/shared/services'
 
-jest.mock('@/shared/services');
+jest.mock('@/shared/services')
 
 describe('authService', () => {
   it('should login user with valid credentials', async () => {
-    const mockResponse = { token: 'jwt-token', user: { id: 1, email: 'test@example.com' } };
-    (apiClient.post as jest.Mock).mockResolvedValue(mockResponse);
-    
-    const result = await authService.login('test@example.com', 'password123');
-    
-    expect(result).toEqual(mockResponse);
+    const mockResponse = { token: 'jwt-token', user: { id: 1, email: 'test@example.com' } }
+    ;(apiClient.post as jest.Mock).mockResolvedValue(mockResponse)
+
+    const result = await authService.login('test@example.com', 'password123')
+
+    expect(result).toEqual(mockResponse)
     expect(apiClient.post).toHaveBeenCalledWith('/auth/login', {
       email: 'test@example.com',
       password: 'password123',
-    });
-  });
+    })
+  })
 
   it('should handle login error', async () => {
-    const error = new Error('Invalid credentials');
-    (apiClient.post as jest.Mock).mockRejectedValue(error);
-    
-    await expect(authService.login('test@example.com', 'wrong')).rejects.toThrow('Invalid credentials');
-  });
-});
+    const error = new Error('Invalid credentials')
+    ;(apiClient.post as jest.Mock).mockRejectedValue(error)
+
+    await expect(authService.login('test@example.com', 'wrong')).rejects.toThrow(
+      'Invalid credentials',
+    )
+  })
+})
 ```
 
 #### Hook Tests
 
 ```typescript
-import { renderHook, act } from '@testing-library/react';
-import { useAuth } from './useAuth';
+import { renderHook, act } from '@testing-library/react'
+import { useAuth } from './useAuth'
 
 describe('useAuth', () => {
   it('should provide auth state', () => {
-    const { result } = renderHook(() => useAuth());
-    
-    expect(result.current.isAuthenticated).toBe(false);
-    expect(result.current.user).toBeNull();
-  });
+    const { result } = renderHook(() => useAuth())
+
+    expect(result.current.isAuthenticated).toBe(false)
+    expect(result.current.user).toBeNull()
+  })
 
   it('should update auth state after login', async () => {
-    const { result } = renderHook(() => useAuth());
-    
+    const { result } = renderHook(() => useAuth())
+
     await act(async () => {
-      await result.current.login('test@example.com', 'password123');
-    });
-    
-    expect(result.current.isAuthenticated).toBe(true);
-    expect(result.current.user).toBeDefined();
-  });
-});
+      await result.current.login('test@example.com', 'password123')
+    })
+
+    expect(result.current.isAuthenticated).toBe(true)
+    expect(result.current.user).toBeDefined()
+  })
+})
 ```
 
 ### Running Tests
@@ -512,23 +514,27 @@ Update Node.js version requirement to 18+.
 ### Before Submitting
 
 1. **Update your branch**
+
    ```bash
    git fetch upstream
    git rebase upstream/main
    ```
 
 2. **Run tests**
+
    ```bash
    npm run test:run
    ```
 
 3. **Check linting**
+
    ```bash
    npm run lint
    npm run format:check
    ```
 
 4. **Build the project**
+
    ```bash
    npm run build
    ```
@@ -541,6 +547,7 @@ Update Node.js version requirement to 18+.
 ### Creating a Pull Request
 
 1. **Push your branch**
+
    ```bash
    git push origin feature/your-feature-name
    ```
@@ -566,32 +573,39 @@ Examples:
 
 ```markdown
 ## Description
+
 Brief description of changes.
 
 ## Related Issues
+
 Fixes #123
 Related to #456
 
 ## Type of Change
+
 - [ ] New feature
 - [ ] Bug fix
 - [ ] Breaking change
 - [ ] Documentation update
 
 ## Changes Made
+
 - Change 1
 - Change 2
 - Change 3
 
 ## Testing
+
 - [ ] Unit tests added/updated
 - [ ] Integration tests added/updated
 - [ ] Manual testing completed
 
 ## Screenshots (if applicable)
+
 Add screenshots for UI changes.
 
 ## Checklist
+
 - [ ] Code follows style guidelines
 - [ ] Tests pass locally
 - [ ] No new warnings generated
@@ -642,29 +656,36 @@ When reviewing code:
 
 ```markdown
 ## Description
+
 Clear description of the issue.
 
 ## Steps to Reproduce
+
 1. Step 1
 2. Step 2
 3. Step 3
 
 ## Expected Behavior
+
 What should happen.
 
 ## Actual Behavior
+
 What actually happens.
 
 ## Environment
+
 - OS: [e.g., macOS, Windows, Linux]
 - Node version: [e.g., 18.0.0]
 - npm version: [e.g., 9.0.0]
 - Browser: [e.g., Chrome, Firefox]
 
 ## Screenshots
+
 Add screenshots if applicable.
 
 ## Additional Context
+
 Any other relevant information.
 ```
 
@@ -684,18 +705,23 @@ Any other relevant information.
 
 ```markdown
 ## Description
+
 Clear description of the feature.
 
 ## Motivation
+
 Why is this feature needed?
 
 ## Proposed Solution
+
 How should this feature work?
 
 ## Alternatives
+
 Any alternative approaches?
 
 ## Additional Context
+
 Any other relevant information.
 ```
 
@@ -778,16 +804,16 @@ const UserCard = ({ user }: { user: User }) => {
 
 ```typescript
 // Good: Input validation
-const email = z.string().email().parse(userInput);
+const email = z.string().email().parse(userInput)
 
 // Good: Sanitized output
-const sanitizedHTML = DOMPurify.sanitize(userHTML);
+const sanitizedHTML = DOMPurify.sanitize(userHTML)
 
 // Avoid: Hardcoded secrets
-const API_KEY = 'secret-key-123';
+const API_KEY = 'secret-key-123'
 
 // Avoid: Storing sensitive data
-localStorage.setItem('password', password);
+localStorage.setItem('password', password)
 ```
 
 ## Accessibility Guidelines
@@ -835,6 +861,7 @@ localStorage.setItem('password', password);
 ## Recognition
 
 Contributors will be recognized in:
+
 - CONTRIBUTORS.md file
 - Release notes
 - Project documentation

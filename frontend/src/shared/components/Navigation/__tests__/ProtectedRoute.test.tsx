@@ -1,9 +1,9 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { BrowserRouter, Routes, Route, MemoryRouter } from 'react-router-dom';
-import ProtectedRoute from '../ProtectedRoute';
-import { AuthContext, AuthContextType } from '../../../../context/AuthContext';
-import { User } from '../../../../types';
+import React from 'react'
+import { render, screen } from '@testing-library/react'
+import { BrowserRouter, Routes, Route, MemoryRouter } from 'react-router-dom'
+import ProtectedRoute from '../ProtectedRoute'
+import { AuthContext, AuthContextType } from '../../../../context/AuthContext'
+import { User } from '../../../../types'
 
 // Mock the axios instance to avoid import.meta.env issues
 jest.mock('../../../../services/axiosInstance', () => ({
@@ -14,17 +14,17 @@ jest.mock('../../../../services/axiosInstance', () => ({
     delete: jest.fn(),
     patch: jest.fn(),
   },
-}));
+}))
 
 // Mock component to render inside ProtectedRoute
-const MockProtectedComponent = () => <div>Protected Content</div>;
+const MockProtectedComponent = () => <div>Protected Content</div>
 
 // Mock component for login page
-const MockLoginPage = () => <div>Login Page</div>;
+const MockLoginPage = () => <div>Login Page</div>
 
 interface RenderProtectedRouteOptions {
-  authContextValue?: Partial<AuthContextType>;
-  initialRoute?: string;
+  authContextValue?: Partial<AuthContextType>
+  initialRoute?: string
 }
 
 /**
@@ -40,14 +40,17 @@ const renderProtectedRoute = (options: RenderProtectedRouteOptions = {}) => {
     logout: jest.fn(),
     register: jest.fn(),
     updateUser: jest.fn(),
-  };
+    resetPassword: jest.fn(),
+    adminRegister: jest.fn(),
+    acceptInvite: jest.fn(),
+  }
 
   const authContextValue = {
     ...defaultAuthContext,
     ...options.authContextValue,
-  };
+  }
 
-  const initialRoute = options.initialRoute || '/';
+  const initialRoute = options.initialRoute || '/'
 
   return render(
     <AuthContext.Provider value={authContextValue}>
@@ -64,38 +67,38 @@ const renderProtectedRoute = (options: RenderProtectedRouteOptions = {}) => {
           />
         </Routes>
       </MemoryRouter>
-    </AuthContext.Provider>
-  );
-};
+    </AuthContext.Provider>,
+  )
+}
 
 describe('ProtectedRoute', () => {
   describe('Loading State', () => {
     it('should display loading spinner while checking authentication', () => {
       renderProtectedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
       // Check for loading text
-      const loadingElement = screen.getByText('Loading...');
-      expect(loadingElement).toBeInTheDocument();
-    });
+      const loadingElement = screen.getByText('Loading...')
+      expect(loadingElement).toBeInTheDocument()
+    })
 
     it('should not display protected content while loading', () => {
       renderProtectedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+    })
 
     it('should not display login page while loading', () => {
       renderProtectedRoute({
         authContextValue: { isLoading: true },
-      });
+      })
 
-      expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Unauthenticated User', () => {
     it('should redirect to login when user is not authenticated', () => {
@@ -106,10 +109,10 @@ describe('ProtectedRoute', () => {
           token: null,
           user: null,
         },
-      });
+      })
 
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Login Page')).toBeInTheDocument()
+    })
 
     it('should not display protected content when not authenticated', () => {
       renderProtectedRoute({
@@ -119,11 +122,11 @@ describe('ProtectedRoute', () => {
           token: null,
           user: null,
         },
-      });
+      })
 
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Authenticated User', () => {
     it('should render protected content when user is authenticated', () => {
@@ -136,7 +139,7 @@ describe('ProtectedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderProtectedRoute({
         authContextValue: {
@@ -145,10 +148,10 @@ describe('ProtectedRoute', () => {
           token: 'valid-token',
           user: mockUser,
         },
-      });
+      })
 
-      expect(screen.getByText('Protected Content')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Protected Content')).toBeInTheDocument()
+    })
 
     it('should not display login page when user is authenticated', () => {
       const mockUser: User = {
@@ -160,7 +163,7 @@ describe('ProtectedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderProtectedRoute({
         authContextValue: {
@@ -169,11 +172,11 @@ describe('ProtectedRoute', () => {
           token: 'valid-token',
           user: mockUser,
         },
-      });
+      })
 
-      expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
+    })
+  })
 
   describe('Edge Cases', () => {
     it('should handle token without user object', () => {
@@ -184,11 +187,11 @@ describe('ProtectedRoute', () => {
           token: 'token-but-no-user',
           user: null,
         },
-      });
+      })
 
       // Should redirect to login since isAuthenticated is false
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
+      expect(screen.getByText('Login Page')).toBeInTheDocument()
+    })
 
     it('should handle user without token', () => {
       const mockUser: User = {
@@ -200,7 +203,7 @@ describe('ProtectedRoute', () => {
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      }
 
       renderProtectedRoute({
         authContextValue: {
@@ -209,10 +212,10 @@ describe('ProtectedRoute', () => {
           token: null,
           user: mockUser,
         },
-      });
+      })
 
       // Should redirect to login since isAuthenticated is false
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
-  });
-});
+      expect(screen.getByText('Login Page')).toBeInTheDocument()
+    })
+  })
+})

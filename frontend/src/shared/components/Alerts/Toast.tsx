@@ -1,33 +1,33 @@
-import React, { useEffect, useState } from 'react';
-import { useNotification } from '@/context/NotificationContext';
+import React, { useEffect, useState } from 'react'
+import { useNotification } from '@/context/NotificationContext'
 
 export interface ToastProps {
-  id: string;
-  type: 'success' | 'error' | 'warning' | 'info';
-  message: string;
-  duration?: number;
-  onDismiss?: () => void;
+  id: string
+  type: 'success' | 'error' | 'warning' | 'info'
+  message: string
+  duration?: number
+  onDismiss?: () => void
 }
 
 const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDismiss }) => {
-  const [isExiting, setIsExiting] = useState(false);
+  const [isExiting, setIsExiting] = useState(false)
 
   useEffect(() => {
     if (duration > 0) {
       const timer = setTimeout(() => {
-        handleDismiss();
-      }, duration);
+        handleDismiss()
+      }, duration)
 
-      return () => clearTimeout(timer);
+      return () => clearTimeout(timer)
     }
-  }, [duration]);
+  }, [duration])
 
   const handleDismiss = () => {
-    setIsExiting(true);
+    setIsExiting(true)
     setTimeout(() => {
-      onDismiss?.();
-    }, 300);
-  };
+      onDismiss?.()
+    }, 300)
+  }
 
   const getTypeStyles = () => {
     switch (type) {
@@ -39,7 +39,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
           iconColor: 'text-green-600',
           textColor: 'text-green-800',
           buttonHover: 'hover:bg-green-100',
-        };
+        }
       case 'error':
         return {
           bg: 'bg-red-50',
@@ -48,7 +48,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
           iconColor: 'text-red-600',
           textColor: 'text-red-800',
           buttonHover: 'hover:bg-red-100',
-        };
+        }
       case 'warning':
         return {
           bg: 'bg-yellow-50',
@@ -57,7 +57,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
           iconColor: 'text-yellow-600',
           textColor: 'text-yellow-800',
           buttonHover: 'hover:bg-yellow-100',
-        };
+        }
       case 'info':
         return {
           bg: 'bg-blue-50',
@@ -66,7 +66,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
           iconColor: 'text-blue-600',
           textColor: 'text-blue-800',
           buttonHover: 'hover:bg-blue-100',
-        };
+        }
       default:
         return {
           bg: 'bg-gray-50',
@@ -75,11 +75,11 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
           iconColor: 'text-gray-600',
           textColor: 'text-gray-800',
           buttonHover: 'hover:bg-gray-100',
-        };
+        }
     }
-  };
+  }
 
-  const styles = getTypeStyles();
+  const styles = getTypeStyles()
 
   return (
     <div
@@ -95,9 +95,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
       `}
       data-testid={`toast-${id}`}
     >
-      <div className={`flex-shrink-0 text-lg font-bold ${styles.iconColor}`}>
-        {styles.icon}
-      </div>
+      <div className={`flex-shrink-0 text-lg font-bold ${styles.iconColor}`}>{styles.icon}</div>
       <div className="flex-1">
         <p className={`text-sm font-medium ${styles.textColor}`}>{message}</p>
       </div>
@@ -114,7 +112,7 @@ const Toast: React.FC<ToastProps> = ({ id, type, message, duration = 3000, onDis
         <span className="text-lg">×</span>
       </button>
     </div>
-  );
-};
+  )
+}
 
-export default Toast;
+export default Toast

@@ -1,11 +1,11 @@
-import React from 'react';
-import { Box, Button } from '@mui/material';
-import { useThemeColors } from '../../hooks';
+import React from 'react'
+import { Box, Button } from '@mui/material'
+import { useThemeColors } from '../../hooks'
 
 interface PaginationProps {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
 }
 
 /**
@@ -16,7 +16,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   totalPages,
   onPageChange,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColors()
 
   return (
     <Box
@@ -53,7 +53,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         Next
       </Button>
     </Box>
-  );
-};
+  )
+}
 
-export default Pagination;
+export default Pagination

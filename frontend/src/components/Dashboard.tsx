@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
-import { 
-  Box, 
-  Card, 
-  CardContent,  
-  Typography, 
+import { useState, useEffect } from 'react'
+import {
+  Box,
+  Card,
+  CardContent,
+  Typography,
   CircularProgress,
   List,
   ListItem,
@@ -11,62 +11,69 @@ import {
   ListItemIcon,
   Chip,
   Divider,
-} from '@mui/material';
-import { 
-  People as PeopleIcon, 
-  LocalHospital as ClinicIcon, 
+} from '@mui/material'
+import {
+  People as PeopleIcon,
+  LocalHospital as ClinicIcon,
   Assignment as JobOrderIcon,
-  Error as ErrorIcon 
-} from '@mui/icons-material';
-import { statsService, jobOrderService } from '../services';
-import type { DashboardStats, JobOrder } from '../types/api';
+  Error as ErrorIcon,
+} from '@mui/icons-material'
+import { statsService, jobOrderService } from '../services'
+import type { DashboardStats, JobOrder } from '../types/api'
 
 export function Dashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recentOrders, setRecentOrders] = useState<JobOrder[]>([]);
-  const [usersCount, setUsersCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [recentOrders, setRecentOrders] = useState<JobOrder[]>([])
+  const [usersCount, setUsersCount] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const loadDashboard = async () => {
       try {
-        setLoading(true);
-        setError(null);
+        setLoading(true)
+        setError(null)
         const [statsData, ordersData, usersRes] = await Promise.all([
           statsService.getDashboardStats(),
           jobOrderService.getRecent(5),
-          statsService.getUsers()
-        ]);
-        setStats(statsData);
-        setRecentOrders(ordersData);
+          statsService.getUsers(),
+        ])
+        setStats(statsData)
+        setRecentOrders(ordersData)
         // getUsers returns { success: true, data: [...] } or similar
-        setUsersCount(Array.isArray(usersRes?.data) ? usersRes.data.length : null);
+        setUsersCount(Array.isArray(usersRes?.data) ? usersRes.data.length : null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
+        setError(err instanceof Error ? err.message : 'Failed to load dashboard data')
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    loadDashboard();
-  }, []);
+    loadDashboard()
+  }, [])
 
   if (loading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
         <CircularProgress />
       </Box>
-    );
+    )
   }
 
   if (error) {
     return (
-      <Box display="flex" flexDirection="column" alignItems="center" gap={2} textAlign="center" py={4}>
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        gap={2}
+        textAlign="center"
+        py={4}
+      >
         <ErrorIcon color="error" sx={{ fontSize: 48 }} />
         <Typography color="error">{error}</Typography>
       </Box>
-    );
+    )
   }
 
   return (
@@ -187,7 +194,8 @@ export function Dashboard() {
                     primary={order.client_name}
                     secondary={
                       <span>
-                        {order.clinic_name} • {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString() : ''}
+                        {order.clinic_name} •{' '}
+                        {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString() : ''}
                         <br />
                         {order.jobOrderDescription}
                       </span>
@@ -196,10 +204,13 @@ export function Dashboard() {
                   <Chip
                     label={order.jobOrderStatus}
                     color={
-                      order.jobOrderStatus === 'completed' ? 'success' :
-                      order.jobOrderStatus === 'in-progress' ? 'warning' :
-                      order.jobOrderStatus === 'cancelled' ? 'error' :
-                      'default'
+                      order.jobOrderStatus === 'completed'
+                        ? 'success'
+                        : order.jobOrderStatus === 'in-progress'
+                          ? 'warning'
+                          : order.jobOrderStatus === 'cancelled'
+                            ? 'error'
+                            : 'default'
                     }
                     size="small"
                   />
@@ -210,5 +221,5 @@ export function Dashboard() {
         </List>
       </Card>
     </Box>
-  );
+  )
 }

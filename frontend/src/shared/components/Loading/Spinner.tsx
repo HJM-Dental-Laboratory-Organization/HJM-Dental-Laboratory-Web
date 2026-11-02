@@ -1,19 +1,19 @@
-import React from 'react';
+import React from 'react'
 
 /**
  * Spinner component props
  */
 export interface SpinnerProps {
   /** Size of the spinner */
-  size?: 'small' | 'medium' | 'large';
+  size?: 'small' | 'medium' | 'large'
   /** Whether to display as full-screen overlay */
-  overlay?: boolean;
+  overlay?: boolean
   /** Custom CSS classes */
-  className?: string;
+  className?: string
   /** Loading message to display */
-  message?: string;
+  message?: string
   /** ARIA label for accessibility */
-  ariaLabel?: string;
+  ariaLabel?: string
 }
 
 /**
@@ -52,21 +52,21 @@ export const Spinner: React.FC<SpinnerProps> = ({
     small: 'w-6 h-6 border-2',
     medium: 'w-10 h-10 border-3',
     large: 'w-16 h-16 border-4',
-  };
+  }
 
   // Size classes for the container
   const containerSizeClasses = {
     small: 'gap-2',
     medium: 'gap-3',
     large: 'gap-4',
-  };
+  }
 
   // Message text size
   const messageSizeClasses = {
     small: 'text-xs',
     medium: 'text-sm',
     large: 'text-base',
-  };
+  }
 
   const spinnerContent = (
     <div className={`flex flex-col items-center justify-center ${containerSizeClasses[size]}`}>
@@ -99,7 +99,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
         </p>
       )}
     </div>
-  );
+  )
 
   // Overlay mode
   if (overlay) {
@@ -115,7 +115,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
       >
         {spinnerContent}
       </div>
-    );
+    )
   }
 
   // Inline mode
@@ -129,7 +129,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
     >
       {spinnerContent}
     </div>
-  );
-};
+  )
+}
 
-export default Spinner;
+export default Spinner

@@ -7,6 +7,7 @@ Jest and React Testing Library have been successfully configured for the HJM Den
 ## What Was Installed
 
 ### Dependencies
+
 - **jest** (^30.2.0): Testing framework
 - **@testing-library/react** (^14.1.0): React component testing utilities
 - **@testing-library/jest-dom** (^6.1.5): Jest matchers for DOM assertions
@@ -21,7 +22,9 @@ Jest and React Testing Library have been successfully configured for the HJM Den
 ## Configuration Files
 
 ### jest.config.cjs
+
 Main Jest configuration file with:
+
 - TypeScript support via ts-jest
 - jsdom test environment for DOM testing
 - Module name mapping for path aliases
@@ -30,40 +33,49 @@ Main Jest configuration file with:
 - Coverage collection settings
 
 ### jest.setup.cjs
+
 Jest setup file that:
+
 - Imports @testing-library/jest-dom matchers
 - Mocks window.matchMedia for responsive design tests
 - Mocks IntersectionObserver for lazy loading tests
 - Suppresses specific console warnings
 
 ### babel.config.js
+
 Babel configuration for:
+
 - Modern JavaScript transformation
 - React/JSX support with automatic runtime
 
 ## Available Commands
 
 ### Run tests in watch mode
+
 ```bash
 npm test
 ```
 
 ### Run tests once
+
 ```bash
 npm run test:run
 ```
 
 ### Generate coverage report
+
 ```bash
 npm run test:coverage
 ```
 
 ### Run specific test file
+
 ```bash
 npm test -- validation.test.ts
 ```
 
 ### Run tests matching pattern
+
 ```bash
 npm test -- --testNamePattern="should validate"
 ```
@@ -95,11 +107,14 @@ src/
 ## Test Utilities
 
 ### Custom Render Function
+
 Located in `src/utils/test-utils.tsx`, provides:
+
 - Automatic wrapping with BrowserRouter
 - Consistent provider setup for all tests
 
 Usage:
+
 ```typescript
 import { render, screen } from '@/utils/test-utils';
 
@@ -155,6 +170,7 @@ npm run test:run
 ```
 
 Expected output:
+
 ```
 PASS  src/__tests__/example.test.ts
   Jest Setup Verification
@@ -179,25 +195,31 @@ Tests:       5 passed, 5 total
 ## Troubleshooting
 
 ### Issue: "Cannot find module" errors
+
 **Solution**: Check moduleNameMapper in jest.config.cjs
 
 ### Issue: "window.matchMedia is not a function"
+
 **Solution**: Already mocked in jest.setup.cjs
 
 ### Issue: Tests timeout
+
 **Solution**: Increase timeout or check for unresolved promises
+
 ```typescript
 it('should load data', async () => {
   // ...
-}, 10000); // 10 second timeout
+}, 10000) // 10 second timeout
 ```
 
 ### Issue: "act" warnings
+
 **Solution**: Wrap state updates in act()
+
 ```typescript
 act(() => {
-  result.current.setState(newValue);
-});
+  result.current.setState(newValue)
+})
 ```
 
 ## Resources

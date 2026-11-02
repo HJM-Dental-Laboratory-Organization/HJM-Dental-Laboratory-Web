@@ -10,5 +10,5 @@ export const useClinic = (id) => {
     isLoading: false,
     error: null,
     fetchClinic: () => {},
-  };
-};
+  }
+}

@@ -4,9 +4,5 @@
  */
 
 export const JobOrderCard = () => {
-  return (
-    <div className="job-order-card">
-      {/* Job order card implementation */}
-    </div>
-  );
-};
+  return <div className="job-order-card">{/* Job order card implementation */}</div>
+}

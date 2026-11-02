@@ -23,4 +23,4 @@ export const clinicService = {
   delete: async (id) => {
     // Implementation
   },
-};
+}

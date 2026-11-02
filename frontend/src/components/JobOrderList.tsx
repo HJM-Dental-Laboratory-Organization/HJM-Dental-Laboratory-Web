@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react'
 import {
   Box,
   Card,
@@ -14,52 +14,53 @@ import {
   TextField,
   Typography,
   InputAdornment,
-} from '@mui/material';
-import { Search as SearchIcon, Edit as EditIcon } from '@mui/icons-material';
-import { jobOrderService } from '../services';
-import { JobOrder } from '../types/api';
+} from '@mui/material'
+import { Search as SearchIcon, Edit as EditIcon } from '@mui/icons-material'
+import { jobOrderService } from '../services'
+import { JobOrder } from '../types/api'
 
 export function JobOrderList() {
-  const [jobOrders, setJobOrders] = useState<JobOrder[]>([]);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [jobOrders, setJobOrders] = useState<JobOrder[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadJobOrders();
-  }, []);
+    loadJobOrders()
+  }, [])
 
   const loadJobOrders = async () => {
     try {
-      const response = await jobOrderService.getAll();
-      setJobOrders(response.value);
-      setLoading(false);
+      const response = await jobOrderService.getAll()
+      setJobOrders(response.value)
+      setLoading(false)
     } catch (error) {
-      console.error('Failed to load job orders:', error);
-      setLoading(false);
+      console.error('Failed to load job orders:', error)
+      setLoading(false)
     }
-  };
+  }
 
   const getStatusColor = (status: JobOrder['jobOrderStatus']) => {
     switch (status.toLowerCase()) {
       case 'new':
-        return 'info';
+        return 'info'
       case 'in-progress':
-        return 'warning';
+        return 'warning'
       case 'completed':
-        return 'success';
+        return 'success'
       case 'cancelled':
-        return 'error';
+        return 'error'
       default:
-        return 'default';
+        return 'default'
     }
-  };
+  }
 
-  const filteredOrders = jobOrders.filter(order =>
-    order.jobOrderDescription?.toLowerCase().includes(search.toLowerCase()) ||
-    order.client_name?.toLowerCase().includes(search.toLowerCase()) ||
-    order.clinic_name?.toLowerCase().includes(search.toLowerCase()) ||
-    order.jobOrderStatus?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredOrders = jobOrders.filter(
+    (order) =>
+      order.jobOrderDescription?.toLowerCase().includes(search.toLowerCase()) ||
+      order.client_name?.toLowerCase().includes(search.toLowerCase()) ||
+      order.clinic_name?.toLowerCase().includes(search.toLowerCase()) ||
+      order.jobOrderStatus?.toLowerCase().includes(search.toLowerCase()),
+  )
 
   return (
     <Box>
@@ -101,11 +102,15 @@ export function JobOrderList() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center">Loading job orders...</TableCell>
+                  <TableCell colSpan={7} align="center">
+                    Loading job orders...
+                  </TableCell>
                 </TableRow>
               ) : filteredOrders.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center">No job orders found</TableCell>
+                  <TableCell colSpan={7} align="center">
+                    No job orders found
+                  </TableCell>
                 </TableRow>
               ) : (
                 filteredOrders.map((order) => (
@@ -121,11 +126,15 @@ export function JobOrderList() {
                         size="small"
                       />
                     </TableCell>
-                    <TableCell>{order.dateAdded ? new Date(order.dateAdded).toLocaleDateString() : ''}</TableCell>
+                    <TableCell>
+                      {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString() : ''}
+                    </TableCell>
                     <TableCell align="right">
                       <IconButton
                         size="small"
-                        onClick={() => {/* TODO: Open edit dialog */}}
+                        onClick={() => {
+                          /* TODO: Open edit dialog */
+                        }}
                       >
                         <EditIcon />
                       </IconButton>
@@ -138,5 +147,5 @@ export function JobOrderList() {
         </TableContainer>
       </Card>
     </Box>
-  );
+  )
 }

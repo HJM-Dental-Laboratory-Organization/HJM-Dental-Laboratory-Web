@@ -4,9 +4,5 @@
  */
 
 export const ClientForm = () => {
-  return (
-    <div className="client-form">
-      {/* Client form implementation */}
-    </div>
-  );
-};
+  return <div className="client-form">{/* Client form implementation */}</div>
+}

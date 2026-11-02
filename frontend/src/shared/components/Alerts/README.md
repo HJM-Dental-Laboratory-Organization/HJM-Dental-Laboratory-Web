@@ -9,6 +9,7 @@ This directory contains reusable notification and alert components for displayin
 Temporary notification messages that auto-dismiss after a specified duration.
 
 **Features:**
+
 - Auto-dismiss after 3 seconds (configurable)
 - Manual dismiss button
 - Smooth slide-in/out animations
@@ -16,10 +17,10 @@ Temporary notification messages that auto-dismiss after a specified duration.
 - Accessibility features (ARIA labels, role attributes)
 
 **Usage:**
-```tsx
-import { Toast } from '@/shared/components';
 
-<Toast
+```tsx
+import { Toast } from '@/shared/components'
+;<Toast
   id="notification-1"
   type="success"
   message="Operation completed successfully"
@@ -29,6 +30,7 @@ import { Toast } from '@/shared/components';
 ```
 
 **Props:**
+
 - `id` (string): Unique identifier for the toast
 - `type` ('success' | 'error' | 'warning' | 'info'): Notification type
 - `message` (string): Notification message
@@ -40,6 +42,7 @@ import { Toast } from '@/shared/components';
 Persistent alert messages that remain visible until manually dismissed.
 
 **Features:**
+
 - Persistent display until dismissed
 - Optional title and message
 - Dismissible or permanent alerts
@@ -47,10 +50,10 @@ Persistent alert messages that remain visible until manually dismissed.
 - Accessibility features
 
 **Usage:**
-```tsx
-import { Alert } from '@/shared/components';
 
-<Alert
+```tsx
+import { Alert } from '@/shared/components'
+;<Alert
   type="error"
   title="Error"
   message="Something went wrong"
@@ -60,6 +63,7 @@ import { Alert } from '@/shared/components';
 ```
 
 **Props:**
+
 - `id` (string, optional): Unique identifier
 - `type` ('success' | 'error' | 'warning' | 'info'): Alert type
 - `title` (string, optional): Alert title
@@ -73,22 +77,21 @@ import { Alert } from '@/shared/components';
 Container component for displaying multiple toasts with positioning control.
 
 **Features:**
+
 - Displays multiple toasts with stacking
 - Configurable position (top/bottom, left/center/right)
 - Max toasts limit
 - Integrates with NotificationContext
 
 **Usage:**
-```tsx
-import { ToastContainer } from '@/shared/components';
 
-<ToastContainer
-  position="top-right"
-  maxToasts={5}
-/>
+```tsx
+import { ToastContainer } from '@/shared/components'
+;<ToastContainer position="top-right" maxToasts={5} />
 ```
 
 **Props:**
+
 - `position` (string, optional): Toast position (default: 'top-right')
   - 'top-left', 'top-center', 'top-right'
   - 'bottom-left', 'bottom-center', 'bottom-right'
@@ -99,6 +102,7 @@ import { ToastContainer } from '@/shared/components';
 React error boundary component that catches and displays errors.
 
 **Features:**
+
 - Catches React component errors
 - Displays user-friendly error message
 - Recovery options (Try Again, Reload Page)
@@ -106,18 +110,16 @@ React error boundary component that catches and displays errors.
 - Optional custom fallback UI
 
 **Usage:**
-```tsx
-import { ErrorBoundary } from '@/shared/components';
 
-<ErrorBoundary
-  onError={(error, errorInfo) => console.log(error)}
-  fallback={<CustomErrorUI />}
->
+```tsx
+import { ErrorBoundary } from '@/shared/components'
+;<ErrorBoundary onError={(error, errorInfo) => console.log(error)} fallback={<CustomErrorUI />}>
   <YourComponent />
 </ErrorBoundary>
 ```
 
 **Props:**
+
 - `children` (ReactNode): Components to wrap
 - `fallback` (ReactNode, optional): Custom error UI
 - `onError` (function, optional): Error callback
@@ -127,9 +129,10 @@ import { ErrorBoundary } from '@/shared/components';
 The Toast and ToastContainer components integrate with the NotificationContext for centralized notification management.
 
 **Setup:**
+
 ```tsx
-import { NotificationProvider } from '@/context/NotificationContext';
-import { ToastContainer } from '@/shared/components';
+import { NotificationProvider } from '@/context/NotificationContext'
+import { ToastContainer } from '@/shared/components'
 
 function App() {
   return (
@@ -137,28 +140,30 @@ function App() {
       <ToastContainer position="top-right" />
       <YourApp />
     </NotificationProvider>
-  );
+  )
 }
 ```
 
 **Usage:**
+
 ```tsx
-import { useNotification } from '@/context/NotificationContext';
+import { useNotification } from '@/context/NotificationContext'
 
 function MyComponent() {
-  const { addNotification } = useNotification();
+  const { addNotification } = useNotification()
 
   const handleSuccess = () => {
-    addNotification('Operation successful!', 'success', 3000);
-  };
+    addNotification('Operation successful!', 'success', 3000)
+  }
 
-  return <button onClick={handleSuccess}>Do Something</button>;
+  return <button onClick={handleSuccess}>Do Something</button>
 }
 ```
 
 ## Styling
 
 All components use Tailwind CSS for styling with support for:
+
 - Color-coded types (green for success, red for error, yellow for warning, blue for info)
 - Smooth animations (slide-in/out, fade)
 - Responsive design
@@ -167,6 +172,7 @@ All components use Tailwind CSS for styling with support for:
 ## Accessibility
 
 All components include:
+
 - ARIA labels and roles
 - Keyboard navigation support
 - Focus indicators
@@ -176,6 +182,7 @@ All components include:
 ## Testing
 
 Each component includes comprehensive tests covering:
+
 - Rendering and display
 - User interactions
 - Accessibility features
@@ -183,6 +190,7 @@ Each component includes comprehensive tests covering:
 - Error handling
 
 Run tests with:
+
 ```bash
 npm test -- --testPathPatterns="Alerts"
 ```

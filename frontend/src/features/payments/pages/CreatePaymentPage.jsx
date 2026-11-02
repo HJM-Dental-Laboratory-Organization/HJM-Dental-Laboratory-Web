@@ -4,9 +4,5 @@
  */
 
 export const CreatePaymentPage = () => {
-  return (
-    <div className="create-payment-page">
-      {/* Create payment page implementation */}
-    </div>
-  );
-};
+  return <div className="create-payment-page">{/* Create payment page implementation */}</div>
+}

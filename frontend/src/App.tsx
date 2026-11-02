@@ -1,27 +1,27 @@
-import { Routes, Route } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
+import { Routes, Route } from 'react-router-dom'
+import { ThemeProvider, createTheme } from '@mui/material/styles'
+import CssBaseline from '@mui/material/CssBaseline'
 
-import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
-import { ProtectedRoute } from './shared/components/Navigation';
-import Layout from './components/Layout';
-import Login from './components/Login';
-import Register from './components/Register';
-import ForgotPassword from './components/ForgotPassword';
-import ResetPassword from './components/ResetPassword';
-import AdminRegister from './components/AdminRegister';
-import AcceptInvite from './components/AcceptInvite';
-import DashboardDB from './components/DashboardDB';
-import DashboardIn from './components/DashboardIn';
-import DashboardOut from './components/DashboardOut';
-import DashboardPrices from './components/DashboardPrices';
-import DashboardDue from './components/DashboardDue';
-import PickupMonitoring from './components/PickupMonitoring';
-import StatementOfAccount from './components/StatementOfAccount';
-import ExternalData from './components/ExternalData';
-import Settings from './components/Settings';
-import About from './components/About';
+import { ThemeProvider as CustomThemeProvider } from './context/ThemeContext'
+import { AuthProvider } from './context/AuthContext'
+import { ProtectedRoute } from './shared/components/Navigation'
+import Layout from './components/Layout'
+import Login from './components/Login'
+import Register from './components/Register'
+import ForgotPassword from './components/ForgotPassword'
+import ResetPassword from './components/ResetPassword'
+import AdminRegister from './components/AdminRegister'
+import AcceptInvite from './components/AcceptInvite'
+import DashboardDB from './components/DashboardDB'
+import DashboardIn from './components/DashboardIn'
+import DashboardOut from './components/DashboardOut'
+import DashboardPrices from './components/DashboardPrices'
+import DashboardDue from './components/DashboardDue'
+import PickupMonitoring from './components/PickupMonitoring'
+import StatementOfAccount from './components/StatementOfAccount'
+import ExternalData from './components/ExternalData'
+import Settings from './components/Settings'
+import About from './components/About'
 
 const theme = createTheme({
   palette: {
@@ -39,7 +39,7 @@ const theme = createTheme({
       main: '#ed6c02',
     },
   },
-});
+})
 
 function App() {
   return (
@@ -77,7 +77,7 @@ function App() {
         </ThemeProvider>
       </AuthProvider>
     </CustomThemeProvider>
-  );
+  )
 }
 
-export default App;
+export default App

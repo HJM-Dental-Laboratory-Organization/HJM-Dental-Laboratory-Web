@@ -4,9 +4,5 @@
  */
 
 export const CreateClinicPage = () => {
-  return (
-    <div className="create-clinic-page">
-      {/* Create clinic page implementation */}
-    </div>
-  );
-};
+  return <div className="create-clinic-page">{/* Create clinic page implementation */}</div>
+}

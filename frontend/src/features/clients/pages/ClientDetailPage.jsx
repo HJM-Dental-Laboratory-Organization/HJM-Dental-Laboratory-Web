@@ -4,9 +4,5 @@
  */
 
 export const ClientDetailPage = () => {
-  return (
-    <div className="client-detail-page">
-      {/* Client detail page implementation */}
-    </div>
-  );
-};
+  return <div className="client-detail-page">{/* Client detail page implementation */}</div>
+}

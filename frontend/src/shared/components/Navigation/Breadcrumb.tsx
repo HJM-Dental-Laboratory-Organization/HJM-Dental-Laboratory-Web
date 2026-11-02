@@ -1,16 +1,16 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import React from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 
 export interface BreadcrumbItem {
-  label: string;
-  path: string;
+  label: string
+  path: string
 }
 
 export interface BreadcrumbProps {
-  items?: BreadcrumbItem[];
-  separator?: React.ReactNode;
-  className?: string;
+  items?: BreadcrumbItem[]
+  separator?: React.ReactNode
+  className?: string
 }
 
 /**
@@ -24,42 +24,37 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   separator = <ChevronRight className="h-4 w-4 text-muted-foreground" />,
   className = '',
 }) => {
-  const location = useLocation();
+  const location = useLocation()
 
   // Generate breadcrumb items from current path if not provided
   const generateBreadcrumbs = (): BreadcrumbItem[] => {
-    const pathSegments = location.pathname.split('/').filter(Boolean);
-    const breadcrumbs: BreadcrumbItem[] = [
-      { label: 'Home', path: '/' },
-    ];
+    const pathSegments = location.pathname.split('/').filter(Boolean)
+    const breadcrumbs: BreadcrumbItem[] = [{ label: 'Home', path: '/' }]
 
-    let currentPath = '';
+    let currentPath = ''
     pathSegments.forEach((segment) => {
-      currentPath += `/${segment}`;
+      currentPath += `/${segment}`
       const label = segment
         .split('-')
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
-      breadcrumbs.push({ label, path: currentPath });
-    });
+        .join(' ')
+      breadcrumbs.push({ label, path: currentPath })
+    })
 
-    return breadcrumbs;
-  };
+    return breadcrumbs
+  }
 
-  const breadcrumbItems = items || generateBreadcrumbs();
+  const breadcrumbItems = items || generateBreadcrumbs()
 
   if (breadcrumbItems.length === 0) {
-    return null;
+    return null
   }
 
   return (
-    <nav
-      className={`flex items-center gap-2 text-sm ${className}`}
-      aria-label="Breadcrumb"
-    >
+    <nav className={`flex items-center gap-2 text-sm ${className}`} aria-label="Breadcrumb">
       {breadcrumbItems.map((item, index) => {
-        const isLast = index === breadcrumbItems.length - 1;
-        const isActive = location.pathname === item.path;
+        const isLast = index === breadcrumbItems.length - 1
+        const isActive = location.pathname === item.path
 
         return (
           <div key={`${item.path}-${index}`} className="flex items-center gap-2">
@@ -70,10 +65,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
             )}
 
             {isLast ? (
-              <span
-                className="font-medium text-foreground"
-                aria-current="page"
-              >
+              <span className="font-medium text-foreground" aria-current="page">
                 {item.label}
               </span>
             ) : (
@@ -89,10 +81,10 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
               </Link>
             )}
           </div>
-        );
+        )
       })}
     </nav>
-  );
-};
+  )
+}
 
-export default Breadcrumb;
+export default Breadcrumb

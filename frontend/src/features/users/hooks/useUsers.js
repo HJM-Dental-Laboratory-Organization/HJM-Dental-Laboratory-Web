@@ -10,5 +10,5 @@ export const useUsers = () => {
     isLoading: false,
     error: null,
     fetchUsers: () => {},
-  };
-};
+  }
+}

@@ -19,50 +19,44 @@ A rotating spinner component for displaying loading indicators.
 
 #### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | Size of the spinner |
-| `overlay` | `boolean` | `false` | Whether to display as full-screen overlay |
-| `className` | `string` | `''` | Custom CSS classes |
-| `message` | `string` | `undefined` | Loading message to display |
-| `ariaLabel` | `string` | `'Loading'` | ARIA label for accessibility |
+| Prop        | Type                             | Default     | Description                               |
+| ----------- | -------------------------------- | ----------- | ----------------------------------------- |
+| `size`      | `'small' \| 'medium' \| 'large'` | `'medium'`  | Size of the spinner                       |
+| `overlay`   | `boolean`                        | `false`     | Whether to display as full-screen overlay |
+| `className` | `string`                         | `''`        | Custom CSS classes                        |
+| `message`   | `string`                         | `undefined` | Loading message to display                |
+| `ariaLabel` | `string`                         | `'Loading'` | ARIA label for accessibility              |
 
 #### Usage Examples
 
 **Inline Spinner**
 
 ```tsx
-import { Spinner } from '@/shared/components';
+import { Spinner } from '@/shared/components'
 
 export function MyComponent() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
 
   return (
-    <div>
-      {isLoading ? (
-        <Spinner size="medium" message="Loading..." />
-      ) : (
-        <div>Content</div>
-      )}
-    </div>
-  );
+    <div>{isLoading ? <Spinner size="medium" message="Loading..." /> : <div>Content</div>}</div>
+  )
 }
 ```
 
 **Full-Screen Overlay**
 
 ```tsx
-import { Spinner } from '@/shared/components';
+import { Spinner } from '@/shared/components'
 
 export function MyComponent() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
 
   return (
     <>
       {isLoading && <Spinner overlay size="large" message="Processing..." />}
       <div>Content</div>
     </>
-  );
+  )
 }
 ```
 
@@ -89,21 +83,21 @@ A skeleton loading component for displaying placeholder content while data is lo
 
 #### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `width` | `string \| number` | `'100%'` | Width of the skeleton |
-| `height` | `string \| number` | `'1rem'` | Height of the skeleton |
-| `borderRadius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'full'` | `'md'` | Border radius |
-| `className` | `string` | `''` | Custom CSS classes |
-| `lines` | `number` | `1` | Number of lines to display (for text skeleton) |
-| `variant` | `'text' \| 'circular' \| 'rectangular'` | `'rectangular'` | Variant type |
+| Prop           | Type                                       | Default         | Description                                    |
+| -------------- | ------------------------------------------ | --------------- | ---------------------------------------------- |
+| `width`        | `string \| number`                         | `'100%'`        | Width of the skeleton                          |
+| `height`       | `string \| number`                         | `'1rem'`        | Height of the skeleton                         |
+| `borderRadius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'full'` | `'md'`          | Border radius                                  |
+| `className`    | `string`                                   | `''`            | Custom CSS classes                             |
+| `lines`        | `number`                                   | `1`             | Number of lines to display (for text skeleton) |
+| `variant`      | `'text' \| 'circular' \| 'rectangular'`    | `'rectangular'` | Variant type                                   |
 
 #### Usage Examples
 
 **Text Skeleton**
 
 ```tsx
-import { Skeleton } from '@/shared/components';
+import { Skeleton } from '@/shared/components'
 
 export function MyComponent() {
   return (
@@ -111,38 +105,34 @@ export function MyComponent() {
       <Skeleton variant="text" width="100%" height="1rem" />
       <Skeleton variant="text" width="100%" height="1rem" />
     </div>
-  );
+  )
 }
 ```
 
 **Circular Skeleton (Avatar)**
 
 ```tsx
-import { Skeleton } from '@/shared/components';
+import { Skeleton } from '@/shared/components'
 
 export function MyComponent() {
-  return (
-    <Skeleton variant="circular" width={48} height={48} />
-  );
+  return <Skeleton variant="circular" width={48} height={48} />
 }
 ```
 
 **Multiple Lines**
 
 ```tsx
-import { Skeleton } from '@/shared/components';
+import { Skeleton } from '@/shared/components'
 
 export function MyComponent() {
-  return (
-    <Skeleton variant="text" width="100%" height="1rem" lines={3} />
-  );
+  return <Skeleton variant="text" width="100%" height="1rem" lines={3} />
 }
 ```
 
 **Card Skeleton**
 
 ```tsx
-import { Skeleton } from '@/shared/components';
+import { Skeleton } from '@/shared/components'
 
 export function CardSkeleton() {
   return (
@@ -151,7 +141,7 @@ export function CardSkeleton() {
       <Skeleton variant="text" width="100%" height="1.5rem" />
       <Skeleton variant="text" width="80%" height="1rem" />
     </div>
-  );
+  )
 }
 ```
 

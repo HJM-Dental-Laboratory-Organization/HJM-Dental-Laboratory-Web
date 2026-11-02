@@ -35,4 +35,4 @@ export const jobOrderService = {
   getByStatus: async (status) => {
     // Implementation
   },
-};
+}

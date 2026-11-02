@@ -3,7 +3,13 @@
  * Central location for all TypeScript interfaces and types used across the application
  */
 
-import { UserRole, UserStatus, JobOrderStatus, PaymentStatus, InvitationStatus } from '../utils/constants';
+import {
+  UserRole,
+  UserStatus,
+  JobOrderStatus,
+  PaymentStatus,
+  InvitationStatus,
+} from '../utils/constants'
 
 // ============================================================================
 // USER TYPE
@@ -24,16 +30,16 @@ import { UserRole, UserStatus, JobOrderStatus, PaymentStatus, InvitationStatus }
  * @property {Date} updatedAt - Timestamp when user was last updated
  */
 export interface User {
-  userID: number;
-  username: string;
-  email: string;
-  fullName: string;
-  role: UserRole;
-  status: UserStatus;
-  profileImage?: string;
-  phone?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  userID: number
+  username: string
+  email: string
+  fullName: string
+  role: UserRole
+  status: UserStatus
+  profileImage?: string
+  phone?: string
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -41,13 +47,13 @@ export interface User {
  * @interface CreateUserPayload
  */
 export interface CreateUserPayload {
-  username: string;
-  email: string;
-  fullName: string;
-  password?: string;
-  role: UserRole;
-  status?: UserStatus;
-  phone?: string;
+  username: string
+  email: string
+  fullName: string
+  password?: string
+  role: UserRole
+  status?: UserStatus
+  phone?: string
 }
 
 /**
@@ -55,12 +61,12 @@ export interface CreateUserPayload {
  * @interface UpdateUserPayload
  */
 export interface UpdateUserPayload {
-  email?: string;
-  fullName?: string;
-  role?: UserRole;
-  status?: UserStatus;
-  phone?: string;
-  profileImage?: string;
+  email?: string
+  fullName?: string
+  role?: UserRole
+  status?: UserStatus
+  phone?: string
+  profileImage?: string
 }
 
 // ============================================================================
@@ -80,14 +86,14 @@ export interface UpdateUserPayload {
  * @property {Date} updatedAt - Timestamp when clinic was last updated
  */
 export interface Clinic {
-  clinicID: number;
-  clinicName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  clinicID: number
+  clinicName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -95,11 +101,11 @@ export interface Clinic {
  * @interface CreateClinicPayload
  */
 export interface CreateClinicPayload {
-  clinicName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
+  clinicName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
 }
 
 /**
@@ -107,11 +113,11 @@ export interface CreateClinicPayload {
  * @interface UpdateClinicPayload
  */
 export interface UpdateClinicPayload {
-  clinicName?: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
+  clinicName?: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
 }
 
 // ============================================================================
@@ -132,15 +138,15 @@ export interface UpdateClinicPayload {
  * @property {Date} updatedAt - Timestamp when client was last updated
  */
 export interface Client {
-  clientID: number;
-  clinicID: number;
-  clientName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  clientID: number
+  clinicID: number
+  clientName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -148,12 +154,12 @@ export interface Client {
  * @interface CreateClientPayload
  */
 export interface CreateClientPayload {
-  clinicID: number;
-  clientName: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
+  clinicID: number
+  clientName: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
 }
 
 /**
@@ -161,11 +167,11 @@ export interface CreateClientPayload {
  * @interface UpdateClientPayload
  */
 export interface UpdateClientPayload {
-  clientName?: string;
-  contactInfo?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
+  clientName?: string
+  contactInfo?: string
+  address?: string
+  phone?: string
+  email?: string
 }
 
 // ============================================================================
@@ -193,22 +199,22 @@ export interface UpdateClientPayload {
  * @property {Date} updatedAt - Timestamp when job order was last updated
  */
 export interface JobOrder {
-  jobOrderID: number;
-  clientID: number;
-  caseID?: number;
-  technicianID?: number;
-  patientName: string;
-  dateAdded: Date;
-  timeAdded?: string;
-  jobOrderStatus: JobOrderStatus;
-  jobOrderDescription?: string;
-  jobOrderQuantity?: number;
-  dueDate?: Date;
-  completionDate?: Date;
-  note?: string;
-  remarks?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  jobOrderID: number
+  clientID: number
+  caseID?: number
+  technicianID?: number
+  patientName: string
+  dateAdded: Date
+  timeAdded?: string
+  jobOrderStatus: JobOrderStatus
+  jobOrderDescription?: string
+  jobOrderQuantity?: number
+  dueDate?: Date
+  completionDate?: Date
+  note?: string
+  remarks?: string
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -216,18 +222,18 @@ export interface JobOrder {
  * @interface CreateJobOrderPayload
  */
 export interface CreateJobOrderPayload {
-  clientID: number;
-  caseID?: number;
-  technicianID?: number;
-  patientName: string;
-  dateAdded: Date;
-  timeAdded?: string;
-  jobOrderStatus?: JobOrderStatus;
-  jobOrderDescription?: string;
-  jobOrderQuantity?: number;
-  dueDate?: Date;
-  note?: string;
-  remarks?: string;
+  clientID: number
+  caseID?: number
+  technicianID?: number
+  patientName: string
+  dateAdded: Date
+  timeAdded?: string
+  jobOrderStatus?: JobOrderStatus
+  jobOrderDescription?: string
+  jobOrderQuantity?: number
+  dueDate?: Date
+  note?: string
+  remarks?: string
 }
 
 /**
@@ -235,17 +241,17 @@ export interface CreateJobOrderPayload {
  * @interface UpdateJobOrderPayload
  */
 export interface UpdateJobOrderPayload {
-  clientID?: number;
-  caseID?: number;
-  technicianID?: number;
-  patientName?: string;
-  jobOrderStatus?: JobOrderStatus;
-  jobOrderDescription?: string;
-  jobOrderQuantity?: number;
-  dueDate?: Date;
-  completionDate?: Date;
-  note?: string;
-  remarks?: string;
+  clientID?: number
+  caseID?: number
+  technicianID?: number
+  patientName?: string
+  jobOrderStatus?: JobOrderStatus
+  jobOrderDescription?: string
+  jobOrderQuantity?: number
+  dueDate?: Date
+  completionDate?: Date
+  note?: string
+  remarks?: string
 }
 
 /**
@@ -253,9 +259,9 @@ export interface UpdateJobOrderPayload {
  * @interface UpdateJobOrderStatusPayload
  */
 export interface UpdateJobOrderStatusPayload {
-  jobOrderStatus: JobOrderStatus;
-  completionDate?: Date;
-  remarks?: string;
+  jobOrderStatus: JobOrderStatus
+  completionDate?: Date
+  remarks?: string
 }
 
 // ============================================================================
@@ -277,16 +283,16 @@ export interface UpdateJobOrderStatusPayload {
  * @property {Date} updatedAt - Timestamp when payment was last updated
  */
 export interface Payment {
-  paymentID: number;
-  jobOrderID: number;
-  amount: number;
-  status: PaymentStatus;
-  paymentDate?: Date;
-  paymentMethod?: string;
-  transactionID?: string;
-  notes?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  paymentID: number
+  jobOrderID: number
+  amount: number
+  status: PaymentStatus
+  paymentDate?: Date
+  paymentMethod?: string
+  transactionID?: string
+  notes?: string
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -294,13 +300,13 @@ export interface Payment {
  * @interface CreatePaymentPayload
  */
 export interface CreatePaymentPayload {
-  jobOrderID: number;
-  amount: number;
-  status?: PaymentStatus;
-  paymentDate?: Date;
-  paymentMethod?: string;
-  transactionID?: string;
-  notes?: string;
+  jobOrderID: number
+  amount: number
+  status?: PaymentStatus
+  paymentDate?: Date
+  paymentMethod?: string
+  transactionID?: string
+  notes?: string
 }
 
 /**
@@ -308,12 +314,12 @@ export interface CreatePaymentPayload {
  * @interface UpdatePaymentPayload
  */
 export interface UpdatePaymentPayload {
-  amount?: number;
-  status?: PaymentStatus;
-  paymentDate?: Date;
-  paymentMethod?: string;
-  transactionID?: string;
-  notes?: string;
+  amount?: number
+  status?: PaymentStatus
+  paymentDate?: Date
+  paymentMethod?: string
+  transactionID?: string
+  notes?: string
 }
 
 /**
@@ -321,9 +327,9 @@ export interface UpdatePaymentPayload {
  * @interface UpdatePaymentStatusPayload
  */
 export interface UpdatePaymentStatusPayload {
-  status: PaymentStatus;
-  paymentDate?: Date;
-  transactionID?: string;
+  status: PaymentStatus
+  paymentDate?: Date
+  transactionID?: string
 }
 
 // ============================================================================
@@ -342,13 +348,13 @@ export interface UpdatePaymentStatusPayload {
  * @property {number} [activeUsers] - Optional count of active users
  */
 export interface DashboardStats {
-  totalJobOrders: number;
-  jobOrdersByStatus: JobOrderStatusCount[];
-  completionRate: number;
-  dateRange: DateRange;
-  totalRevenue?: number;
-  pendingPayments?: number;
-  activeUsers?: number;
+  totalJobOrders: number
+  jobOrdersByStatus: JobOrderStatusCount[]
+  completionRate: number
+  dateRange: DateRange
+  totalRevenue?: number
+  pendingPayments?: number
+  activeUsers?: number
 }
 
 /**
@@ -358,8 +364,8 @@ export interface DashboardStats {
  * @property {number} count - Count of job orders with this status
  */
 export interface JobOrderStatusCount {
-  status: JobOrderStatus;
-  count: number;
+  status: JobOrderStatus
+  count: number
 }
 
 /**
@@ -369,8 +375,8 @@ export interface JobOrderStatusCount {
  * @property {Date} endDate - End date of the range
  */
 export interface DateRange {
-  startDate: Date;
-  endDate: Date;
+  startDate: Date
+  endDate: Date
 }
 
 // ============================================================================
@@ -392,16 +398,16 @@ export interface DateRange {
  * @property {Date} updatedAt - Timestamp when invitation was last updated
  */
 export interface Invitation {
-  invitationID: number;
-  email: string;
-  invitationCode: string;
-  status: InvitationStatus;
-  role: UserRole;
-  invitedByUserID?: number;
-  expiresAt?: Date;
-  acceptedAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  invitationID: number
+  email: string
+  invitationCode: string
+  status: InvitationStatus
+  role: UserRole
+  invitedByUserID?: number
+  expiresAt?: Date
+  acceptedAt?: Date
+  createdAt: Date
+  updatedAt: Date
 }
 
 /**
@@ -409,9 +415,9 @@ export interface Invitation {
  * @interface CreateInvitationPayload
  */
 export interface CreateInvitationPayload {
-  email: string;
-  role: UserRole;
-  expiresAt?: Date;
+  email: string
+  role: UserRole
+  expiresAt?: Date
 }
 
 /**
@@ -419,10 +425,10 @@ export interface CreateInvitationPayload {
  * @interface AcceptInvitationPayload
  */
 export interface AcceptInvitationPayload {
-  invitationCode: string;
-  username: string;
-  password: string;
-  fullName: string;
+  invitationCode: string
+  username: string
+  password: string
+  fullName: string
 }
 
 // ============================================================================
@@ -434,8 +440,8 @@ export interface AcceptInvitationPayload {
  * @interface LoginCredentials
  */
 export interface LoginCredentials {
-  email: string;
-  password: string;
+  email: string
+  password: string
 }
 
 /**
@@ -443,10 +449,10 @@ export interface LoginCredentials {
  * @interface LoginResponse
  */
 export interface LoginResponse {
-  token: string;
-  refreshToken?: string;
-  user: User;
-  expiresIn?: number;
+  token: string
+  refreshToken?: string
+  user: User
+  expiresIn?: number
 }
 
 /**
@@ -454,10 +460,10 @@ export interface LoginResponse {
  * @interface RegisterPayload
  */
 export interface RegisterPayload {
-  email: string;
-  password: string;
-  fullName: string;
-  username: string;
+  email: string
+  password: string
+  fullName: string
+  username: string
 }
 
 /**
@@ -465,7 +471,7 @@ export interface RegisterPayload {
  * @interface ForgotPasswordPayload
  */
 export interface ForgotPasswordPayload {
-  email: string;
+  email: string
 }
 
 /**
@@ -473,9 +479,9 @@ export interface ForgotPasswordPayload {
  * @interface ResetPasswordPayload
  */
 export interface ResetPasswordPayload {
-  token: string;
-  newPassword: string;
-  confirmPassword: string;
+  token: string
+  newPassword: string
+  confirmPassword: string
 }
 
 // ============================================================================
@@ -487,11 +493,11 @@ export interface ResetPasswordPayload {
  * @interface ApiResponse
  */
 export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  message?: string;
-  statusCode?: number;
+  success: boolean
+  data?: T
+  error?: string
+  message?: string
+  statusCode?: number
 }
 
 /**
@@ -499,15 +505,15 @@ export interface ApiResponse<T> {
  * @interface PaginatedResponse
  */
 export interface PaginatedResponse<T> {
-  data: T[];
+  data: T[]
   pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPreviousPage: boolean;
-  };
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPreviousPage: boolean
+  }
 }
 
 /**
@@ -515,11 +521,11 @@ export interface PaginatedResponse<T> {
  * @interface ApiError
  */
 export interface ApiError {
-  statusCode: number;
-  message: string;
-  errors?: Record<string, string[]>;
-  timestamp?: string;
-  path?: string;
+  statusCode: number
+  message: string
+  errors?: Record<string, string[]>
+  timestamp?: string
+  path?: string
 }
 
 // ============================================================================
@@ -531,8 +537,8 @@ export interface ApiError {
  * @interface FormFieldError
  */
 export interface FormFieldError {
-  field: string;
-  message: string;
+  field: string
+  message: string
 }
 
 /**
@@ -540,10 +546,10 @@ export interface FormFieldError {
  * @interface FormState
  */
 export interface FormState {
-  isSubmitting: boolean;
-  isValid: boolean;
-  errors: FormFieldError[];
-  touched: Record<string, boolean>;
+  isSubmitting: boolean
+  isValid: boolean
+  errors: FormFieldError[]
+  touched: Record<string, boolean>
 }
 
 // ============================================================================
@@ -555,14 +561,14 @@ export interface FormState {
  * @interface Notification
  */
 export interface Notification {
-  id: string;
-  type: 'success' | 'error' | 'warning' | 'info';
-  message: string;
-  duration?: number;
+  id: string
+  type: 'success' | 'error' | 'warning' | 'info'
+  message: string
+  duration?: number
   action?: {
-    label: string;
-    onClick: () => void;
-  };
+    label: string
+    onClick: () => void
+  }
 }
 
 // ============================================================================
@@ -574,8 +580,8 @@ export interface Notification {
  * @interface SortOptions
  */
 export interface SortOptions {
-  sortBy: string;
-  sortOrder: 'asc' | 'desc';
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
 }
 
 /**
@@ -583,8 +589,8 @@ export interface SortOptions {
  * @interface PaginationOptions
  */
 export interface PaginationOptions {
-  page: number;
-  limit: number;
+  page: number
+  limit: number
 }
 
 /**
@@ -592,8 +598,8 @@ export interface PaginationOptions {
  * @interface ListQueryOptions
  */
 export interface ListQueryOptions extends PaginationOptions, SortOptions {
-  search?: string;
-  filters?: Record<string, any>;
+  search?: string
+  filters?: Record<string, any>
 }
 
 // ============================================================================

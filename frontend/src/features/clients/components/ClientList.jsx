@@ -4,9 +4,5 @@
  */
 
 export const ClientList = () => {
-  return (
-    <div className="client-list">
-      {/* Client list implementation */}
-    </div>
-  );
-};
+  return <div className="client-list">{/* Client list implementation */}</div>
+}

@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FormField } from '../../../shared/components/Forms/FormField';
-import { Button } from '../../../shared/components/ui/button';
-import { validateEmail } from '../../../shared/utils/validators';
-import { useNotification } from '../../../context/NotificationContext';
-import { api } from '../../../shared/services/apiClient';
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { FormField } from '../../../shared/components/Forms/FormField'
+import { Button } from '../../../shared/components/ui/button'
+import { validateEmail } from '../../../shared/utils/validators'
+import { useNotification } from '../../../context/NotificationContext'
+import { api } from '../../../shared/services/apiClient'
 
 /**
  * ForgotPasswordForm Component
- * 
+ *
  * Handles password reset request with email validation.
  * Sends reset link to user's email address.
- * 
+ *
  * Features:
  * - Email input field with validation
  * - Validate email format (required, valid email)
@@ -21,32 +21,32 @@ import { api } from '../../../shared/services/apiClient';
  * - Display success message when email is sent
  * - Display error message on failure
  * - Responsive (mobile-first design)
- * 
+ *
  * Validates: Requirements 3 (User Registration with Invitation - password reset capability),
  *            Requirements 12 (Form Validation),
  *            Requirements 13 (Error Handling and User Feedback),
  *            Requirements 14 (Responsive Design)
  */
 export const ForgotPasswordForm = () => {
-  const navigate = useNavigate();
-  const { addNotification } = useNotification();
+  const navigate = useNavigate()
+  const { addNotification } = useNotification()
 
   // Form state
   const [formData, setFormData] = useState({
     email: '',
-  });
+  })
 
   const [errors, setErrors] = useState({
     email: '',
     submit: '',
-  });
+  })
 
   const [touched, setTouched] = useState({
     email: false,
-  });
+  })
 
-  const [submitted, setSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   /**
    * Validate a single field
@@ -54,52 +54,52 @@ export const ForgotPasswordForm = () => {
   const validateField = (name: string, value: string): string => {
     switch (name) {
       case 'email': {
-        const result = validateEmail(value);
-        return result.error || '';
+        const result = validateEmail(value)
+        return result.error || ''
       }
       default:
-        return '';
+        return ''
     }
-  };
+  }
 
   /**
    * Handle input change
    */
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
+    const { name, value } = e.target
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-    }));
+    }))
 
     // Clear error when user starts typing
     if (errors[name as keyof typeof errors]) {
       setErrors((prev) => ({
         ...prev,
         [name]: '',
-      }));
+      }))
     }
-  };
+  }
 
   /**
    * Handle field blur - validate and mark as touched
    */
   const handleBlur = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    const error = validateField(name, value);
+    const { name, value } = e.target
+    const error = validateField(name, value)
 
     setTouched((prev) => ({
       ...prev,
       [name]: true,
-    }));
+    }))
 
     if (error) {
       setErrors((prev) => ({
         ...prev,
         [name]: error,
-      }));
+      }))
     }
-  };
+  }
 
   /**
    * Validate all fields
@@ -108,69 +108,69 @@ export const ForgotPasswordForm = () => {
     const newErrors = {
       email: validateField('email', formData.email),
       submit: '',
-    };
+    }
 
-    setErrors(newErrors);
+    setErrors(newErrors)
     setTouched({
       email: true,
-    });
+    })
 
-    return !newErrors.email;
-  };
+    return !newErrors.email
+  }
 
   /**
    * Handle form submission
    */
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    e.preventDefault()
 
     // Validate form
     if (!validateForm()) {
-      return;
+      return
     }
 
-    setIsLoading(true);
+    setIsLoading(true)
 
     try {
       // Call forgot password API
-      await api.post('/api/auth/forgot-password', { email: formData.email });
+      await api.post('/api/auth/forgot-password', { email: formData.email })
 
       // Show success message
       addNotification(
         'Password reset link sent to your email. Please check your inbox.',
         'success',
-        5000
-      );
+        5000,
+      )
 
       // Mark as submitted to show success message
-      setSubmitted(true);
+      setSubmitted(true)
 
       // Reset form
-      setFormData({ email: '' });
-      setErrors({ email: '', submit: '' });
-      setTouched({ email: false });
+      setFormData({ email: '' })
+      setErrors({ email: '', submit: '' })
+      setTouched({ email: false })
 
       // Redirect to login after 3 seconds
       setTimeout(() => {
-        navigate('/login');
-      }, 3000);
+        navigate('/login')
+      }, 3000)
     } catch (error: any) {
       // Handle error
       const errorMessage =
         error?.response?.data?.error?.message ||
         error?.message ||
-        'An unexpected error occurred. Please try again later.';
+        'An unexpected error occurred. Please try again later.'
 
       setErrors((prev) => ({
         ...prev,
         submit: errorMessage,
-      }));
+      }))
 
-      addNotification(errorMessage, 'error', 5000);
+      addNotification(errorMessage, 'error', 5000)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   // Show success message after submission
   if (submitted) {
@@ -184,11 +184,9 @@ export const ForgotPasswordForm = () => {
             Please check your email for instructions to reset your password.
           </p>
         </div>
-        <p className="text-sm text-gray-600">
-          Redirecting to login page...
-        </p>
+        <p className="text-sm text-gray-600">Redirecting to login page...</p>
       </div>
-    );
+    )
   }
 
   return (
@@ -216,13 +214,9 @@ export const ForgotPasswordForm = () => {
       )}
 
       {/* Submit Button */}
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={isLoading}
-      >
+      <Button type="submit" className="w-full" disabled={isLoading}>
         {isLoading ? 'Sending...' : 'Send Reset Link'}
       </Button>
     </form>
-  );
-};
+  )
+}

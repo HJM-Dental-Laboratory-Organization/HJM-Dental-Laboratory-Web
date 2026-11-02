@@ -1,7 +1,19 @@
 /**
  * Navigation configuration for sidebar menu
  */
-import { Home, Inbox, Send, FileText, Calendar, BarChart3, CheckSquare, Database, Settings, Info, UserPlus } from 'lucide-react';
+import {
+  Home,
+  Inbox,
+  Send,
+  FileText,
+  Calendar,
+  BarChart3,
+  CheckSquare,
+  Database,
+  Settings,
+  Info,
+  UserPlus,
+} from 'lucide-react'
 
 export const NAVIGATION_ITEMS = [
   { text: 'Home', path: '/', icon: Home },
@@ -12,16 +24,14 @@ export const NAVIGATION_ITEMS = [
   { text: 'Statement of Account', path: '/statement', icon: BarChart3 },
   { text: 'Pick-up Monitoring', path: '/pickup', icon: CheckSquare },
   { text: 'Dentists', path: '/external', icon: Database },
-];
+]
 
 export const SYSTEM_ITEMS = [
   { text: 'Settings', path: '/settings', icon: Settings },
   { text: 'About Us', path: '/about', icon: Info },
-];
+]
 
-export const ADMIN_ITEMS = [
-  { text: 'Invite Users', path: '/admin/invite', icon: UserPlus },
-];
+export const ADMIN_ITEMS = [{ text: 'Invite Users', path: '/admin/invite', icon: UserPlus }]
 
 export const PAGE_TITLES: Record<string, string> = {
   '/': 'Home',
@@ -34,6 +44,6 @@ export const PAGE_TITLES: Record<string, string> = {
   '/external': 'Dentists',
   '/settings': 'Settings',
   '/about': 'About Us',
-};
+}
 
-export const DRAWER_WIDTH = 280;
+export const DRAWER_WIDTH = 280

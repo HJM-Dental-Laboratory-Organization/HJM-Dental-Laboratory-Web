@@ -5,8 +5,6 @@
 
 export const JobOrderStatusUpdate = () => {
   return (
-    <div className="job-order-status-update">
-      {/* Job order status update implementation */}
-    </div>
-  );
-};
+    <div className="job-order-status-update">{/* Job order status update implementation */}</div>
+  )
+}

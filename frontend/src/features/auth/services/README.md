@@ -21,7 +21,7 @@ The authentication service provides a clean, type-safe interface for managing us
 The service is already integrated into the authentication feature. Simply import it:
 
 ```typescript
-import { authService } from '@/features/auth/services/authService';
+import { authService } from '@/features/auth/services/authService'
 ```
 
 ## API Reference
@@ -35,22 +35,25 @@ async login(email: string, password: string): Promise<LoginResponse>
 ```
 
 **Parameters:**
+
 - `email` (string): User's email address
 - `password` (string): User's password
 
 **Returns:** Promise resolving to `LoginResponse` containing token and user data
 
 **Example:**
+
 ```typescript
 try {
-  const response = await authService.login('user@example.com', 'password123');
-  console.log('Login successful:', response.user);
+  const response = await authService.login('user@example.com', 'password123')
+  console.log('Login successful:', response.user)
 } catch (error) {
-  console.error('Login failed:', error.message);
+  console.error('Login failed:', error.message)
 }
 ```
 
 **Error Handling:**
+
 - Invalid credentials: "Invalid email or password"
 - Network error: "Connection failed"
 - Server error: "Server error, please try again later"
@@ -66,6 +69,7 @@ async register(data: RegisterPayload): Promise<LoginResponse>
 ```
 
 **Parameters:**
+
 - `data` (RegisterPayload): Registration data
   - `email` (string): User's email address
   - `password` (string): User's password (must be 8+ chars with uppercase, lowercase, number)
@@ -75,21 +79,23 @@ async register(data: RegisterPayload): Promise<LoginResponse>
 **Returns:** Promise resolving to `LoginResponse` containing token and user data
 
 **Example:**
+
 ```typescript
 try {
   const response = await authService.register({
     email: 'newuser@example.com',
     password: 'SecurePass123',
     fullName: 'John Doe',
-    username: 'johndoe'
-  });
-  console.log('Registration successful:', response.user);
+    username: 'johndoe',
+  })
+  console.log('Registration successful:', response.user)
 } catch (error) {
-  console.error('Registration failed:', error.message);
+  console.error('Registration failed:', error.message)
 }
 ```
 
 **Error Handling:**
+
 - Email already exists: "Email already registered"
 - Invalid password: "Password must be at least 8 characters..."
 - Validation error: "Please check your input and try again"
@@ -105,8 +111,9 @@ logout(): void
 ```
 
 **Example:**
+
 ```typescript
-authService.logout();
+authService.logout()
 // User is now logged out, all tokens cleared
 ```
 
@@ -121,19 +128,22 @@ async forgotPassword(email: string): Promise<void>
 ```
 
 **Parameters:**
+
 - `email` (string): User's email address
 
 **Example:**
+
 ```typescript
 try {
-  await authService.forgotPassword('user@example.com');
-  console.log('Password reset email sent');
+  await authService.forgotPassword('user@example.com')
+  console.log('Password reset email sent')
 } catch (error) {
-  console.error('Failed to send reset email:', error.message);
+  console.error('Failed to send reset email:', error.message)
 }
 ```
 
 **Error Handling:**
+
 - Email not found: "Email not found in system"
 - Network error: "Connection failed"
 
@@ -148,20 +158,23 @@ async resetPassword(token: string, newPassword: string): Promise<void>
 ```
 
 **Parameters:**
+
 - `token` (string): Reset token from email link
 - `newPassword` (string): New password (must be 8+ chars with uppercase, lowercase, number)
 
 **Example:**
+
 ```typescript
 try {
-  await authService.resetPassword('reset_token_123', 'NewPassword123');
-  console.log('Password reset successful');
+  await authService.resetPassword('reset_token_123', 'NewPassword123')
+  console.log('Password reset successful')
 } catch (error) {
-  console.error('Password reset failed:', error.message);
+  console.error('Password reset failed:', error.message)
 }
 ```
 
 **Error Handling:**
+
 - Invalid token: "Reset link has expired"
 - Weak password: "Password must be at least 8 characters..."
 
@@ -178,12 +191,13 @@ async getCurrentUser(): Promise<User>
 **Returns:** Promise resolving to `User` object
 
 **Example:**
+
 ```typescript
 try {
-  const user = await authService.getCurrentUser();
-  console.log('Current user:', user);
+  const user = await authService.getCurrentUser()
+  console.log('Current user:', user)
 } catch (error) {
-  console.error('Failed to fetch user:', error.message);
+  console.error('Failed to fetch user:', error.message)
 }
 ```
 
@@ -200,16 +214,18 @@ async refreshToken(): Promise<LoginResponse>
 **Returns:** Promise resolving to `LoginResponse` with new token
 
 **Example:**
+
 ```typescript
 try {
-  const response = await authService.refreshToken();
-  console.log('Token refreshed successfully');
+  const response = await authService.refreshToken()
+  console.log('Token refreshed successfully')
 } catch (error) {
-  console.error('Token refresh failed:', error.message);
+  console.error('Token refresh failed:', error.message)
 }
 ```
 
 **Error Handling:**
+
 - No refresh token: "No refresh token available"
 - Invalid token: "Session expired"
 
@@ -226,12 +242,13 @@ async verifyToken(): Promise<boolean>
 **Returns:** Promise resolving to boolean (true if valid, false otherwise)
 
 **Example:**
+
 ```typescript
-const isValid = await authService.verifyToken();
+const isValid = await authService.verifyToken()
 if (isValid) {
-  console.log('Token is valid');
+  console.log('Token is valid')
 } else {
-  console.log('Token is invalid or expired');
+  console.log('Token is invalid or expired')
 }
 ```
 
@@ -250,10 +267,11 @@ getToken(): string | null
 **Returns:** JWT token string or null if not stored
 
 **Example:**
+
 ```typescript
-const token = authService.getToken();
+const token = authService.getToken()
 if (token) {
-  console.log('Token exists:', token);
+  console.log('Token exists:', token)
 }
 ```
 
@@ -270,10 +288,11 @@ getUser(): User | null
 **Returns:** User object or null if not stored
 
 **Example:**
+
 ```typescript
-const user = authService.getUser();
+const user = authService.getUser()
 if (user) {
-  console.log('User:', user.fullName);
+  console.log('User:', user.fullName)
 }
 ```
 
@@ -290,11 +309,12 @@ isAuthenticated(): boolean
 **Returns:** Boolean indicating authentication status
 
 **Example:**
+
 ```typescript
 if (authService.isAuthenticated()) {
-  console.log('User is authenticated');
+  console.log('User is authenticated')
 } else {
-  console.log('User is not authenticated');
+  console.log('User is not authenticated')
 }
 ```
 
@@ -340,18 +360,18 @@ function MyComponent() {
 You can also use the service directly without the context:
 
 ```typescript
-import { authService } from '@/features/auth/services/authService';
+import { authService } from '@/features/auth/services/authService'
 
 async function handleLogin(email: string, password: string) {
   try {
-    const response = await authService.login(email, password);
-    console.log('Logged in as:', response.user.fullName);
-    
+    const response = await authService.login(email, password)
+    console.log('Logged in as:', response.user.fullName)
+
     // Token is automatically stored
-    const token = authService.getToken();
-    console.log('Token:', token);
+    const token = authService.getToken()
+    console.log('Token:', token)
   } catch (error) {
-    console.error('Login failed:', error.message);
+    console.error('Login failed:', error.message)
   }
 }
 ```
@@ -376,10 +396,10 @@ The service uses the centralized `errorHandler` for consistent error handling:
 
 ```typescript
 try {
-  await authService.login(email, password);
+  await authService.login(email, password)
 } catch (error) {
   // Error is already formatted with user-friendly message
-  console.error(error.message);
+  console.error(error.message)
 }
 ```
 
@@ -418,6 +438,7 @@ The service includes comprehensive unit tests covering:
 - Token refresh and verification
 
 Run tests with:
+
 ```bash
 npm test -- authService.test.ts
 ```
@@ -429,30 +450,30 @@ npm test -- authService.test.ts
 ### Complete Login Flow
 
 ```typescript
-import { authService } from '@/features/auth/services/authService';
+import { authService } from '@/features/auth/services/authService'
 
 async function completeLoginFlow(email: string, password: string) {
   try {
     // 1. Login
-    const response = await authService.login(email, password);
-    console.log('Login successful');
+    const response = await authService.login(email, password)
+    console.log('Login successful')
 
     // 2. Get stored token
-    const token = authService.getToken();
-    console.log('Token stored:', !!token);
+    const token = authService.getToken()
+    console.log('Token stored:', !!token)
 
     // 3. Get stored user
-    const user = authService.getUser();
-    console.log('User:', user?.fullName);
+    const user = authService.getUser()
+    console.log('User:', user?.fullName)
 
     // 4. Check authentication status
-    const isAuth = authService.isAuthenticated();
-    console.log('Is authenticated:', isAuth);
+    const isAuth = authService.isAuthenticated()
+    console.log('Is authenticated:', isAuth)
 
-    return response;
+    return response
   } catch (error) {
-    console.error('Login flow failed:', error.message);
-    throw error;
+    console.error('Login flow failed:', error.message)
+    throw error
   }
 }
 ```
@@ -463,17 +484,17 @@ async function completeLoginFlow(email: string, password: string) {
 async function passwordResetFlow(email: string, resetToken: string, newPassword: string) {
   try {
     // 1. Request password reset
-    await authService.forgotPassword(email);
-    console.log('Reset email sent');
+    await authService.forgotPassword(email)
+    console.log('Reset email sent')
 
     // 2. User clicks link in email and gets reset token
     // 3. Reset password
-    await authService.resetPassword(resetToken, newPassword);
-    console.log('Password reset successful');
+    await authService.resetPassword(resetToken, newPassword)
+    console.log('Password reset successful')
 
     // 4. User can now login with new password
   } catch (error) {
-    console.error('Password reset failed:', error.message);
+    console.error('Password reset failed:', error.message)
   }
 }
 ```
@@ -484,20 +505,20 @@ async function passwordResetFlow(email: string, resetToken: string, newPassword:
 async function refreshSession() {
   try {
     // Check if token is still valid
-    const isValid = await authService.verifyToken();
-    
+    const isValid = await authService.verifyToken()
+
     if (!isValid) {
       // Refresh token if expired
-      const response = await authService.refreshToken();
-      console.log('Session refreshed');
-      return response;
+      const response = await authService.refreshToken()
+      console.log('Session refreshed')
+      return response
     }
-    
-    console.log('Session still valid');
+
+    console.log('Session still valid')
   } catch (error) {
-    console.error('Session refresh failed:', error.message);
+    console.error('Session refresh failed:', error.message)
     // Redirect to login
-    authService.logout();
+    authService.logout()
   }
 }
 ```
@@ -516,7 +537,8 @@ async function refreshSession() {
 
 **Problem**: Correct email/password still fails
 
-**Solution**: 
+**Solution**:
+
 - Verify email and password are correct
 - Check if account is active (not suspended)
 - Verify backend API is running
@@ -526,6 +548,7 @@ async function refreshSession() {
 **Problem**: Getting unauthorized errors despite recent login
 
 **Solution**:
+
 - Token may have expired, try refreshing: `await authService.refreshToken()`
 - Or logout and login again: `authService.logout()`
 
@@ -534,6 +557,7 @@ async function refreshSession() {
 **Problem**: Getting CORS errors when calling API
 
 **Solution**:
+
 - Verify backend API has CORS enabled
 - Check API base URL in environment configuration
 - Ensure requests include proper headers

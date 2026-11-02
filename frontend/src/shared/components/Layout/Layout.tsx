@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { Header } from './Header';
-import { Sidebar } from './Sidebar';
-import { Footer } from './Footer';
+import React, { useState } from 'react'
+import { Header } from './Header'
+import { Sidebar } from './Sidebar'
+import { Footer } from './Footer'
 
 interface LayoutProps {
-  children: React.ReactNode;
-  showFooter?: boolean;
+  children: React.ReactNode
+  showFooter?: boolean
 }
 
 /**
@@ -21,15 +21,15 @@ interface LayoutProps {
  * - Consistent navigation and user menu
  */
 export const Layout: React.FC<LayoutProps> = ({ children, showFooter = true }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   const handleMenuClick = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
+    setIsSidebarOpen(!isSidebarOpen)
+  }
 
   const handleSidebarClose = () => {
-    setIsSidebarOpen(false);
-  };
+    setIsSidebarOpen(false)
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -43,16 +43,14 @@ export const Layout: React.FC<LayoutProps> = ({ children, showFooter = true }) =
 
         {/* Page content */}
         <main className="flex-1 overflow-auto">
-          <div className="p-4 md:p-6 lg:p-8">
-            {children}
-          </div>
+          <div className="p-4 md:p-6 lg:p-8">{children}</div>
         </main>
       </div>
 
       {/* Footer */}
       {showFooter && <Footer />}
     </div>
-  );
-};
+  )
+}
 
-export default Layout;
+export default Layout

@@ -10,5 +10,5 @@ export const useClient = (id) => {
     isLoading: false,
     error: null,
     fetchClient: () => {},
-  };
-};
+  }
+}

@@ -9,6 +9,7 @@ This directory contains navigation-related components for routing and access con
 A wrapper component that requires valid authentication to access protected routes.
 
 **Features:**
+
 - Checks if user is authenticated (token exists)
 - Shows loading spinner while checking authentication
 - Redirects to login if not authenticated
@@ -18,7 +19,7 @@ A wrapper component that requires valid authentication to access protected route
 **Usage:**
 
 ```tsx
-import { ProtectedRoute } from '@/shared/components';
+import { ProtectedRoute } from '@/shared/components'
 
 function App() {
   return (
@@ -33,14 +34,16 @@ function App() {
         }
       />
     </Routes>
-  );
+  )
 }
 ```
 
 **Props:**
+
 - `children` (React.ReactNode): Component to render if authenticated
 
 **Behavior:**
+
 1. **Loading State**: Displays a loading spinner while checking authentication
 2. **Unauthenticated**: Redirects to `/login` with location state preserved
 3. **Authenticated**: Renders the children component
@@ -50,6 +53,7 @@ function App() {
 A wrapper component that requires specific user role(s) to access protected routes. Extends ProtectedRoute functionality with role-based access control.
 
 **Features:**
+
 - Checks if user is authenticated (token exists)
 - Verifies user has required role(s)
 - Shows loading spinner while checking authentication
@@ -62,7 +66,7 @@ A wrapper component that requires specific user role(s) to access protected rout
 **Usage:**
 
 ```tsx
-import { RoleBasedRoute } from '@/shared/components';
+import { RoleBasedRoute } from '@/shared/components'
 
 function App() {
   return (
@@ -87,21 +91,24 @@ function App() {
         }
       />
     </Routes>
-  );
+  )
 }
 ```
 
 **Props:**
+
 - `children` (React.ReactNode): Component to render if authorized
 - `requiredRoles` (string | string[]): Required role(s) for access
 
 **Behavior:**
+
 1. **Loading State**: Displays a loading spinner while checking authentication
 2. **Unauthenticated**: Redirects to `/login` with location state preserved
 3. **Unauthorized**: Displays "Access denied" message with helpful text
 4. **Authorized**: Renders the children component
 
 **Supported Roles:**
+
 - `admin`: Full system access
 - `staff`: Staff member access
 - `technician`: Technician access
@@ -111,6 +118,7 @@ function App() {
 A navigation component that displays the current page path and allows navigation to parent pages.
 
 **Features:**
+
 - Displays breadcrumb trail
 - Clickable links to parent pages
 - Responsive design
@@ -119,20 +127,21 @@ A navigation component that displays the current page path and allows navigation
 **Usage:**
 
 ```tsx
-import { Breadcrumb } from '@/shared/components';
+import { Breadcrumb } from '@/shared/components'
 
 function Page() {
   const items = [
     { label: 'Home', href: '/' },
     { label: 'Clinics', href: '/clinics' },
     { label: 'Details', href: '/clinics/1' },
-  ];
+  ]
 
-  return <Breadcrumb items={items} />;
+  return <Breadcrumb items={items} />
 }
 ```
 
 **Props:**
+
 - `items` (BreadcrumbItem[]): Array of breadcrumb items
   - `label` (string): Display text
   - `href` (string): Navigation URL
@@ -142,13 +151,13 @@ function Page() {
 The protected route components work seamlessly with the `AuthContext` and `useAuth` hook:
 
 ```tsx
-import { useAuth } from '@/shared/hooks';
+import { useAuth } from '@/shared/hooks'
 
 function MyComponent() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth()
 
   if (!isAuthenticated) {
-    return <div>Please log in</div>;
+    return <div>Please log in</div>
   }
 
   return (
@@ -156,7 +165,7 @@ function MyComponent() {
       <p>Welcome, {user?.fullName}</p>
       <button onClick={logout}>Logout</button>
     </div>
-  );
+  )
 }
 ```
 
@@ -194,19 +203,19 @@ function MyComponent() {
 Tokens are managed by the `tokenManager` service:
 
 ```tsx
-import { tokenManager } from '@/shared/services';
+import { tokenManager } from '@/shared/services'
 
 // Store token
-tokenManager.storeToken(token);
+tokenManager.storeToken(token)
 
 // Get token
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 
 // Clear token
-tokenManager.clearAllTokens();
+tokenManager.clearAllTokens()
 
 // Restore from storage
-tokenManager.restoreFromStorage();
+tokenManager.restoreFromStorage()
 ```
 
 ## Testing
@@ -226,6 +235,7 @@ npm test -- Navigation
 ## Best Practices
 
 1. **Always wrap protected pages with ProtectedRoute or RoleBasedRoute**
+
    ```tsx
    <Route
      path="/dashboard"
@@ -238,6 +248,7 @@ npm test -- Navigation
    ```
 
 2. **Use RoleBasedRoute for admin-only features**
+
    ```tsx
    <Route
      path="/admin"
@@ -266,8 +277,8 @@ npm test -- Navigation
 ### Protecting a Feature Module
 
 ```tsx
-import { RoleBasedRoute } from '@/shared/components';
-import ClinicsPage from '@/features/clinics/pages/ClinicsPage';
+import { RoleBasedRoute } from '@/shared/components'
+import ClinicsPage from '@/features/clinics/pages/ClinicsPage'
 
 export function ClinicsRoute() {
   return (
@@ -279,39 +290,35 @@ export function ClinicsRoute() {
         </RoleBasedRoute>
       }
     />
-  );
+  )
 }
 ```
 
 ### Conditional Menu Items
 
 ```tsx
-import { useAuth } from '@/shared/hooks';
+import { useAuth } from '@/shared/hooks'
 
 function Sidebar() {
-  const { user } = useAuth();
+  const { user } = useAuth()
 
   return (
     <nav>
       <Link to="/">Dashboard</Link>
-      {user?.role === 'admin' && (
-        <Link to="/admin">Admin Panel</Link>
-      )}
-      {['admin', 'staff'].includes(user?.role) && (
-        <Link to="/clinics">Clinics</Link>
-      )}
+      {user?.role === 'admin' && <Link to="/admin">Admin Panel</Link>}
+      {['admin', 'staff'].includes(user?.role) && <Link to="/clinics">Clinics</Link>}
     </nav>
-  );
+  )
 }
 ```
 
 ### Conditional Button Actions
 
 ```tsx
-import { useAuth } from '@/shared/hooks';
+import { useAuth } from '@/shared/hooks'
 
 function ClinicCard({ clinic }) {
-  const { user } = useAuth();
+  const { user } = useAuth()
 
   return (
     <div>
@@ -323,7 +330,7 @@ function ClinicCard({ clinic }) {
         </>
       )}
     </div>
-  );
+  )
 }
 ```
 
@@ -368,10 +375,10 @@ function ClinicCard({ clinic }) {
 ```tsx
 // In AuthContext.tsx
 useEffect(() => {
-  tokenManager.restoreFromStorage();
-  const storedToken = tokenManager.getToken();
+  tokenManager.restoreFromStorage()
+  const storedToken = tokenManager.getToken()
   // ... restore user data
-}, []);
+}, [])
 ```
 
 ## Related Files

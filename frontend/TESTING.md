@@ -28,26 +28,31 @@ npm list jest @testing-library/react
 ## Running Tests
 
 ### Run all tests (watch mode)
+
 ```bash
 npm test
 ```
 
 ### Run tests once
+
 ```bash
 npm run test:run
 ```
 
 ### Run tests with coverage report
+
 ```bash
 npm run test:coverage
 ```
 
 ### Run specific test file
+
 ```bash
 npm test -- validation.test.ts
 ```
 
 ### Run tests matching pattern
+
 ```bash
 npm test -- --testNamePattern="should validate"
 ```
@@ -81,26 +86,26 @@ src/
 ### Test File Template
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeEach } from '@jest/globals'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 describe('Feature Name', () => {
   beforeEach(() => {
     // Setup before each test
-  });
+  })
 
   it('should do something', () => {
     // Arrange
-    const input = 'test';
+    const input = 'test'
 
     // Act
-    const result = processInput(input);
+    const result = processInput(input)
 
     // Assert
-    expect(result).toBe('expected');
-  });
-});
+    expect(result).toBe('expected')
+  })
+})
 ```
 
 ## Testing Patterns
@@ -112,13 +117,13 @@ Test pure functions with various inputs:
 ```typescript
 describe('isValidEmail', () => {
   it('should validate correct email format', () => {
-    expect(isValidEmail('user@example.com')).toBe(true);
-  });
+    expect(isValidEmail('user@example.com')).toBe(true)
+  })
 
   it('should reject invalid email format', () => {
-    expect(isValidEmail('invalid.email')).toBe(false);
-  });
-});
+    expect(isValidEmail('invalid.email')).toBe(false)
+  })
+})
 ```
 
 ### Component Testing
@@ -152,14 +157,14 @@ Mock API calls and test service logic:
 describe('authService', () => {
   it('should return user on successful login', async () => {
     vi.mocked(axios.post).mockResolvedValue({
-      data: { user: { id: 1 }, token: 'token' }
-    });
+      data: { user: { id: 1 }, token: 'token' },
+    })
 
-    const result = await authService.login('user@example.com', 'password');
+    const result = await authService.login('user@example.com', 'password')
 
-    expect(result.user.id).toBe(1);
-  });
-});
+    expect(result.user.id).toBe(1)
+  })
+})
 ```
 
 ### Hook Testing
@@ -169,23 +174,23 @@ Test custom hooks using renderHook:
 ```typescript
 describe('usePagination', () => {
   it('should initialize with default values', () => {
-    const { result } = renderHook(() => usePagination(10));
+    const { result } = renderHook(() => usePagination(10))
 
-    expect(result.current.page).toBe(1);
-    expect(result.current.limit).toBe(10);
-  });
+    expect(result.current.page).toBe(1)
+    expect(result.current.limit).toBe(10)
+  })
 
   it('should navigate to next page', () => {
-    const { result } = renderHook(() => usePagination(10));
+    const { result } = renderHook(() => usePagination(10))
 
     act(() => {
-      result.current.setTotal(50);
-      result.current.nextPage();
-    });
+      result.current.setTotal(50)
+      result.current.nextPage()
+    })
 
-    expect(result.current.page).toBe(2);
-  });
-});
+    expect(result.current.page).toBe(2)
+  })
+})
 ```
 
 ## Common Testing Utilities
@@ -206,12 +211,12 @@ render(<MyComponent />);
 Use `userEvent` for realistic user interactions:
 
 ```typescript
-import userEvent from '@testing-library/user-event';
+import userEvent from '@testing-library/user-event'
 
-const user = userEvent.setup();
-await user.click(button);
-await user.type(input, 'text');
-await user.selectOptions(select, 'option1');
+const user = userEvent.setup()
+await user.click(button)
+await user.type(input, 'text')
+await user.selectOptions(select, 'option1')
 ```
 
 ### Mocking
@@ -220,15 +225,15 @@ Mock functions and modules:
 
 ```typescript
 // Mock a function
-const mockFn = vi.fn();
-mockFn.mockReturnValue('value');
-mockFn.mockResolvedValue({ data: 'data' });
-mockFn.mockRejectedValue(new Error('error'));
+const mockFn = vi.fn()
+mockFn.mockReturnValue('value')
+mockFn.mockResolvedValue({ data: 'data' })
+mockFn.mockRejectedValue(new Error('error'))
 
 // Mock a module
 vi.mock('@/services/api', () => ({
   getUser: vi.fn(),
-}));
+}))
 ```
 
 ### Async Testing
@@ -250,38 +255,44 @@ it('should load data', async () => {
 ### 1. Test Behavior, Not Implementation
 
 ❌ Bad: Testing internal state
+
 ```typescript
-expect(component.state.isLoading).toBe(false);
+expect(component.state.isLoading).toBe(false)
 ```
 
 ✅ Good: Testing user-visible behavior
+
 ```typescript
-expect(screen.getByText('Data loaded')).toBeInTheDocument();
+expect(screen.getByText('Data loaded')).toBeInTheDocument()
 ```
 
 ### 2. Use Semantic Queries
 
 ❌ Bad: Using test IDs for everything
+
 ```typescript
-screen.getByTestId('submit-button');
+screen.getByTestId('submit-button')
 ```
 
 ✅ Good: Using semantic queries
+
 ```typescript
-screen.getByRole('button', { name: /submit/i });
+screen.getByRole('button', { name: /submit/i })
 ```
 
 ### 3. Test User Interactions
 
 ❌ Bad: Directly calling functions
+
 ```typescript
-component.handleClick();
+component.handleClick()
 ```
 
 ✅ Good: Simulating user interactions
+
 ```typescript
-const user = userEvent.setup();
-await user.click(screen.getByRole('button'));
+const user = userEvent.setup()
+await user.click(screen.getByRole('button'))
 ```
 
 ### 4. Keep Tests Focused
@@ -291,11 +302,11 @@ Each test should verify one thing:
 ```typescript
 it('should display error message when email is invalid', () => {
   // Test only the error message display
-});
+})
 
 it('should disable submit button when form is invalid', () => {
   // Test only the button state
-});
+})
 ```
 
 ### 5. Use Descriptive Test Names
@@ -326,11 +337,13 @@ npm run test:coverage
 ## Debugging Tests
 
 ### Run single test
+
 ```bash
 npm test -- validation.test.ts
 ```
 
 ### Run tests matching pattern
+
 ```bash
 npm test -- --testNamePattern="should validate email"
 ```
@@ -352,11 +365,12 @@ Add to `.vscode/launch.json`:
 ```
 
 ### Print debug info
-```typescript
-import { screen, debug } from '@testing-library/react';
 
-debug(); // Print entire DOM
-debug(screen.getByRole('button')); // Print specific element
+```typescript
+import { screen, debug } from '@testing-library/react'
+
+debug() // Print entire DOM
+debug(screen.getByRole('button')) // Print specific element
 ```
 
 ## Common Issues
@@ -372,19 +386,21 @@ debug(screen.getByRole('button')); // Print specific element
 ### Issue: Tests timeout
 
 **Solution**: Increase timeout or check for unresolved promises
+
 ```typescript
 it('should load data', async () => {
   // ...
-}, 10000); // 10 second timeout
+}, 10000) // 10 second timeout
 ```
 
 ### Issue: "act" warnings
 
 **Solution**: Wrap state updates in act()
+
 ```typescript
 act(() => {
-  result.current.setState(newValue);
-});
+  result.current.setState(newValue)
+})
 ```
 
 ## Resources

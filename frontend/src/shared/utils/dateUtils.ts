@@ -17,10 +17,10 @@
  * addDays(new Date('2024-01-15'), 5) // 2024-01-20
  */
 export const addDays = (date: Date, days: number): Date => {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-};
+  const result = new Date(date)
+  result.setDate(result.getDate() + days)
+  return result
+}
 
 /**
  * Add weeks to a date
@@ -29,8 +29,8 @@ export const addDays = (date: Date, days: number): Date => {
  * @returns New date with weeks added
  */
 export const addWeeks = (date: Date, weeks: number): Date => {
-  return addDays(date, weeks * 7);
-};
+  return addDays(date, weeks * 7)
+}
 
 /**
  * Add months to a date
@@ -39,10 +39,10 @@ export const addWeeks = (date: Date, weeks: number): Date => {
  * @returns New date with months added
  */
 export const addMonths = (date: Date, months: number): Date => {
-  const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
-  return result;
-};
+  const result = new Date(date)
+  result.setMonth(result.getMonth() + months)
+  return result
+}
 
 /**
  * Add years to a date
@@ -51,10 +51,10 @@ export const addMonths = (date: Date, months: number): Date => {
  * @returns New date with years added
  */
 export const addYears = (date: Date, years: number): Date => {
-  const result = new Date(date);
-  result.setFullYear(result.getFullYear() + years);
-  return result;
-};
+  const result = new Date(date)
+  result.setFullYear(result.getFullYear() + years)
+  return result
+}
 
 /**
  * Subtract days from a date
@@ -63,8 +63,8 @@ export const addYears = (date: Date, years: number): Date => {
  * @returns New date with days subtracted
  */
 export const subtractDays = (date: Date, days: number): Date => {
-  return addDays(date, -days);
-};
+  return addDays(date, -days)
+}
 
 /**
  * Subtract months from a date
@@ -73,8 +73,8 @@ export const subtractDays = (date: Date, days: number): Date => {
  * @returns New date with months subtracted
  */
 export const subtractMonths = (date: Date, months: number): Date => {
-  return addMonths(date, -months);
-};
+  return addMonths(date, -months)
+}
 
 /**
  * Date Range Operations
@@ -86,10 +86,10 @@ export const subtractMonths = (date: Date, months: number): Date => {
  * @returns Date at start of day
  */
 export const startOfDay = (date: Date): Date => {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result;
-};
+  const result = new Date(date)
+  result.setHours(0, 0, 0, 0)
+  return result
+}
 
 /**
  * Get end of day (23:59:59)
@@ -97,10 +97,10 @@ export const startOfDay = (date: Date): Date => {
  * @returns Date at end of day
  */
 export const endOfDay = (date: Date): Date => {
-  const result = new Date(date);
-  result.setHours(23, 59, 59, 999);
-  return result;
-};
+  const result = new Date(date)
+  result.setHours(23, 59, 59, 999)
+  return result
+}
 
 /**
  * Get start of month
@@ -108,11 +108,11 @@ export const endOfDay = (date: Date): Date => {
  * @returns Date at start of month
  */
 export const startOfMonth = (date: Date): Date => {
-  const result = new Date(date);
-  result.setDate(1);
-  result.setHours(0, 0, 0, 0);
-  return result;
-};
+  const result = new Date(date)
+  result.setDate(1)
+  result.setHours(0, 0, 0, 0)
+  return result
+}
 
 /**
  * Get end of month
@@ -120,12 +120,12 @@ export const startOfMonth = (date: Date): Date => {
  * @returns Date at end of month
  */
 export const endOfMonth = (date: Date): Date => {
-  const result = new Date(date);
-  result.setMonth(result.getMonth() + 1);
-  result.setDate(0);
-  result.setHours(23, 59, 59, 999);
-  return result;
-};
+  const result = new Date(date)
+  result.setMonth(result.getMonth() + 1)
+  result.setDate(0)
+  result.setHours(23, 59, 59, 999)
+  return result
+}
 
 /**
  * Get start of year
@@ -133,12 +133,12 @@ export const endOfMonth = (date: Date): Date => {
  * @returns Date at start of year
  */
 export const startOfYear = (date: Date): Date => {
-  const result = new Date(date);
-  result.setMonth(0);
-  result.setDate(1);
-  result.setHours(0, 0, 0, 0);
-  return result;
-};
+  const result = new Date(date)
+  result.setMonth(0)
+  result.setDate(1)
+  result.setHours(0, 0, 0, 0)
+  return result
+}
 
 /**
  * Get end of year
@@ -146,12 +146,12 @@ export const startOfYear = (date: Date): Date => {
  * @returns Date at end of year
  */
 export const endOfYear = (date: Date): Date => {
-  const result = new Date(date);
-  result.setMonth(11);
-  result.setDate(31);
-  result.setHours(23, 59, 59, 999);
-  return result;
-};
+  const result = new Date(date)
+  result.setMonth(11)
+  result.setDate(31)
+  result.setHours(23, 59, 59, 999)
+  return result
+}
 
 /**
  * Date Comparison Utilities
@@ -163,13 +163,13 @@ export const endOfYear = (date: Date): Date => {
  * @returns True if date is today
  */
 export const isToday = (date: Date): boolean => {
-  const today = new Date();
+  const today = new Date()
   return (
     date.getDate() === today.getDate() &&
     date.getMonth() === today.getMonth() &&
     date.getFullYear() === today.getFullYear()
-  );
-};
+  )
+}
 
 /**
  * Check if date is in the past
@@ -177,8 +177,8 @@ export const isToday = (date: Date): boolean => {
  * @returns True if date is in the past
  */
 export const isPast = (date: Date): boolean => {
-  return date < new Date();
-};
+  return date < new Date()
+}
 
 /**
  * Check if date is in the future
@@ -186,8 +186,8 @@ export const isPast = (date: Date): boolean => {
  * @returns True if date is in the future
  */
 export const isFuture = (date: Date): boolean => {
-  return date > new Date();
-};
+  return date > new Date()
+}
 
 /**
  * Check if two dates are the same day
@@ -200,8 +200,8 @@ export const isSameDay = (date1: Date, date2: Date): boolean => {
     date1.getDate() === date2.getDate() &&
     date1.getMonth() === date2.getMonth() &&
     date1.getFullYear() === date2.getFullYear()
-  );
-};
+  )
+}
 
 /**
  * Check if two dates are the same month
@@ -210,8 +210,8 @@ export const isSameDay = (date1: Date, date2: Date): boolean => {
  * @returns True if dates are the same month
  */
 export const isSameMonth = (date1: Date, date2: Date): boolean => {
-  return date1.getMonth() === date2.getMonth() && date1.getFullYear() === date2.getFullYear();
-};
+  return date1.getMonth() === date2.getMonth() && date1.getFullYear() === date2.getFullYear()
+}
 
 /**
  * Check if two dates are the same year
@@ -220,8 +220,8 @@ export const isSameMonth = (date1: Date, date2: Date): boolean => {
  * @returns True if dates are the same year
  */
 export const isSameYear = (date1: Date, date2: Date): boolean => {
-  return date1.getFullYear() === date2.getFullYear();
-};
+  return date1.getFullYear() === date2.getFullYear()
+}
 
 /**
  * Get difference in days between two dates
@@ -230,9 +230,9 @@ export const isSameYear = (date1: Date, date2: Date): boolean => {
  * @returns Number of days between dates
  */
 export const differenceInDays = (date1: Date, date2: Date): number => {
-  const msPerDay = 24 * 60 * 60 * 1000;
-  return Math.floor((date1.getTime() - date2.getTime()) / msPerDay);
-};
+  const msPerDay = 24 * 60 * 60 * 1000
+  return Math.floor((date1.getTime() - date2.getTime()) / msPerDay)
+}
 
 /**
  * Get difference in months between two dates
@@ -241,12 +241,8 @@ export const differenceInDays = (date1: Date, date2: Date): number => {
  * @returns Number of months between dates
  */
 export const differenceInMonths = (date1: Date, date2: Date): number => {
-  return (
-    date1.getMonth() -
-    date2.getMonth() +
-    12 * (date1.getFullYear() - date2.getFullYear())
-  );
-};
+  return date1.getMonth() - date2.getMonth() + 12 * (date1.getFullYear() - date2.getFullYear())
+}
 
 /**
  * Relative Date Formatting
@@ -260,32 +256,32 @@ export const differenceInMonths = (date1: Date, date2: Date): number => {
  * getRelativeDate(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)) // "2 days ago"
  */
 export const getRelativeDate = (date: Date): string => {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffSecs = Math.floor(diffMs / 1000);
-  const diffMins = Math.floor(diffSecs / 60);
-  const diffHours = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHours / 24);
-  const diffWeeks = Math.floor(diffDays / 7);
-  const diffMonths = Math.floor(diffDays / 30);
-  const diffYears = Math.floor(diffDays / 365);
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffSecs = Math.floor(diffMs / 1000)
+  const diffMins = Math.floor(diffSecs / 60)
+  const diffHours = Math.floor(diffMins / 60)
+  const diffDays = Math.floor(diffHours / 24)
+  const diffWeeks = Math.floor(diffDays / 7)
+  const diffMonths = Math.floor(diffDays / 30)
+  const diffYears = Math.floor(diffDays / 365)
 
   if (diffSecs < 60) {
-    return 'just now';
+    return 'just now'
   } else if (diffMins < 60) {
-    return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`
   } else if (diffHours < 24) {
-    return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`
   } else if (diffDays < 7) {
-    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`
   } else if (diffWeeks < 4) {
-    return `${diffWeeks} week${diffWeeks > 1 ? 's' : ''} ago`;
+    return `${diffWeeks} week${diffWeeks > 1 ? 's' : ''} ago`
   } else if (diffMonths < 12) {
-    return `${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+    return `${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`
   } else {
-    return `${diffYears} year${diffYears > 1 ? 's' : ''} ago`;
+    return `${diffYears} year${diffYears > 1 ? 's' : ''} ago`
   }
-};
+}
 
 /**
  * Get relative date string for future dates (e.g., "in 2 days")
@@ -293,32 +289,32 @@ export const getRelativeDate = (date: Date): string => {
  * @returns Relative date string
  */
 export const getRelativeDateFuture = (date: Date): string => {
-  const now = new Date();
-  const diffMs = date.getTime() - now.getTime();
-  const diffSecs = Math.floor(diffMs / 1000);
-  const diffMins = Math.floor(diffSecs / 60);
-  const diffHours = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHours / 24);
-  const diffWeeks = Math.floor(diffDays / 7);
-  const diffMonths = Math.floor(diffDays / 30);
-  const diffYears = Math.floor(diffDays / 365);
+  const now = new Date()
+  const diffMs = date.getTime() - now.getTime()
+  const diffSecs = Math.floor(diffMs / 1000)
+  const diffMins = Math.floor(diffSecs / 60)
+  const diffHours = Math.floor(diffMins / 60)
+  const diffDays = Math.floor(diffHours / 24)
+  const diffWeeks = Math.floor(diffDays / 7)
+  const diffMonths = Math.floor(diffDays / 30)
+  const diffYears = Math.floor(diffDays / 365)
 
   if (diffSecs < 60) {
-    return 'in a moment';
+    return 'in a moment'
   } else if (diffMins < 60) {
-    return `in ${diffMins} minute${diffMins > 1 ? 's' : ''}`;
+    return `in ${diffMins} minute${diffMins > 1 ? 's' : ''}`
   } else if (diffHours < 24) {
-    return `in ${diffHours} hour${diffHours > 1 ? 's' : ''}`;
+    return `in ${diffHours} hour${diffHours > 1 ? 's' : ''}`
   } else if (diffDays < 7) {
-    return `in ${diffDays} day${diffDays > 1 ? 's' : ''}`;
+    return `in ${diffDays} day${diffDays > 1 ? 's' : ''}`
   } else if (diffWeeks < 4) {
-    return `in ${diffWeeks} week${diffWeeks > 1 ? 's' : ''}`;
+    return `in ${diffWeeks} week${diffWeeks > 1 ? 's' : ''}`
   } else if (diffMonths < 12) {
-    return `in ${diffMonths} month${diffMonths > 1 ? 's' : ''}`;
+    return `in ${diffMonths} month${diffMonths > 1 ? 's' : ''}`
   } else {
-    return `in ${diffYears} year${diffYears > 1 ? 's' : ''}`;
+    return `in ${diffYears} year${diffYears > 1 ? 's' : ''}`
   }
-};
+}
 
 /**
  * Get day name from date
@@ -326,9 +322,9 @@ export const getRelativeDateFuture = (date: Date): string => {
  * @returns Day name (e.g., "Monday")
  */
 export const getDayName = (date: Date): string => {
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return days[date.getDay()];
-};
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  return days[date.getDay()]
+}
 
 /**
  * Get month name from date
@@ -349,9 +345,9 @@ export const getMonthName = (date: Date): string => {
     'October',
     'November',
     'December',
-  ];
-  return months[date.getMonth()];
-};
+  ]
+  return months[date.getMonth()]
+}
 
 /**
  * Check if year is leap year
@@ -359,8 +355,8 @@ export const getMonthName = (date: Date): string => {
  * @returns True if year is leap year
  */
 export const isLeapYear = (year: number): boolean => {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-};
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+}
 
 /**
  * Get number of days in month
@@ -368,5 +364,5 @@ export const isLeapYear = (year: number): boolean => {
  * @returns Number of days in month
  */
 export const getDaysInMonth = (date: Date): number => {
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-};
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+}

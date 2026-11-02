@@ -1,46 +1,49 @@
-import React, { InputHTMLAttributes } from 'react';
+import React, { InputHTMLAttributes } from 'react'
 
 /**
  * FormField component props
  */
-export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'onBlur'> {
+export interface FormFieldProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'onChange' | 'onBlur'
+> {
   /** Field name for form integration */
-  name: string;
+  name: string
   /** Label text displayed above the field */
-  label: string;
+  label: string
   /** Error message to display below the field */
-  error?: string;
+  error?: string
   /** Whether the field has been touched by the user */
-  touched?: boolean;
+  touched?: boolean
   /** Change event handler */
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
   /** Blur event handler */
-  onBlur?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onBlur?: (e: React.ChangeEvent<HTMLInputElement>) => void
   /** Whether the field is required */
-  required?: boolean;
+  required?: boolean
   /** Placeholder text */
-  placeholder?: string;
+  placeholder?: string
   /** Whether the field is disabled */
-  disabled?: boolean;
+  disabled?: boolean
   /** Input type (text, email, password, number, date, etc.) */
-  type?: string;
+  type?: string
   /** Additional CSS classes for the container */
-  containerClassName?: string;
+  containerClassName?: string
   /** Additional CSS classes for the label */
-  labelClassName?: string;
+  labelClassName?: string
   /** Additional CSS classes for the input */
-  inputClassName?: string;
+  inputClassName?: string
   /** Additional CSS classes for the error message */
-  errorClassName?: string;
+  errorClassName?: string
   /** Helper text displayed below the field */
-  helperText?: string;
+  helperText?: string
 }
 
 /**
  * FormField Component
- * 
+ *
  * A reusable form field component that wraps input fields with label and error display.
- * 
+ *
  * Features:
  * - Renders input field with label
  * - Displays validation errors below field
@@ -49,9 +52,9 @@ export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * - Shows error icon when field has errors
  * - Supports required field indicator
  * - Integrates with form validation system
- * 
+ *
  * Validates: Requirements 12 (Form Validation)
- * 
+ *
  * @example
  * ```tsx
  * <FormField
@@ -88,10 +91,10 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
       helperText,
       ...inputProps
     },
-    ref
+    ref,
   ) => {
     // Determine if field has error and is touched
-    const hasError = error && touched;
+    const hasError = error && touched
 
     // Base input classes
     const baseInputClasses = `
@@ -107,14 +110,14 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
       focus:outline-none
       focus:ring-2
       focus:ring-offset-0
-    `;
+    `
 
     // Conditional input classes based on error state
     const conditionalInputClasses = hasError
       ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-      : 'border-gray-300 focus:ring-dental-700 focus:border-dental-700';
+      : 'border-gray-300 focus:ring-dental-700 focus:border-dental-700'
 
-    const inputClasses = `${baseInputClasses} ${conditionalInputClasses} ${inputClassName}`;
+    const inputClasses = `${baseInputClasses} ${conditionalInputClasses} ${inputClassName}`
 
     return (
       <div className={`mb-4 ${containerClassName}`}>
@@ -171,18 +174,15 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(
 
         {/* Helper text */}
         {helperText && !hasError && (
-          <p
-            id={`${name}-helper`}
-            className="mt-1 text-sm text-gray-500"
-          >
+          <p id={`${name}-helper`} className="mt-1 text-sm text-gray-500">
             {helperText}
           </p>
         )}
       </div>
-    );
-  }
-);
+    )
+  },
+)
 
-FormField.displayName = 'FormField';
+FormField.displayName = 'FormField'
 
-export default FormField;
+export default FormField

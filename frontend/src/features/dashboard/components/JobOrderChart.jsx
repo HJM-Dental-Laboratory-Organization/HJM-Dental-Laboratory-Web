@@ -4,9 +4,5 @@
  */
 
 export const JobOrderChart = () => {
-  return (
-    <div className="job-order-chart">
-      {/* Job order chart implementation */}
-    </div>
-  );
-};
+  return <div className="job-order-chart">{/* Job order chart implementation */}</div>
+}

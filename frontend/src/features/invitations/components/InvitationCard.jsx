@@ -4,9 +4,5 @@
  */
 
 export const InvitationCard = () => {
-  return (
-    <div className="invitation-card">
-      {/* Invitation card implementation */}
-    </div>
-  );
-};
+  return <div className="invitation-card">{/* Invitation card implementation */}</div>
+}

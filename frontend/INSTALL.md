@@ -10,6 +10,7 @@ npm install
 ```
 
 This will install all required packages including:
+
 - React 18
 - Vite
 - Tailwind CSS
@@ -41,17 +42,20 @@ The application will be available at: **http://localhost:5173**
 ## Verify Installation
 
 ### Check Node Version
+
 ```bash
 node --version  # Should be v18 or higher
 npm --version   # Should be v9 or higher
 ```
 
 ### Verify Dependencies
+
 ```bash
 npm list react react-dom react-router-dom
 ```
 
 ### Test Build
+
 ```bash
 npm run build
 ```
@@ -61,6 +65,7 @@ npm run build
 ### Issue: Port 5173 Already in Use
 
 **Solution:**
+
 ```bash
 npm run dev -- --port 3001
 ```
@@ -68,6 +73,7 @@ npm run dev -- --port 3001
 ### Issue: Module Not Found Errors
 
 **Solution:**
+
 ```bash
 rm -rf node_modules package-lock.json
 npm install
@@ -76,6 +82,7 @@ npm install
 ### Issue: TypeScript Errors
 
 **Solution:**
+
 ```bash
 npx tsc --noEmit
 ```
@@ -83,6 +90,7 @@ npx tsc --noEmit
 ### Issue: Tailwind CSS Not Working
 
 **Solution:**
+
 1. Verify `tailwind.config.js` exists
 2. Verify `postcss.config.js` exists
 3. Verify `src/styles/globals.css` is imported in `main.tsx`

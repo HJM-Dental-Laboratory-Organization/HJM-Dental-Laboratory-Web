@@ -9,6 +9,7 @@ This directory contains reusable modal and dialog components for displaying cont
 A generic modal component for displaying custom content in a modal overlay.
 
 **Features:**
+
 - Customizable title and content
 - Optional footer for actions/buttons
 - Close on backdrop click (optional)
@@ -20,17 +21,18 @@ A generic modal component for displaying custom content in a modal overlay.
 - Keyboard support (Escape to close)
 
 **Usage:**
+
 ```tsx
-import { Modal } from '@/shared/components';
-import { useState } from 'react';
+import { Modal } from '@/shared/components'
+import { useState } from 'react'
 
 function MyComponent() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false)
 
   return (
     <>
       <button onClick={() => setIsOpen(true)}>Open Modal</button>
-      
+
       <Modal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
@@ -46,11 +48,12 @@ function MyComponent() {
         <p>Modal content goes here</p>
       </Modal>
     </>
-  );
+  )
 }
 ```
 
 **Props:**
+
 - `isOpen` (boolean): Whether the modal is open
 - `onClose` (function): Callback when modal should close
 - `title` (string, optional): Modal title
@@ -68,6 +71,7 @@ function MyComponent() {
 A specialized confirmation dialog for delete/confirm operations.
 
 **Features:**
+
 - Pre-built confirmation and cancel buttons
 - Loading state support
 - Destructive action styling
@@ -77,28 +81,29 @@ A specialized confirmation dialog for delete/confirm operations.
 - Accessibility features
 
 **Usage:**
+
 ```tsx
-import { ConfirmDialog } from '@/shared/components';
-import { useState } from 'react';
+import { ConfirmDialog } from '@/shared/components'
+import { useState } from 'react'
 
 function MyComponent() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleDelete = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      await deleteItem();
-      setIsOpen(false);
+      await deleteItem()
+      setIsOpen(false)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
     <>
       <button onClick={() => setIsOpen(true)}>Delete Item</button>
-      
+
       <ConfirmDialog
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
@@ -111,11 +116,12 @@ function MyComponent() {
         onConfirm={handleDelete}
       />
     </>
-  );
+  )
 }
 ```
 
 **Props:**
+
 - `isOpen` (boolean): Whether the dialog is open
 - `onClose` (function): Callback when dialog should close
 - `title` (string, optional): Dialog title (default: 'Confirm')
@@ -132,6 +138,7 @@ function MyComponent() {
 ## Styling
 
 All components use Tailwind CSS for styling with support for:
+
 - Responsive design
 - Smooth animations (fade-in, zoom-in)
 - Color-coded variants (default, destructive)
@@ -141,6 +148,7 @@ All components use Tailwind CSS for styling with support for:
 ## Accessibility
 
 All components include:
+
 - ARIA labels and roles
 - Keyboard navigation support (Escape to close)
 - Focus management (focus trap, restore focus on close)
@@ -167,21 +175,21 @@ import { Button } from '@/shared/components/ui/button';
 You can combine modals with notifications for better UX:
 
 ```tsx
-import { useNotification } from '@/context/NotificationContext';
+import { useNotification } from '@/context/NotificationContext'
 
 function MyComponent() {
-  const { addNotification } = useNotification();
-  const [isOpen, setIsOpen] = useState(false);
+  const { addNotification } = useNotification()
+  const [isOpen, setIsOpen] = useState(false)
 
   const handleConfirm = async () => {
     try {
-      await deleteItem();
-      addNotification('Item deleted successfully', 'success');
-      setIsOpen(false);
+      await deleteItem()
+      addNotification('Item deleted successfully', 'success')
+      setIsOpen(false)
     } catch (error) {
-      addNotification('Failed to delete item', 'error');
+      addNotification('Failed to delete item', 'error')
     }
-  };
+  }
 
   return (
     <ConfirmDialog
@@ -191,13 +199,14 @@ function MyComponent() {
       message="Are you sure?"
       onConfirm={handleConfirm}
     />
-  );
+  )
 }
 ```
 
 ## Testing
 
 Each component includes comprehensive tests covering:
+
 - Rendering and display
 - User interactions (click, keyboard)
 - State management
@@ -206,6 +215,7 @@ Each component includes comprehensive tests covering:
 - Edge cases
 
 Run tests with:
+
 ```bash
 npm test -- --testPathPatterns="Modals"
 ```
@@ -266,12 +276,7 @@ npm test -- --testPathPatterns="Modals"
 ### Modal with Description
 
 ```tsx
-<Modal
-  isOpen={isOpen}
-  onClose={() => setIsOpen(false)}
-  title="Information"
-  size="md"
->
+<Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Information" size="md">
   <div className="space-y-4">
     <h3 className="font-semibold">Important Information</h3>
     <p>This is important information that the user should know.</p>

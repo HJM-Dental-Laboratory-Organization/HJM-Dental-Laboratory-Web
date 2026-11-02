@@ -1,2 +1,2 @@
-export { usePayments } from './usePayments';
-export { usePayment } from './usePayment';
+export { usePayments } from './usePayments'
+export { usePayment } from './usePayment'

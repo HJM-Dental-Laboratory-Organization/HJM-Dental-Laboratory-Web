@@ -4,9 +4,5 @@
  */
 
 export const RecentJobOrders = () => {
-  return (
-    <div className="recent-job-orders">
-      {/* Recent job orders implementation */}
-    </div>
-  );
-};
+  return <div className="recent-job-orders">{/* Recent job orders implementation */}</div>
+}

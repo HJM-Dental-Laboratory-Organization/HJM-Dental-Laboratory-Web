@@ -4,9 +4,5 @@
  */
 
 export const RecentActivities = () => {
-  return (
-    <div className="recent-activities">
-      {/* Recent activities implementation */}
-    </div>
-  );
-};
+  return <div className="recent-activities">{/* Recent activities implementation */}</div>
+}

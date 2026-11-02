@@ -69,34 +69,38 @@ The Token Manager Service provides secure storage, retrieval, and management of 
 ### Core Methods
 
 #### `storeToken(token: string): boolean`
+
 Store JWT token in both localStorage and memory.
 
 ```typescript
-const success = tokenManager.storeToken('eyJhbGc...');
+const success = tokenManager.storeToken('eyJhbGc...')
 if (success) {
-  console.log('Token stored');
+  console.log('Token stored')
 }
 ```
 
 #### `getToken(): string | null`
+
 Retrieve JWT token from memory first, then localStorage.
 
 ```typescript
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token) {
   // Use token for API calls
 }
 ```
 
 #### `clearToken(): boolean`
+
 Clear JWT token from both localStorage and memory.
 
 ```typescript
-tokenManager.clearToken();
+tokenManager.clearToken()
 // Token is now cleared
 ```
 
 #### `hasToken(): boolean`
+
 Check if token exists in storage.
 
 ```typescript
@@ -108,27 +112,31 @@ if (tokenManager.hasToken()) {
 ### Refresh Token Methods
 
 #### `storeRefreshToken(token: string): boolean`
+
 Store refresh token in both localStorage and memory.
 
 ```typescript
-tokenManager.storeRefreshToken('refresh_token_123');
+tokenManager.storeRefreshToken('refresh_token_123')
 ```
 
 #### `getRefreshToken(): string | null`
+
 Retrieve refresh token from memory first, then localStorage.
 
 ```typescript
-const refreshToken = tokenManager.getRefreshToken();
+const refreshToken = tokenManager.getRefreshToken()
 ```
 
 #### `clearRefreshToken(): boolean`
+
 Clear refresh token from both localStorage and memory.
 
 ```typescript
-tokenManager.clearRefreshToken();
+tokenManager.clearRefreshToken()
 ```
 
 #### `hasRefreshToken(): boolean`
+
 Check if refresh token exists in storage.
 
 ```typescript
@@ -140,6 +148,7 @@ if (tokenManager.hasRefreshToken()) {
 ### Token Validation Methods
 
 #### `isTokenExpired(token: string): boolean`
+
 Check if token is expired (includes 60-second buffer).
 
 ```typescript
@@ -149,20 +158,22 @@ if (tokenManager.isTokenExpired(token)) {
 ```
 
 #### `getTokenExpiration(token: string): Date | null`
+
 Get token expiration date.
 
 ```typescript
-const expiresAt = tokenManager.getTokenExpiration(token);
+const expiresAt = tokenManager.getTokenExpiration(token)
 if (expiresAt) {
-  console.log(`Token expires at ${expiresAt.toISOString()}`);
+  console.log(`Token expires at ${expiresAt.toISOString()}`)
 }
 ```
 
 #### `getTimeUntilExpiration(token: string): number | null`
+
 Get seconds until token expiration.
 
 ```typescript
-const secondsLeft = tokenManager.getTimeUntilExpiration(token);
+const secondsLeft = tokenManager.getTimeUntilExpiration(token)
 if (secondsLeft && secondsLeft < 300) {
   // Token expires in less than 5 minutes, refresh it
 }
@@ -171,57 +182,63 @@ if (secondsLeft && secondsLeft < 300) {
 ### Token Decoding
 
 #### `decodeToken(token: string): Record<string, any> | null`
+
 Decode JWT token payload (without verification).
 
 **WARNING**: This does NOT verify the token signature. Only use for reading token claims, not for security validation.
 
 ```typescript
-const payload = tokenManager.decodeToken(token);
+const payload = tokenManager.decodeToken(token)
 if (payload) {
-  console.log(`User ID: ${payload.sub}`);
-  console.log(`Expires: ${new Date(payload.exp * 1000)}`);
+  console.log(`User ID: ${payload.sub}`)
+  console.log(`Expires: ${new Date(payload.exp * 1000)}`)
 }
 ```
 
 ### Memory Management
 
 #### `getMemoryToken(): string | null`
+
 Get token from memory state only.
 
 ```typescript
-const memoryToken = tokenManager.getMemoryToken();
+const memoryToken = tokenManager.getMemoryToken()
 ```
 
 #### `setMemoryToken(token: string | null): void`
+
 Set token in memory state directly.
 
 ```typescript
-tokenManager.setMemoryToken(storedToken);
+tokenManager.setMemoryToken(storedToken)
 ```
 
 #### `clearMemory(): void`
+
 Clear memory tokens (but keep localStorage).
 
 ```typescript
-tokenManager.clearMemory();
+tokenManager.clearMemory()
 // Memory is cleared, localStorage persists
 ```
 
 ### Session Management
 
 #### `restoreFromStorage(): boolean`
+
 Restore tokens from localStorage to memory on app initialization.
 
 ```typescript
-tokenManager.restoreFromStorage();
+tokenManager.restoreFromStorage()
 // Tokens are now available in memory
 ```
 
 #### `clearAllTokens(): boolean`
+
 Clear all tokens (both access and refresh).
 
 ```typescript
-tokenManager.clearAllTokens();
+tokenManager.clearAllTokens()
 // All tokens are now cleared
 ```
 
@@ -233,9 +250,9 @@ The API client automatically adds tokens to all requests:
 
 ```typescript
 // In apiClient.ts request interceptor
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token) {
-  config.headers['Authorization'] = `Bearer ${token}`;
+  config.headers['Authorization'] = `Bearer ${token}`
 }
 ```
 
@@ -244,8 +261,8 @@ On 401 responses, tokens are automatically cleared:
 ```typescript
 // In apiClient.ts response interceptor
 if (status === 401) {
-  tokenManager.clearAllTokens();
-  window.location.href = '/login';
+  tokenManager.clearAllTokens()
+  window.location.href = '/login'
 }
 ```
 
@@ -255,15 +272,15 @@ AuthContext uses tokenManager for token storage:
 
 ```typescript
 // On login
-tokenManager.storeToken(newToken);
-setToken(newToken);
+tokenManager.storeToken(newToken)
+setToken(newToken)
 
 // On logout
-tokenManager.clearAllTokens();
-setToken(null);
+tokenManager.clearAllTokens()
+setToken(null)
 
 // On app initialization
-tokenManager.restoreFromStorage();
+tokenManager.restoreFromStorage()
 ```
 
 ### 3. Protected Routes
@@ -281,26 +298,26 @@ if (!tokenManager.hasToken()) {
 ### Complete Login Flow
 
 ```typescript
-import { tokenManager } from '@/shared/services/tokenManager';
-import { authService } from '@/features/auth/services/authService';
+import { tokenManager } from '@/shared/services/tokenManager'
+import { authService } from '@/features/auth/services/authService'
 
 // Login
-const response = await authService.login(email, password);
+const response = await authService.login(email, password)
 
 // Token is automatically stored by authService
 // But you can also use tokenManager directly:
-tokenManager.storeToken(response.token);
+tokenManager.storeToken(response.token)
 ```
 
 ### Check Token Expiration
 
 ```typescript
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 
 if (token && tokenManager.isTokenExpired(token)) {
   // Refresh token
-  const newResponse = await authService.refreshToken();
-  tokenManager.storeToken(newResponse.token);
+  const newResponse = await authService.refreshToken()
+  tokenManager.storeToken(newResponse.token)
 }
 ```
 
@@ -308,10 +325,10 @@ if (token && tokenManager.isTokenExpired(token)) {
 
 ```typescript
 // Clear all tokens
-tokenManager.clearAllTokens();
+tokenManager.clearAllTokens()
 
 // Redirect to login
-window.location.href = '/login';
+window.location.href = '/login'
 ```
 
 ### Session Restoration on App Load
@@ -320,29 +337,29 @@ window.location.href = '/login';
 // In App.tsx useEffect
 useEffect(() => {
   // Restore tokens from localStorage to memory
-  tokenManager.restoreFromStorage();
-  
+  tokenManager.restoreFromStorage()
+
   // Restore AuthContext
-  const token = tokenManager.getToken();
+  const token = tokenManager.getToken()
   if (token) {
     // User is authenticated
   }
-}, []);
+}, [])
 ```
 
 ### Get Token Info
 
 ```typescript
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 
 if (token) {
-  const payload = tokenManager.decodeToken(token);
-  const expiresAt = tokenManager.getTokenExpiration(token);
-  const secondsLeft = tokenManager.getTimeUntilExpiration(token);
-  
-  console.log('User ID:', payload?.sub);
-  console.log('Expires at:', expiresAt);
-  console.log('Seconds left:', secondsLeft);
+  const payload = tokenManager.decodeToken(token)
+  const expiresAt = tokenManager.getTokenExpiration(token)
+  const secondsLeft = tokenManager.getTimeUntilExpiration(token)
+
+  console.log('User ID:', payload?.sub)
+  console.log('Expires at:', expiresAt)
+  console.log('Seconds left:', secondsLeft)
 }
 ```
 
@@ -353,17 +370,17 @@ The Token Manager handles errors gracefully:
 ```typescript
 // Storage errors
 try {
-  tokenManager.storeToken(token);
+  tokenManager.storeToken(token)
 } catch (error) {
   // Error is logged, method returns false
 }
 
 // Invalid tokens
-const payload = tokenManager.decodeToken('invalid_token');
+const payload = tokenManager.decodeToken('invalid_token')
 // Returns null instead of throwing
 
 // Missing tokens
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 // Returns null if not found
 ```
 
@@ -382,7 +399,7 @@ Tokens are considered expired 60 seconds before actual expiration to allow time 
 
 ```typescript
 // Token expires in 30 seconds
-isTokenExpired(token); // Returns true (within 60s buffer)
+isTokenExpired(token) // Returns true (within 60s buffer)
 ```
 
 ## Security Considerations
@@ -419,6 +436,7 @@ npm test -- tokenManager.test.ts
 ```
 
 Test coverage includes:
+
 - Token storage and retrieval
 - Token expiration checking
 - Token decoding
@@ -436,8 +454,8 @@ Test coverage includes:
 
 ```typescript
 useEffect(() => {
-  tokenManager.restoreFromStorage();
-}, []);
+  tokenManager.restoreFromStorage()
+}, [])
 ```
 
 ### Token Not Included in Requests
@@ -448,9 +466,9 @@ useEffect(() => {
 
 ```typescript
 // In apiClient.ts
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token) {
-  config.headers['Authorization'] = `Bearer ${token}`;
+  config.headers['Authorization'] = `Bearer ${token}`
 }
 ```
 
@@ -461,7 +479,7 @@ if (token) {
 **Solution**: Check token expiration before making requests
 
 ```typescript
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token && tokenManager.isTokenExpired(token)) {
   // Refresh token
 }
@@ -472,17 +490,19 @@ if (token && tokenManager.isTokenExpired(token)) {
 ### From Direct localStorage Usage
 
 **Before**:
+
 ```typescript
-const token = localStorage.getItem('auth_token');
-localStorage.setItem('auth_token', newToken);
-localStorage.removeItem('auth_token');
+const token = localStorage.getItem('auth_token')
+localStorage.setItem('auth_token', newToken)
+localStorage.removeItem('auth_token')
 ```
 
 **After**:
+
 ```typescript
-const token = tokenManager.getToken();
-tokenManager.storeToken(newToken);
-tokenManager.clearToken();
+const token = tokenManager.getToken()
+tokenManager.storeToken(newToken)
+tokenManager.clearToken()
 ```
 
 ### From AuthService Token Methods
@@ -491,10 +511,10 @@ The AuthService already uses tokenManager internally, so no changes needed. But 
 
 ```typescript
 // AuthService (still works)
-authService.getToken();
+authService.getToken()
 
 // Or use tokenManager directly
-tokenManager.getToken();
+tokenManager.getToken()
 ```
 
 ## Future Enhancements

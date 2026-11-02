@@ -4,7 +4,7 @@
  * Validates: Requirements 17 (Data Formatting and Display)
  */
 
-import { format, parse, isValid } from 'date-fns';
+import { format, parse, isValid } from 'date-fns'
 
 /**
  * Format date as MM/DD/YYYY
@@ -19,36 +19,39 @@ import { format, parse, isValid } from 'date-fns';
  * formatDate(new Date('2024-01-15')) // "01/15/2024"
  * formatDate(null) // "-"
  */
-export const formatDate = (date: string | Date | number | null | undefined, outputFormat: string = 'MM/dd/yyyy'): string => {
+export const formatDate = (
+  date: string | Date | number | null | undefined,
+  outputFormat: string = 'MM/dd/yyyy',
+): string => {
   if (!date) {
-    return '-';
+    return '-'
   }
 
   try {
-    let dateObj: Date;
+    let dateObj: Date
 
     if (typeof date === 'string') {
       // Try parsing ISO format first
-      dateObj = new Date(date);
+      dateObj = new Date(date)
       if (!isValid(dateObj)) {
         // Try parsing other common formats
-        dateObj = parse(date, 'MM/dd/yyyy', new Date());
+        dateObj = parse(date, 'MM/dd/yyyy', new Date())
       }
     } else if (typeof date === 'number') {
-      dateObj = new Date(date);
+      dateObj = new Date(date)
     } else {
-      dateObj = date;
+      dateObj = date
     }
 
     if (!isValid(dateObj)) {
-      return '-';
+      return '-'
     }
 
-    return format(dateObj, outputFormat);
+    return format(dateObj, outputFormat)
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Format time as HH:MM AM/PM
@@ -63,36 +66,46 @@ export const formatDate = (date: string | Date | number | null | undefined, outp
  * formatTime('09:15:00') // "09:15 AM"
  * formatTime(null) // "-"
  */
-export const formatTime = (time: string | Date | null | undefined, outputFormat: string = 'hh:mm a'): string => {
+export const formatTime = (
+  time: string | Date | null | undefined,
+  outputFormat: string = 'hh:mm a',
+): string => {
   if (!time) {
-    return '-';
+    return '-'
   }
 
   try {
-    let dateObj: Date;
+    let dateObj: Date
 
     if (typeof time === 'string') {
       // Parse time string (HH:MM:SS or HH:MM)
-      const timeParts = time.split(':');
+      const timeParts = time.split(':')
       if (timeParts.length < 2) {
-        return '-';
+        return '-'
       }
 
-      const now = new Date();
-      dateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(timeParts[0]), parseInt(timeParts[1]), parseInt(timeParts[2]) || 0);
+      const now = new Date()
+      dateObj = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        parseInt(timeParts[0]),
+        parseInt(timeParts[1]),
+        parseInt(timeParts[2]) || 0,
+      )
     } else {
-      dateObj = time;
+      dateObj = time
     }
 
     if (!isValid(dateObj)) {
-      return '-';
+      return '-'
     }
 
-    return format(dateObj, outputFormat);
+    return format(dateObj, outputFormat)
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Format currency with $ symbol and 2 decimal places
@@ -108,26 +121,30 @@ export const formatTime = (time: string | Date | null | undefined, outputFormat:
  * formatCurrency(1000) // "$1,000.00"
  * formatCurrency(null) // "-"
  */
-export const formatCurrency = (amount: number | string | null | undefined, currencySymbol: string = '$', decimalPlaces: number = 2): string => {
+export const formatCurrency = (
+  amount: number | string | null | undefined,
+  currencySymbol: string = '$',
+  decimalPlaces: number = 2,
+): string => {
   if (amount === null || amount === undefined || amount === '') {
-    return '-';
+    return '-'
   }
 
   try {
-    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+    const num = typeof amount === 'string' ? parseFloat(amount) : amount
 
     if (isNaN(num)) {
-      return '-';
+      return '-'
     }
 
     return `${currencySymbol}${num.toLocaleString('en-US', {
       minimumFractionDigits: decimalPlaces,
       maximumFractionDigits: decimalPlaces,
-    })}`;
+    })}`
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Format percentage with % symbol
@@ -143,25 +160,29 @@ export const formatCurrency = (amount: number | string | null | undefined, curre
  * formatPercentage(0.755) // "75.50%" (when isDecimal=true)
  * formatPercentage(null) // "-"
  */
-export const formatPercentage = (value: number | string | null | undefined, decimalPlaces: number = 2, isDecimal: boolean = false): string => {
+export const formatPercentage = (
+  value: number | string | null | undefined,
+  decimalPlaces: number = 2,
+  isDecimal: boolean = false,
+): string => {
   if (value === null || value === undefined || value === '') {
-    return '-';
+    return '-'
   }
 
   try {
-    const num = typeof value === 'string' ? parseFloat(value) : value;
+    const num = typeof value === 'string' ? parseFloat(value) : value
 
     if (isNaN(num)) {
-      return '-';
+      return '-'
     }
 
-    const percentage = isDecimal ? num * 100 : num;
+    const percentage = isDecimal ? num * 100 : num
 
-    return `${percentage.toFixed(decimalPlaces)}%`;
+    return `${percentage.toFixed(decimalPlaces)}%`
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Format phone number as (XXX) XXX-XXXX
@@ -177,24 +198,24 @@ export const formatPercentage = (value: number | string | null | undefined, deci
  */
 export const formatPhoneNumber = (phone: string | null | undefined): string => {
   if (!phone) {
-    return '-';
+    return '-'
   }
 
   try {
     // Remove all non-digit characters
-    const digitsOnly = phone.replace(/\D/g, '');
+    const digitsOnly = phone.replace(/\D/g, '')
 
     // Check if we have exactly 10 digits
     if (digitsOnly.length !== 10) {
-      return '-';
+      return '-'
     }
 
     // Format as (XXX) XXX-XXXX
-    return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6)}`;
+    return `(${digitsOnly.slice(0, 3)}) ${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6)}`
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Truncate long text with ellipsis
@@ -210,19 +231,23 @@ export const formatPhoneNumber = (phone: string | null | undefined): string => {
  * truncateText('Short', 10) // "Short"
  * truncateText(null) // "-"
  */
-export const truncateText = (text: string | null | undefined, length: number = 50, ellipsis: string = '...'): string => {
+export const truncateText = (
+  text: string | null | undefined,
+  length: number = 50,
+  ellipsis: string = '...',
+): string => {
   if (!text) {
-    return '-';
+    return '-'
   }
 
   if (text.length <= length) {
-    return text;
+    return text
   }
 
   // Subtract ellipsis length from the target length to account for it
-  const truncateLength = Math.max(0, length - ellipsis.length);
-  return text.substring(0, truncateLength) + ellipsis;
-};
+  const truncateLength = Math.max(0, length - ellipsis.length)
+  return text.substring(0, truncateLength) + ellipsis
+}
 
 /**
  * Format status with appropriate labels
@@ -238,13 +263,13 @@ export const truncateText = (text: string | null | undefined, length: number = 5
  */
 export const formatStatus = (status: string | null | undefined): string => {
   if (!status) {
-    return '-';
+    return '-'
   }
 
   const statusMap: Record<string, string> = {
     new: 'New',
     'in-progress': 'In Progress',
-    'in_progress': 'In Progress',
+    in_progress: 'In Progress',
     inprogress: 'In Progress',
     completed: 'Completed',
     cancelled: 'Cancelled',
@@ -257,10 +282,10 @@ export const formatStatus = (status: string | null | undefined): string => {
     suspended: 'Suspended',
     failed: 'Failed',
     refunded: 'Refunded',
-  };
+  }
 
-  return statusMap[status.toLowerCase()] || status;
-};
+  return statusMap[status.toLowerCase()] || status
+}
 
 /**
  * Format user roles with appropriate labels
@@ -276,7 +301,7 @@ export const formatStatus = (status: string | null | undefined): string => {
  */
 export const formatRole = (role: string | null | undefined): string => {
   if (!role) {
-    return '-';
+    return '-'
   }
 
   const roleMap: Record<string, string> = {
@@ -285,10 +310,10 @@ export const formatRole = (role: string | null | undefined): string => {
     technician: 'Technician',
     user: 'User',
     guest: 'Guest',
-  };
+  }
 
-  return roleMap[role.toLowerCase()] || role;
-};
+  return roleMap[role.toLowerCase()] || role
+}
 
 /**
  * Format empty values as "-" or "N/A"
@@ -305,12 +330,17 @@ export const formatRole = (role: string | null | undefined): string => {
  * formatEmptyValue(null, 'N/A') // "N/A"
  */
 export const formatEmptyValue = (value: any, emptyDisplay: string = '-'): string => {
-  if (value === null || value === undefined || value === '' || (typeof value === 'string' && value.trim() === '')) {
-    return emptyDisplay;
+  if (
+    value === null ||
+    value === undefined ||
+    value === '' ||
+    (typeof value === 'string' && value.trim() === '')
+  ) {
+    return emptyDisplay
   }
 
-  return String(value);
-};
+  return String(value)
+}
 
 /**
  * Format boolean value as Yes/No
@@ -325,13 +355,17 @@ export const formatEmptyValue = (value: any, emptyDisplay: string = '-'): string
  * formatBoolean(false) // "No"
  * formatBoolean(null) // "-"
  */
-export const formatBoolean = (value: boolean | null | undefined, trueLabel: string = 'Yes', falseLabel: string = 'No'): string => {
+export const formatBoolean = (
+  value: boolean | null | undefined,
+  trueLabel: string = 'Yes',
+  falseLabel: string = 'No',
+): string => {
   if (value === null || value === undefined) {
-    return '-';
+    return '-'
   }
 
-  return value ? trueLabel : falseLabel;
-};
+  return value ? trueLabel : falseLabel
+}
 
 /**
  * Format number with thousand separators
@@ -344,30 +378,33 @@ export const formatBoolean = (value: boolean | null | undefined, trueLabel: stri
  * formatNumber(1234567) // "1,234,567"
  * formatNumber(1234.567, 2) // "1,234.57"
  */
-export const formatNumber = (value: number | string | null | undefined, decimalPlaces?: number): string => {
+export const formatNumber = (
+  value: number | string | null | undefined,
+  decimalPlaces?: number,
+): string => {
   if (value === null || value === undefined || value === '') {
-    return '-';
+    return '-'
   }
 
   try {
-    const num = typeof value === 'string' ? parseFloat(value) : value;
+    const num = typeof value === 'string' ? parseFloat(value) : value
 
     if (isNaN(num)) {
-      return '-';
+      return '-'
     }
 
     if (decimalPlaces !== undefined) {
       return num.toLocaleString('en-US', {
         minimumFractionDigits: decimalPlaces,
         maximumFractionDigits: decimalPlaces,
-      });
+      })
     }
 
-    return num.toLocaleString('en-US');
+    return num.toLocaleString('en-US')
   } catch {
-    return '-';
+    return '-'
   }
-};
+}
 
 /**
  * Format date and time together
@@ -385,22 +422,22 @@ export const formatDateTime = (
   date: string | Date | null | undefined,
   time?: string | Date | null | undefined,
   dateFormat: string = 'MM/dd/yyyy',
-  timeFormat: string = 'hh:mm a'
+  timeFormat: string = 'hh:mm a',
 ): string => {
-  const formattedDate = formatDate(date, dateFormat);
+  const formattedDate = formatDate(date, dateFormat)
 
   if (!time) {
-    return formattedDate;
+    return formattedDate
   }
 
-  const formattedTime = formatTime(time, timeFormat);
+  const formattedTime = formatTime(time, timeFormat)
 
   if (formattedDate === '-' || formattedTime === '-') {
-    return '-';
+    return '-'
   }
 
-  return `${formattedDate} ${formattedTime}`;
-};
+  return `${formattedDate} ${formattedTime}`
+}
 
 /**
  * Format address components into single string
@@ -415,17 +452,22 @@ export const formatDateTime = (
  * formatAddress('123 Main St', 'New York', 'NY', '10001')
  * // "123 Main St, New York, NY 10001"
  */
-export const formatAddress = (street?: string | null, city?: string | null, state?: string | null, zip?: string | null): string => {
+export const formatAddress = (
+  street?: string | null,
+  city?: string | null,
+  state?: string | null,
+  zip?: string | null,
+): string => {
   const parts = [street, city, state, zip]
     .filter((part) => part && part.trim())
-    .map((part) => part!.trim());
+    .map((part) => part!.trim())
 
   if (parts.length === 0) {
-    return '-';
+    return '-'
   }
 
-  return parts.join(', ');
-};
+  return parts.join(', ')
+}
 
 /**
  * Format initials from name
@@ -439,12 +481,15 @@ export const formatAddress = (street?: string | null, city?: string | null, stat
  */
 export const formatInitials = (name: string | null | undefined): string => {
   if (!name) {
-    return '-';
+    return '-'
   }
 
-  const parts = name.trim().split(/\s+/);
-  return parts.map((part) => part.charAt(0).toUpperCase()).join('').substring(0, 2);
-};
+  const parts = name.trim().split(/\s+/)
+  return parts
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+    .substring(0, 2)
+}
 
 /**
  * Format file size in human-readable format
@@ -458,17 +503,17 @@ export const formatInitials = (name: string | null | undefined): string => {
  */
 export const formatFileSize = (bytes: number | null | undefined): string => {
   if (bytes === null || bytes === undefined || bytes === 0) {
-    return '-';
+    return '-'
   }
 
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let size = bytes;
-  let unitIndex = 0;
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let size = bytes
+  let unitIndex = 0
 
   while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex++;
+    size /= 1024
+    unitIndex++
   }
 
-  return `${size.toFixed(2)} ${units[unitIndex]}`;
-};
+  return `${size.toFixed(2)} ${units[unitIndex]}`
+}

@@ -4,9 +4,5 @@
  */
 
 export const PaymentList = () => {
-  return (
-    <div className="payment-list">
-      {/* Payment list implementation */}
-    </div>
-  );
-};
+  return <div className="payment-list">{/* Payment list implementation */}</div>
+}

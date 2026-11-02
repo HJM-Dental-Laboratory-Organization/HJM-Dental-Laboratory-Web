@@ -16,8 +16,8 @@
  * flatten([1, [2, 3], [4, [5]]]) // [1, 2, 3, 4, [5]]
  */
 export const flatten = <T>(arr: T[][]): T[] => {
-  return arr.reduce((acc, val) => acc.concat(val), []);
-};
+  return arr.reduce((acc, val) => acc.concat(val), [])
+}
 
 /**
  * Get unique values from array
@@ -30,16 +30,16 @@ export const flatten = <T>(arr: T[][]): T[] => {
  */
 export const unique = <T>(arr: T[], key?: keyof T): T[] => {
   if (key) {
-    const seen = new Set();
+    const seen = new Set()
     return arr.filter((item) => {
-      const value = item[key];
-      if (seen.has(value)) return false;
-      seen.add(value);
-      return true;
-    });
+      const value = item[key]
+      if (seen.has(value)) return false
+      seen.add(value)
+      return true
+    })
   }
-  return Array.from(new Set(arr));
-};
+  return Array.from(new Set(arr))
+}
 
 /**
  * Group array items by key
@@ -52,20 +52,20 @@ export const unique = <T>(arr: T[], key?: keyof T): T[] => {
  */
 export const groupBy = <T extends Record<string, any>>(
   arr: T[],
-  key: keyof T
+  key: keyof T,
 ): Record<string, T[]> => {
   return arr.reduce(
     (acc, item) => {
-      const groupKey = String(item[key]);
+      const groupKey = String(item[key])
       if (!acc[groupKey]) {
-        acc[groupKey] = [];
+        acc[groupKey] = []
       }
-      acc[groupKey].push(item);
-      return acc;
+      acc[groupKey].push(item)
+      return acc
     },
-    {} as Record<string, T[]>
-  );
-};
+    {} as Record<string, T[]>,
+  )
+}
 
 /**
  * Check if array is empty
@@ -73,8 +73,8 @@ export const groupBy = <T extends Record<string, any>>(
  * @returns True if array is empty
  */
 export const isEmpty = (arr: any[]): boolean => {
-  return !arr || arr.length === 0;
-};
+  return !arr || arr.length === 0
+}
 
 /**
  * Get first element of array
@@ -82,8 +82,8 @@ export const isEmpty = (arr: any[]): boolean => {
  * @returns First element or undefined
  */
 export const first = <T>(arr: T[]): T | undefined => {
-  return arr?.[0];
-};
+  return arr?.[0]
+}
 
 /**
  * Get last element of array
@@ -91,8 +91,8 @@ export const first = <T>(arr: T[]): T | undefined => {
  * @returns Last element or undefined
  */
 export const last = <T>(arr: T[]): T | undefined => {
-  return arr?.[arr.length - 1];
-};
+  return arr?.[arr.length - 1]
+}
 
 /**
  * Object Operations
@@ -106,8 +106,8 @@ export const last = <T>(arr: T[]): T | undefined => {
  * merge({a: 1}, {b: 2}, {c: 3}) // {a: 1, b: 2, c: 3}
  */
 export const merge = <T extends Record<string, any>>(...objects: T[]): T => {
-  return objects.reduce((acc, obj) => ({ ...acc, ...obj }), {} as T);
-};
+  return objects.reduce((acc, obj) => ({ ...acc, ...obj }), {} as T)
+}
 
 /**
  * Pick specific keys from object
@@ -119,16 +119,16 @@ export const merge = <T extends Record<string, any>>(...objects: T[]): T => {
  */
 export const pick = <T extends Record<string, any>, K extends keyof T>(
   obj: T,
-  keys: K[]
+  keys: K[],
 ): Pick<T, K> => {
   return keys.reduce(
     (acc, key) => {
-      acc[key] = obj[key];
-      return acc;
+      acc[key] = obj[key]
+      return acc
     },
-    {} as Pick<T, K>
-  );
-};
+    {} as Pick<T, K>,
+  )
+}
 
 /**
  * Omit specific keys from object
@@ -140,19 +140,19 @@ export const pick = <T extends Record<string, any>, K extends keyof T>(
  */
 export const omit = <T extends Record<string, any>, K extends keyof T>(
   obj: T,
-  keys: K[]
+  keys: K[],
 ): Omit<T, K> => {
-  const keysSet = new Set(keys as (string | number | symbol)[]);
+  const keysSet = new Set(keys as (string | number | symbol)[])
   return Object.keys(obj).reduce(
     (acc, key) => {
       if (!keysSet.has(key)) {
-        (acc as any)[key] = obj[key as keyof T];
+        ;(acc as any)[key] = obj[key as keyof T]
       }
-      return acc;
+      return acc
     },
-    {} as Omit<T, K>
-  );
-};
+    {} as Omit<T, K>,
+  )
+}
 
 /**
  * Check if object is empty
@@ -160,8 +160,8 @@ export const omit = <T extends Record<string, any>, K extends keyof T>(
  * @returns True if object is empty
  */
 export const isEmptyObject = (obj: Record<string, any>): boolean => {
-  return Object.keys(obj).length === 0;
-};
+  return Object.keys(obj).length === 0
+}
 
 /**
  * Get nested value from object
@@ -175,21 +175,21 @@ export const isEmptyObject = (obj: Record<string, any>): boolean => {
 export const getNestedValue = <T = any>(
   obj: Record<string, any>,
   path: string,
-  defaultValue?: T
+  defaultValue?: T,
 ): T => {
-  const keys = path.split('.');
-  let value: any = obj;
+  const keys = path.split('.')
+  let value: any = obj
 
   for (const key of keys) {
     if (value && typeof value === 'object' && key in value) {
-      value = value[key];
+      value = value[key]
     } else {
-      return defaultValue as T;
+      return defaultValue as T
     }
   }
 
-  return value as T;
-};
+  return value as T
+}
 
 /**
  * String Operations
@@ -203,9 +203,9 @@ export const getNestedValue = <T = any>(
  * capitalize('hello') // 'Hello'
  */
 export const capitalize = (str: string): string => {
-  if (!str) return '';
-  return str.charAt(0).toUpperCase() + str.slice(1);
-};
+  if (!str) return ''
+  return str.charAt(0).toUpperCase() + str.slice(1)
+}
 
 /**
  * Convert string to title case
@@ -215,12 +215,12 @@ export const capitalize = (str: string): string => {
  * titleCase('hello world') // 'Hello World'
  */
 export const titleCase = (str: string): string => {
-  if (!str) return '';
+  if (!str) return ''
   return str
     .split(' ')
     .map((word) => capitalize(word))
-    .join(' ');
-};
+    .join(' ')
+}
 
 /**
  * Truncate string to specified length
@@ -232,9 +232,9 @@ export const titleCase = (str: string): string => {
  * truncate('Hello World', 5) // 'Hello...'
  */
 export const truncate = (str: string, length: number, suffix: string = '...'): string => {
-  if (!str || str.length <= length) return str;
-  return str.slice(0, length) + suffix;
-};
+  if (!str || str.length <= length) return str
+  return str.slice(0, length) + suffix
+}
 
 /**
  * Convert string to slug format
@@ -244,14 +244,14 @@ export const truncate = (str: string, length: number, suffix: string = '...'): s
  * slugify('Hello World') // 'hello-world'
  */
 export const slugify = (str: string): string => {
-  if (!str) return '';
+  if (!str) return ''
   return str
     .toLowerCase()
     .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/[\s_]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-};
+    .replace(/^-+|-+$/g, '')
+}
 
 /**
  * Check if string is empty or whitespace
@@ -259,8 +259,8 @@ export const slugify = (str: string): string => {
  * @returns True if string is empty or whitespace
  */
 export const isEmptyString = (str: string): boolean => {
-  return !str || str.trim().length === 0;
-};
+  return !str || str.trim().length === 0
+}
 
 /**
  * Repeat string n times
@@ -271,8 +271,8 @@ export const isEmptyString = (str: string): boolean => {
  * repeat('ab', 3) // 'ababab'
  */
 export const repeat = (str: string, count: number): string => {
-  return str.repeat(Math.max(0, count));
-};
+  return str.repeat(Math.max(0, count))
+}
 
 /**
  * Type Checking Utilities
@@ -284,8 +284,8 @@ export const repeat = (str: string, count: number): string => {
  * @returns True if value is null or undefined
  */
 export const isNil = (value: any): value is null | undefined => {
-  return value === null || value === undefined;
-};
+  return value === null || value === undefined
+}
 
 /**
  * Check if value is a string
@@ -293,8 +293,8 @@ export const isNil = (value: any): value is null | undefined => {
  * @returns True if value is a string
  */
 export const isString = (value: any): value is string => {
-  return typeof value === 'string';
-};
+  return typeof value === 'string'
+}
 
 /**
  * Check if value is a number
@@ -302,8 +302,8 @@ export const isString = (value: any): value is string => {
  * @returns True if value is a number
  */
 export const isNumber = (value: any): value is number => {
-  return typeof value === 'number' && !isNaN(value);
-};
+  return typeof value === 'number' && !isNaN(value)
+}
 
 /**
  * Check if value is a boolean
@@ -311,8 +311,8 @@ export const isNumber = (value: any): value is number => {
  * @returns True if value is a boolean
  */
 export const isBoolean = (value: any): value is boolean => {
-  return typeof value === 'boolean';
-};
+  return typeof value === 'boolean'
+}
 
 /**
  * Check if value is an object
@@ -320,8 +320,8 @@ export const isBoolean = (value: any): value is boolean => {
  * @returns True if value is an object
  */
 export const isObject = (value: any): value is Record<string, any> => {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-};
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
 
 /**
  * Check if value is an array
@@ -329,8 +329,8 @@ export const isObject = (value: any): value is Record<string, any> => {
  * @returns True if value is an array
  */
 export const isArray = (value: any): value is any[] => {
-  return Array.isArray(value);
-};
+  return Array.isArray(value)
+}
 
 /**
  * Check if value is a function
@@ -338,8 +338,8 @@ export const isArray = (value: any): value is any[] => {
  * @returns True if value is a function
  */
 export const isFunction = (value: any): value is Function => {
-  return typeof value === 'function';
-};
+  return typeof value === 'function'
+}
 
 /**
  * Check if value is a Date
@@ -347,8 +347,8 @@ export const isFunction = (value: any): value is Function => {
  * @returns True if value is a Date
  */
 export const isDate = (value: any): value is Date => {
-  return value instanceof Date;
-};
+  return value instanceof Date
+}
 
 /**
  * Common Utility Functions
@@ -360,13 +360,13 @@ export const isDate = (value: any): value is Date => {
  * @returns Random string
  */
 export const randomString = (length: number = 10): string => {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+  let result = ''
   for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+    result += chars.charAt(Math.floor(Math.random() * chars.length))
   }
-  return result;
-};
+  return result
+}
 
 /**
  * Generate random number between min and max
@@ -375,8 +375,8 @@ export const randomString = (length: number = 10): string => {
  * @returns Random number
  */
 export const randomNumber = (min: number = 0, max: number = 100): number => {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-};
+  return Math.floor(Math.random() * (max - min + 1)) + min
+}
 
 /**
  * Debounce function execution
@@ -386,14 +386,14 @@ export const randomNumber = (min: number = 0, max: number = 100): number => {
  */
 export const debounce = <T extends (...args: any[]) => any>(
   fn: T,
-  delay: number
+  delay: number,
 ): ((...args: Parameters<T>) => void) => {
-  let timeoutId: NodeJS.Timeout;
+  let timeoutId: NodeJS.Timeout
   return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
-};
+    clearTimeout(timeoutId)
+    timeoutId = setTimeout(() => fn(...args), delay)
+  }
+}
 
 /**
  * Throttle function execution
@@ -403,17 +403,17 @@ export const debounce = <T extends (...args: any[]) => any>(
  */
 export const throttle = <T extends (...args: any[]) => any>(
   fn: T,
-  delay: number
+  delay: number,
 ): ((...args: Parameters<T>) => void) => {
-  let lastCall = 0;
+  let lastCall = 0
   return (...args: Parameters<T>) => {
-    const now = Date.now();
+    const now = Date.now()
     if (now - lastCall >= delay) {
-      lastCall = now;
-      fn(...args);
+      lastCall = now
+      fn(...args)
     }
-  };
-};
+  }
+}
 
 /**
  * Retry function execution with exponential backoff
@@ -425,23 +425,23 @@ export const throttle = <T extends (...args: any[]) => any>(
 export const retry = async <T>(
   fn: () => Promise<T>,
   maxAttempts: number = 3,
-  delay: number = 1000
+  delay: number = 1000,
 ): Promise<T> => {
-  let lastError: Error | undefined;
+  let lastError: Error | undefined
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await fn();
+      return await fn()
     } catch (error) {
-      lastError = error as Error;
+      lastError = error as Error
       if (attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, attempt - 1)));
+        await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, attempt - 1)))
       }
     }
   }
 
-  throw lastError;
-};
+  throw lastError
+}
 
 /**
  * Deep clone object
@@ -449,17 +449,17 @@ export const retry = async <T>(
  * @returns Cloned object
  */
 export const deepClone = <T>(obj: T): T => {
-  if (obj === null || typeof obj !== 'object') return obj;
-  if (obj instanceof Date) return new Date(obj.getTime()) as any;
-  if (obj instanceof Array) return obj.map((item) => deepClone(item)) as any;
+  if (obj === null || typeof obj !== 'object') return obj
+  if (obj instanceof Date) return new Date(obj.getTime()) as any
+  if (obj instanceof Array) return obj.map((item) => deepClone(item)) as any
   if (obj instanceof Object) {
-    const cloned = {} as T;
+    const cloned = {} as T
     for (const key in obj) {
       if (obj.hasOwnProperty(key)) {
-        cloned[key] = deepClone(obj[key]);
+        cloned[key] = deepClone(obj[key])
       }
     }
-    return cloned;
+    return cloned
   }
-  return obj;
-};
+  return obj
+}

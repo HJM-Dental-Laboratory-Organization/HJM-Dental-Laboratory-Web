@@ -1,12 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react'
 
 interface UseFormReturn<T> {
-  formData: T;
-  setFormData: (data: T) => void;
-  updateField: (field: keyof T, value: any) => void;
-  resetForm: (initialData: T) => void;
-  setError: (error: string | null) => void;
-  error: string | null;
+  formData: T
+  setFormData: (data: T) => void
+  updateField: (field: keyof T, value: any) => void
+  resetForm: (initialData: T) => void
+  setError: (error: string | null) => void
+  error: string | null
 }
 
 /**
@@ -14,17 +14,17 @@ interface UseFormReturn<T> {
  * Reduces boilerplate in form components
  */
 export const useForm = <T extends object>(initialData: T): UseFormReturn<T> => {
-  const [formData, setFormData] = useState<T>(initialData);
-  const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<T>(initialData)
+  const [error, setError] = useState<string | null>(null)
 
   const updateField = useCallback((field: keyof T, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  }, []);
+    setFormData((prev) => ({ ...prev, [field]: value }))
+  }, [])
 
   const resetForm = useCallback((data: T) => {
-    setFormData(data);
-    setError(null);
-  }, []);
+    setFormData(data)
+    setError(null)
+  }, [])
 
   return {
     formData,
@@ -33,5 +33,5 @@ export const useForm = <T extends object>(initialData: T): UseFormReturn<T> => {
     resetForm,
     setError,
     error,
-  };
-};
+  }
+}

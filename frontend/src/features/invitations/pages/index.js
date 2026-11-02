@@ -1,2 +1,2 @@
-export { InvitationsPage } from './InvitationsPage';
-export { CreateInvitationPage } from './CreateInvitationPage';
+export { InvitationsPage } from './InvitationsPage'
+export { CreateInvitationPage } from './CreateInvitationPage'

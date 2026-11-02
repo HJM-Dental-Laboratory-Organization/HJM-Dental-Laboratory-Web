@@ -1,34 +1,40 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext';
-import { LoginForm } from '../components/LoginForm';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/components/ui/card';
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../context/AuthContext'
+import { LoginForm } from '../components/LoginForm'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../../../shared/components/ui/card'
 
 /**
  * LoginPage Component
- * 
+ *
  * Main authentication page that displays the login form.
  * Redirects to dashboard if user is already authenticated.
- * 
+ *
  * Features:
  * - Displays login form with email and password fields
  * - Shows error messages from authentication failures
  * - Displays loading state during authentication
  * - Responsive design with centered card layout
  * - Links to registration and forgot password pages
- * 
+ *
  * Validates: Requirements 2 (Authentication System)
  */
 export const LoginPage = () => {
-  const navigate = useNavigate();
-  const { isAuthenticated, isLoading } = useAuth();
+  const navigate = useNavigate()
+  const { isAuthenticated, isLoading } = useAuth()
 
   // Redirect to dashboard if already authenticated
   React.useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      navigate('/dashboard');
+      navigate('/dashboard')
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [isAuthenticated, isLoading, navigate])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -36,9 +42,7 @@ export const LoginPage = () => {
         <Card>
           <CardHeader className="space-y-2 text-center">
             <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
-            <CardDescription>
-              Sign in to your account to continue
-            </CardDescription>
+            <CardDescription>Sign in to your account to continue</CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm />
@@ -67,5 +71,5 @@ export const LoginPage = () => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}

@@ -1,31 +1,31 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react'
 
 /**
  * Modal component props
  */
 export interface ModalProps {
   /** Whether the modal is open */
-  isOpen: boolean;
+  isOpen: boolean
   /** Callback when modal should close */
-  onClose: () => void;
+  onClose: () => void
   /** Modal title */
-  title?: string;
+  title?: string
   /** Modal content */
-  children: React.ReactNode;
+  children: React.ReactNode
   /** Whether to close on backdrop click */
-  closeOnBackdropClick?: boolean;
+  closeOnBackdropClick?: boolean
   /** Whether to close on escape key */
-  closeOnEscape?: boolean;
+  closeOnEscape?: boolean
   /** Custom CSS classes for the modal container */
-  className?: string;
+  className?: string
   /** Custom CSS classes for the modal content */
-  contentClassName?: string;
+  contentClassName?: string
   /** Modal size */
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   /** Footer actions/buttons */
-  footer?: React.ReactNode;
+  footer?: React.ReactNode
   /** Whether to show close button */
-  showCloseButton?: boolean;
+  showCloseButton?: boolean
 }
 
 /**
@@ -80,55 +80,55 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
       footer,
       showCloseButton = true,
     },
-    ref
+    ref,
   ) => {
-    const modalRef = useRef<HTMLDivElement>(null);
-    const previousActiveElement = useRef<HTMLElement | null>(null);
+    const modalRef = useRef<HTMLDivElement>(null)
+    const previousActiveElement = useRef<HTMLElement | null>(null)
 
     // Handle escape key
     useEffect(() => {
-      if (!isOpen || !closeOnEscape) return;
+      if (!isOpen || !closeOnEscape) return
 
       const handleEscape = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
-          onClose();
+          onClose()
         }
-      };
+      }
 
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
-    }, [isOpen, closeOnEscape, onClose]);
+      document.addEventListener('keydown', handleEscape)
+      return () => document.removeEventListener('keydown', handleEscape)
+    }, [isOpen, closeOnEscape, onClose])
 
     // Handle body scroll and focus management
     useEffect(() => {
       if (isOpen) {
         // Store the currently focused element
-        previousActiveElement.current = document.activeElement as HTMLElement;
+        previousActiveElement.current = document.activeElement as HTMLElement
 
         // Prevent body scroll
-        document.body.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden'
 
         // Focus the modal
         setTimeout(() => {
-          modalRef.current?.focus();
-        }, 0);
+          modalRef.current?.focus()
+        }, 0)
       } else {
         // Restore body scroll
-        document.body.style.overflow = 'unset';
+        document.body.style.overflow = 'unset'
 
         // Restore focus to previously focused element
         if (previousActiveElement.current) {
-          previousActiveElement.current.focus();
+          previousActiveElement.current.focus()
         }
       }
 
       return () => {
-        document.body.style.overflow = 'unset';
-      };
-    }, [isOpen]);
+        document.body.style.overflow = 'unset'
+      }
+    }, [isOpen])
 
     if (!isOpen) {
-      return null;
+      return null
     }
 
     // Size classes
@@ -137,13 +137,13 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
       md: 'max-w-md',
       lg: 'max-w-lg',
       xl: 'max-w-xl',
-    };
+    }
 
     const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
       if (closeOnBackdropClick && e.target === e.currentTarget) {
-        onClose();
+        onClose()
       }
-    };
+    }
 
     return (
       <div
@@ -185,10 +185,7 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           {(title || showCloseButton) && (
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
               {title && (
-                <h2
-                  id="modal-title"
-                  className="text-lg font-semibold text-gray-900"
-                >
+                <h2 id="modal-title" className="text-lg font-semibold text-gray-900">
                   {title}
                 </h2>
               )}
@@ -211,10 +208,7 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           )}
 
           {/* Content */}
-          <div
-            className={`px-6 py-4 ${contentClassName}`}
-            data-testid="modal-body"
-          >
+          <div className={`px-6 py-4 ${contentClassName}`} data-testid="modal-body">
             {children}
           </div>
 
@@ -229,10 +223,10 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           )}
         </div>
       </div>
-    );
-  }
-);
+    )
+  },
+)
 
-Modal.displayName = 'Modal';
+Modal.displayName = 'Modal'
 
-export default Modal;
+export default Modal

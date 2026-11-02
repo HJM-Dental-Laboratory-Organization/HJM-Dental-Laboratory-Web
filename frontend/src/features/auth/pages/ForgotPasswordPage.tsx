@@ -1,35 +1,41 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext';
-import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/components/ui/card';
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../context/AuthContext'
+import { ForgotPasswordForm } from '../components/ForgotPasswordForm'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../../../shared/components/ui/card'
 
 /**
  * ForgotPasswordPage Component
- * 
+ *
  * Main password reset page that displays the forgot password form.
  * Redirects to dashboard if user is already authenticated.
- * 
+ *
  * Features:
  * - Displays forgot password form with email field
  * - Shows page title and description
  * - Has link to login page
  * - Responsive design with centered card layout
  * - Follows same layout pattern as LoginPage and RegisterPage
- * 
+ *
  * Validates: Requirements 3 (User Registration with Invitation - password reset capability),
  *            Requirements 14 (Responsive Design)
  */
 export const ForgotPasswordPage = () => {
-  const navigate = useNavigate();
-  const { isAuthenticated, isLoading } = useAuth();
+  const navigate = useNavigate()
+  const { isAuthenticated, isLoading } = useAuth()
 
   // Redirect to dashboard if already authenticated
   React.useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      navigate('/dashboard');
+      navigate('/dashboard')
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [isAuthenticated, isLoading, navigate])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -60,5 +66,5 @@ export const ForgotPasswordPage = () => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}

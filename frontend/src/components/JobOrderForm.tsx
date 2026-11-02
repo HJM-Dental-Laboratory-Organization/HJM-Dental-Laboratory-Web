@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from 'react'
 import {
   Dialog,
   DialogTitle,
@@ -10,48 +10,48 @@ import {
   FormControl,
   InputLabel,
   Select,
-} from '@mui/material';
-import { Client, Clinic, JobOrder } from '../types/api';
-import { jobOrderService } from '../services';
+} from '@mui/material'
+import { Client, Clinic, JobOrder } from '../types/api'
+import { jobOrderService } from '../services'
 
 interface Props {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: () => Promise<void>;
-  clients: Client[];
-  clinics: Clinic[];
+  open: boolean
+  onClose: () => void
+  onSubmit: () => Promise<void>
+  clients: Client[]
+  clinics: Clinic[]
 }
 
 export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Props) {
-  const [clientId, setClientId] = useState<number | ''>('');
-  const [clinicId, setClinicId] = useState<number | ''>('');
-  const [description, setDescription] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [clientId, setClientId] = useState<number | ''>('')
+  const [clinicId, setClinicId] = useState<number | ''>('')
+  const [description, setDescription] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!clientId || !clinicId || !description.trim()) return;
+    e.preventDefault()
+    if (!clientId || !clinicId || !description.trim()) return
 
     try {
-      setSubmitting(true);
-      setError(null);
+      setSubmitting(true)
+      setError(null)
       await jobOrderService.create({
         clientID: clientId,
         caseID: clinicId,
         jobOrderDescription: description.trim(),
         jobOrderStatus: 'new',
-      });
-      setClientId('');
-      setClinicId('');
-      setDescription('');
-      await onSubmit();
+      })
+      setClientId('')
+      setClinicId('')
+      setDescription('')
+      await onSubmit()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create job order');
+      setError(err instanceof Error ? err.message : 'Failed to create job order')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -66,7 +66,7 @@ export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Prop
               onChange={(e) => setClientId(e.target.value as number)}
               required
             >
-              {clients.map(client => (
+              {clients.map((client) => (
                 <MenuItem key={client.clientID} value={client.clientID}>
                   {client.clientName}
                 </MenuItem>
@@ -82,7 +82,7 @@ export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Prop
               onChange={(e) => setClinicId(e.target.value as number)}
               required
             >
-              {clinics.map(clinic => (
+              {clinics.map((clinic) => (
                 <MenuItem key={clinic.clinicID} value={clinic.clinicID}>
                   {clinic.clinicName}
                 </MenuItem>
@@ -101,13 +101,11 @@ export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Prop
             required
           />
 
-          {error && (
-            <div style={{ color: 'red', marginTop: 8 }}>{error}</div>
-          )}
+          {error && <div style={{ color: 'red', marginTop: 8 }}>{error}</div>}
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
-          <Button 
+          <Button
             type="submit"
             variant="contained"
             disabled={submitting || !clientId || !clinicId || !description.trim()}
@@ -117,5 +115,5 @@ export function JobOrderForm({ open, onClose, onSubmit, clients, clinics }: Prop
         </DialogActions>
       </form>
     </Dialog>
-  );
+  )
 }

@@ -23,4 +23,4 @@ export const invitationService = {
   validateCode: async (code) => {
     // Implementation
   },
-};
+}

@@ -1,27 +1,27 @@
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
+import React from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 
 interface ProtectedRouteProps {
-  children: React.ReactNode;
+  children: React.ReactNode
 }
 
 /**
  * ProtectedRoute Component
- * 
+ *
  * Wrapper component that requires valid authentication to access protected routes.
- * 
+ *
  * Features:
  * - Checks if user is authenticated (token exists)
  * - Shows loading spinner while checking authentication
  * - Redirects to login if not authenticated
  * - Renders the requested component if authenticated
  * - Preserves the location for redirect after login
- * 
+ *
  * @param {ProtectedRouteProps} props - Component props
  * @param {React.ReactNode} props.children - Component to render if authenticated
  * @returns {React.ReactElement} Loading spinner, redirect, or children component
- * 
+ *
  * @example
  * ```tsx
  * <ProtectedRoute>
@@ -30,8 +30,8 @@ interface ProtectedRouteProps {
  * ```
  */
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
-  const location = useLocation();
+  const { isAuthenticated, isLoading } = useAuth()
+  const location = useLocation()
 
   // Show loading spinner while checking authentication
   if (isLoading) {
@@ -42,16 +42,16 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
-    );
+    )
   }
 
   // Redirect to login if not authenticated, preserving the location
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />
   }
 
   // Render the protected component if authenticated
-  return <>{children}</>;
-};
+  return <>{children}</>
+}
 
-export default ProtectedRoute;
+export default ProtectedRoute

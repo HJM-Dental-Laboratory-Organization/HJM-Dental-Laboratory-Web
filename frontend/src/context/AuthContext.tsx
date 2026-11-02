@@ -1,26 +1,41 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { api } from '../services/axiosInstance';
-import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
-import { User, LoginCredentials, RegisterPayload, UpdateUserPayload } from '../types';
-import { tokenManager } from '../shared/services/tokenManager';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from 'react'
+import { api } from '../services/axiosInstance'
+import { API_ENDPOINTS, STORAGE_KEYS } from '../constants'
+import { User, LoginCredentials, RegisterPayload, UpdateUserPayload } from '../types'
+import { tokenManager } from '../shared/services/tokenManager'
 
 export interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-  register: (data: RegisterPayload) => Promise<void>;
-  updateUser: (data: UpdateUserPayload) => Promise<void>;
+  user: User | null
+  token: string | null
+  isAuthenticated: boolean
+  isLoading: boolean
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  logout: () => void
+  register: (
+    dataOrName: RegisterPayload | string,
+    email?: string,
+    password?: string,
+    inviteCode?: string,
+  ) => Promise<{ success: boolean; error?: string }>
+  updateUser: (data: UpdateUserPayload) => Promise<void>
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string; data?: any }>
+  adminRegister: (email: string, name: string) => Promise<string>
+  acceptInvite: (inviteCode: string, emailOrPassword?: string, password?: string) => Promise<void>
 }
 
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   /**
    * Initialize auth state from localStorage on mount
@@ -28,112 +43,193 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    */
   useEffect(() => {
     // Restore tokens from storage to memory
-    tokenManager.restoreFromStorage();
-    
-    const storedToken = tokenManager.getToken();
-    const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
+    tokenManager.restoreFromStorage()
+
+    const storedToken =
+      tokenManager.getToken() ||
+      localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) ||
+      localStorage.getItem('auth_token')
+    const storedUser = localStorage.getItem(STORAGE_KEYS.USER)
 
     if (storedToken && storedUser) {
       try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        setToken(storedToken)
+        setUser(JSON.parse(storedUser))
       } catch (error) {
-        console.error('Failed to restore auth state:', error);
-        tokenManager.clearAllTokens();
-        localStorage.removeItem(STORAGE_KEYS.USER);
-        setToken(null);
-        setUser(null);
+        console.error('Failed to restore auth state:', error)
+        tokenManager.clearAllTokens()
+        localStorage.removeItem(STORAGE_KEYS.USER)
+        setToken(null)
+        setUser(null)
       }
     }
 
-    setIsLoading(false);
-  }, []);
+    setIsLoading(false)
+  }, [])
 
   /**
    * Authenticate user with email and password
    * Stores token and user data in state and localStorage
    */
-  const login = useCallback(async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const credentials: LoginCredentials = { email, password };
-      const response = await api.post(API_ENDPOINTS.LOGIN, credentials);
-      
-      const { token: newToken, user: newUser } = response.data.data;
+  const login = useCallback(
+    async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+      setIsLoading(true)
+      try {
+        const credentials: LoginCredentials = { email, password }
+        const response = await api.post(API_ENDPOINTS.LOGIN, credentials)
 
-      // Store token using tokenManager (both localStorage and memory)
-      tokenManager.storeToken(newToken);
-      
-      // Store user in state and localStorage
-      setToken(newToken);
-      setUser(newUser);
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        const responseData = response.data?.data || response.data
+        const newToken = responseData?.token
+        const newUser = responseData?.user
+
+        if (newToken) {
+          tokenManager.storeToken(newToken)
+          localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken)
+          setToken(newToken)
+        }
+
+        if (newUser) {
+          setUser(newUser)
+          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser))
+        }
+        return { success: true }
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.message || err.message || 'Login failed'
+        return { success: false, error: errorMsg }
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [],
+  )
 
   /**
    * Clear authentication and redirect to login
    * Removes token and user from state and localStorage
    */
   const logout = useCallback(() => {
-    setUser(null);
-    setToken(null);
-    
+    setUser(null)
+    setToken(null)
+
     // Clear all tokens using tokenManager
-    tokenManager.clearAllTokens();
-    
+    tokenManager.clearAllTokens()
+
     // Clear user data
-    localStorage.removeItem(STORAGE_KEYS.USER);
-    
+    localStorage.removeItem(STORAGE_KEYS.USER)
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+
     // Redirect to login page
-    window.location.href = '/login';
-  }, []);
+    window.location.href = '/login'
+  }, [])
 
   /**
    * Register new user account
-   * Automatically logs in user after successful registration
+   * Supports both single object payload or individual parameters
    */
-  const register = useCallback(async (data: RegisterPayload) => {
-    setIsLoading(true);
-    try {
-      const response = await api.post(API_ENDPOINTS.REGISTER, data);
-      
-      const { token: newToken, user: newUser } = response.data.data;
+  const register = useCallback(
+    async (
+      dataOrName: RegisterPayload | string,
+      email?: string,
+      password?: string,
+      inviteCode?: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      setIsLoading(true)
+      try {
+        let payload: RegisterPayload
+        if (typeof dataOrName === 'string') {
+          payload = {
+            fullName: dataOrName,
+            username: email ? email.split('@')[0] : dataOrName,
+            email: email || '',
+            password: password || '',
+            invitationCode: inviteCode,
+          }
+        } else {
+          payload = dataOrName
+        }
 
-      // Store token using tokenManager (both localStorage and memory)
-      tokenManager.storeToken(newToken);
-      
-      // Store user in state and localStorage
-      setToken(newToken);
-      setUser(newUser);
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        const response = await api.post(API_ENDPOINTS.REGISTER, payload)
+        const responseData = response.data?.data || response.data
+        const newToken = responseData?.token
+        const newUser = responseData?.user
+
+        if (newToken) {
+          tokenManager.storeToken(newToken)
+          setToken(newToken)
+        }
+
+        if (newUser) {
+          setUser(newUser)
+          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser))
+        }
+        return { success: true }
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.message || err.message || 'Registration failed'
+        return { success: false, error: errorMsg }
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [],
+  )
 
   /**
    * Update user profile information
    * Updates user data in state and localStorage
    */
   const updateUser = useCallback(async (data: UpdateUserPayload) => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const response = await api.put(API_ENDPOINTS.ME, data);
-      
-      const updatedUser = response.data.data;
+      const response = await api.put(API_ENDPOINTS.ME, data)
+
+      const updatedUser = response.data?.data || response.data
 
       // Update user in state
-      setUser(updatedUser);
+      setUser(updatedUser)
 
       // Update in localStorage
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser))
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  }, []);
+  }, [])
+
+  /**
+   * Reset password request
+   */
+  const resetPassword = useCallback(
+    async (email: string): Promise<{ success: boolean; error?: string; data?: any }> => {
+      try {
+        const response = await api.post(API_ENDPOINTS.FORGOT_PASSWORD, { email })
+        return { success: true, data: response.data }
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.message || err.message || 'Failed to process request'
+        return { success: false, error: errorMsg }
+      }
+    },
+    [],
+  )
+
+  /**
+   * Admin generate invitation
+   */
+  const adminRegister = useCallback(async (email: string, name: string): Promise<string> => {
+    const response = await api.post('/invitations', { email, name, role: 'staff' })
+    const data = response.data?.data || response.data
+    return data?.code || data?.invitationCode || ''
+  }, [])
+
+  /**
+   * Accept invite
+   */
+  const acceptInvite = useCallback(
+    async (inviteCode: string, emailOrPassword?: string, password?: string) => {
+      const pwd = password || emailOrPassword
+      const eml = password ? emailOrPassword : user?.email
+      await api.post('/invitations/accept', { code: inviteCode, email: eml, password: pwd })
+    },
+    [user],
+  )
 
   const value: AuthContextType = {
     user,
@@ -144,19 +240,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     logout,
     register,
     updateUser,
-  };
+    resetPassword,
+    adminRegister,
+    acceptInvite,
+  }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
 
 /**
  * Hook to access authentication context
  * Must be used within AuthProvider
  */
 export const useAuth = () => {
-  const context = useContext(AuthContext);
+  const context = useContext(AuthContext)
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error('useAuth must be used within an AuthProvider')
   }
-  return context;
-};
+  return context
+}

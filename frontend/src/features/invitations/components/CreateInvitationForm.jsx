@@ -4,9 +4,5 @@
  */
 
 export const CreateInvitationForm = () => {
-  return (
-    <div className="create-invitation-form">
-      {/* Create invitation form implementation */}
-    </div>
-  );
-};
+  return <div className="create-invitation-form">{/* Create invitation form implementation */}</div>
+}

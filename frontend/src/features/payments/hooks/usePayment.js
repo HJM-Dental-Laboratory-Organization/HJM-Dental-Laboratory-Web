@@ -10,5 +10,5 @@ export const usePayment = (id) => {
     isLoading: false,
     error: null,
     fetchPayment: () => {},
-  };
-};
+  }
+}

@@ -21,13 +21,13 @@ The Token Manager Service provides secure storage, retrieval, and management of 
 #### Store and Retrieve Tokens
 
 ```typescript
-import { tokenManager } from '@/shared/services/tokenManager';
+import { tokenManager } from '@/shared/services/tokenManager'
 
 // Store token
-tokenManager.storeToken('eyJhbGc...');
+tokenManager.storeToken('eyJhbGc...')
 
 // Get token
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 
 // Check if token exists
 if (tokenManager.hasToken()) {
@@ -35,17 +35,17 @@ if (tokenManager.hasToken()) {
 }
 
 // Clear token
-tokenManager.clearToken();
+tokenManager.clearToken()
 ```
 
 #### Refresh Token Management
 
 ```typescript
 // Store refresh token
-tokenManager.storeRefreshToken('refresh_token_123');
+tokenManager.storeRefreshToken('refresh_token_123')
 
 // Get refresh token
-const refreshToken = tokenManager.getRefreshToken();
+const refreshToken = tokenManager.getRefreshToken()
 
 // Check if refresh token exists
 if (tokenManager.hasRefreshToken()) {
@@ -53,7 +53,7 @@ if (tokenManager.hasRefreshToken()) {
 }
 
 // Clear refresh token
-tokenManager.clearRefreshToken();
+tokenManager.clearRefreshToken()
 ```
 
 #### Token Validation
@@ -65,10 +65,10 @@ if (tokenManager.isTokenExpired(token)) {
 }
 
 // Get token expiration date
-const expiresAt = tokenManager.getTokenExpiration(token);
+const expiresAt = tokenManager.getTokenExpiration(token)
 
 // Get seconds until expiration
-const secondsLeft = tokenManager.getTimeUntilExpiration(token);
+const secondsLeft = tokenManager.getTimeUntilExpiration(token)
 if (secondsLeft && secondsLeft < 300) {
   // Token expires in less than 5 minutes
 }
@@ -78,10 +78,10 @@ if (secondsLeft && secondsLeft < 300) {
 
 ```typescript
 // Decode JWT payload (without verification)
-const payload = tokenManager.decodeToken(token);
+const payload = tokenManager.decodeToken(token)
 if (payload) {
-  console.log(`User ID: ${payload.sub}`);
-  console.log(`Expires: ${new Date(payload.exp * 1000)}`);
+  console.log(`User ID: ${payload.sub}`)
+  console.log(`Expires: ${new Date(payload.exp * 1000)}`)
 }
 ```
 
@@ -89,13 +89,13 @@ if (payload) {
 
 ```typescript
 // Restore tokens from localStorage to memory on app initialization
-tokenManager.restoreFromStorage();
+tokenManager.restoreFromStorage()
 
 // Clear all tokens (both access and refresh)
-tokenManager.clearAllTokens();
+tokenManager.clearAllTokens()
 
 // Clear memory tokens (but keep localStorage)
-tokenManager.clearMemory();
+tokenManager.clearMemory()
 ```
 
 ### Integration with API Client
@@ -104,15 +104,15 @@ The API client automatically uses the Token Manager:
 
 ```typescript
 // In apiClient.ts request interceptor
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token) {
-  config.headers['Authorization'] = `Bearer ${token}`;
+  config.headers['Authorization'] = `Bearer ${token}`
 }
 
 // In apiClient.ts response interceptor
 if (status === 401) {
-  tokenManager.clearAllTokens();
-  window.location.href = '/login';
+  tokenManager.clearAllTokens()
+  window.location.href = '/login'
 }
 ```
 
@@ -122,35 +122,35 @@ AuthContext uses Token Manager for token storage:
 
 ```typescript
 // On login
-tokenManager.storeToken(newToken);
+tokenManager.storeToken(newToken)
 
 // On logout
-tokenManager.clearAllTokens();
+tokenManager.clearAllTokens()
 
 // On app initialization
-tokenManager.restoreFromStorage();
+tokenManager.restoreFromStorage()
 ```
 
 ### Usage Example
 
 ```typescript
-import { tokenManager } from '@/shared/services/tokenManager';
+import { tokenManager } from '@/shared/services/tokenManager'
 
 // Login flow
-const response = await authService.login(email, password);
-tokenManager.storeToken(response.token);
+const response = await authService.login(email, password)
+tokenManager.storeToken(response.token)
 
 // Check token before making requests
-const token = tokenManager.getToken();
+const token = tokenManager.getToken()
 if (token && tokenManager.isTokenExpired(token)) {
   // Refresh token
-  const newResponse = await authService.refreshToken();
-  tokenManager.storeToken(newResponse.token);
+  const newResponse = await authService.refreshToken()
+  tokenManager.storeToken(newResponse.token)
 }
 
 // Logout
-tokenManager.clearAllTokens();
-window.location.href = '/login';
+tokenManager.clearAllTokens()
+window.location.href = '/login'
 ```
 
 ### Testing
@@ -216,23 +216,23 @@ VITE_LOG_LEVEL=info
 #### Basic Requests
 
 ```typescript
-import { api } from '@/shared/services/apiClient';
+import { api } from '@/shared/services/apiClient'
 
 // GET request
-const response = await api.get('/users');
-const data = response.data.data; // Access the actual data
+const response = await api.get('/users')
+const data = response.data.data // Access the actual data
 
 // POST request
-const response = await api.post('/users', { name: 'John', email: 'john@example.com' });
+const response = await api.post('/users', { name: 'John', email: 'john@example.com' })
 
 // PUT request
-const response = await api.put('/users/1', { name: 'Jane' });
+const response = await api.put('/users/1', { name: 'Jane' })
 
 // PATCH request
-const response = await api.patch('/users/1', { status: 'active' });
+const response = await api.patch('/users/1', { status: 'active' })
 
 // DELETE request
-const response = await api.delete('/users/1');
+const response = await api.delete('/users/1')
 ```
 
 #### With Query Parameters
@@ -244,39 +244,39 @@ const response = await api.get('/users', {
     limit: 10,
     search: 'john',
   },
-});
+})
 ```
 
 #### Error Handling
 
 ```typescript
-import { api, ApiError } from '@/shared/services/apiClient';
+import { api, ApiError } from '@/shared/services/apiClient'
 
 try {
-  const response = await api.post('/users', userData);
-  console.log('User created:', response.data.data);
+  const response = await api.post('/users', userData)
+  console.log('User created:', response.data.data)
 } catch (error) {
   if (error instanceof ApiError) {
-    console.error(`Error [${error.code}]: ${error.message}`);
-    console.error('Details:', error.details);
-    
+    console.error(`Error [${error.code}]: ${error.message}`)
+    console.error('Details:', error.details)
+
     // Handle specific error codes
     switch (error.code) {
       case 'VALIDATION_ERROR':
         // Handle validation errors
-        console.error('Validation errors:', error.details);
-        break;
+        console.error('Validation errors:', error.details)
+        break
       case 'UNAUTHORIZED':
         // Handle unauthorized (user will be redirected to login automatically)
-        break;
+        break
       case 'FORBIDDEN':
         // Handle forbidden
-        break;
+        break
       case 'NETWORK_ERROR':
         // Handle network error
-        break;
+        break
       default:
-        // Handle other errors
+      // Handle other errors
     }
   }
 }
@@ -303,16 +303,16 @@ All successful responses are transformed to a standard format:
 
 The API client handles the following error codes:
 
-| Code | Status | Description |
-|------|--------|-------------|
-| `VALIDATION_ERROR` | 400 | Validation failed - check `details` for field-specific errors |
-| `UNAUTHORIZED` | 401 | Session expired - user is redirected to login automatically |
-| `FORBIDDEN` | 403 | User lacks permission to perform this action |
-| `NOT_FOUND` | 404 | Resource not found |
-| `RATE_LIMITED` | 429 | Too many requests - retry after a delay |
-| `SERVER_ERROR` | 500 | Server error - try again later |
-| `NETWORK_ERROR` | - | Network connection failed |
-| `UNKNOWN_ERROR` | - | Unknown error occurred |
+| Code               | Status | Description                                                   |
+| ------------------ | ------ | ------------------------------------------------------------- |
+| `VALIDATION_ERROR` | 400    | Validation failed - check `details` for field-specific errors |
+| `UNAUTHORIZED`     | 401    | Session expired - user is redirected to login automatically   |
+| `FORBIDDEN`        | 403    | User lacks permission to perform this action                  |
+| `NOT_FOUND`        | 404    | Resource not found                                            |
+| `RATE_LIMITED`     | 429    | Too many requests - retry after a delay                       |
+| `SERVER_ERROR`     | 500    | Server error - try again later                                |
+| `NETWORK_ERROR`    | -      | Network connection failed                                     |
+| `UNKNOWN_ERROR`    | -      | Unknown error occurred                                        |
 
 ### Request Interceptor
 
@@ -349,6 +349,7 @@ The API client automatically retries failed requests with exponential backoff:
 - **Retry delays**: 1s, 2s, 4s
 
 Retries are NOT performed for:
+
 - Client errors (4xx) except 429 (rate limit)
 - Last attempt
 
@@ -377,22 +378,22 @@ Example logs:
 For advanced use cases, you can access the raw axios instance:
 
 ```typescript
-import { api } from '@/shared/services/apiClient';
+import { api } from '@/shared/services/apiClient'
 
-const axiosInstance = api.getInstance();
+const axiosInstance = api.getInstance()
 // Use axiosInstance directly for custom configurations
 ```
 
 #### Custom Request Configuration
 
 ```typescript
-import { api } from '@/shared/services/apiClient';
+import { api } from '@/shared/services/apiClient'
 
 const response = await api.get('/users', {
   params: { page: 1 },
   timeout: 5000, // Override default timeout
   headers: { 'X-Custom-Header': 'value' },
-});
+})
 ```
 
 ### Testing
@@ -463,14 +464,14 @@ Helper utility for reading environment variables in both Vite and Node.js enviro
 ### Usage
 
 ```typescript
-import { getEnv, envConfig } from '@/shared/utils/env';
+import { getEnv, envConfig } from '@/shared/utils/env'
 
 // Get individual environment variable
-const apiUrl = getEnv('VITE_API_BASE_URL', 'http://localhost:3000/api');
+const apiUrl = getEnv('VITE_API_BASE_URL', 'http://localhost:3000/api')
 
 // Use pre-configured environment object
-console.log(envConfig.apiBaseUrl);
-console.log(envConfig.apiTimeout);
-console.log(envConfig.tokenKey);
-console.log(envConfig.logLevel);
+console.log(envConfig.apiBaseUrl)
+console.log(envConfig.apiTimeout)
+console.log(envConfig.tokenKey)
+console.log(envConfig.logLevel)
 ```

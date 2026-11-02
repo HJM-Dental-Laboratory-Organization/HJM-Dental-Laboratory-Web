@@ -1,3 +1,3 @@
-export { ClientsPage } from './ClientsPage';
-export { ClientDetailPage } from './ClientDetailPage';
-export { CreateClientPage } from './CreateClientPage';
+export { ClientsPage } from './ClientsPage'
+export { ClientDetailPage } from './ClientDetailPage'
+export { CreateClientPage } from './CreateClientPage'

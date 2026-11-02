@@ -1,11 +1,18 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  ReactNode,
+  useEffect,
+} from 'react'
 
 const STORAGE_KEYS = {
   CURRENT_CLINIC: 'app_currentClinic',
   CURRENT_CLIENT: 'app_currentClient',
   FILTERS: 'app_filters',
   SORT_BY: 'app_sortBy',
-};
+}
 
 /**
  * Represents the application state context
@@ -13,40 +20,40 @@ const STORAGE_KEYS = {
  */
 export interface AppContextType {
   /** Currently selected clinic ID */
-  currentClinic: number | null;
+  currentClinic: number | null
   /** Currently selected client ID */
-  currentClient: number | null;
+  currentClient: number | null
   /** Active filters for data display */
-  filters: Record<string, any>;
+  filters: Record<string, any>
   /** Current sort field */
-  sortBy: string | null;
+  sortBy: string | null
   /**
    * Update the currently selected clinic
    * @param clinicId - The clinic ID to select, or null to clear selection
    */
-  setCurrentClinic: (clinicId: number | null) => void;
+  setCurrentClinic: (clinicId: number | null) => void
   /**
    * Update the currently selected client
    * @param clientId - The client ID to select, or null to clear selection
    */
-  setCurrentClient: (clientId: number | null) => void;
+  setCurrentClient: (clientId: number | null) => void
   /**
    * Update the active filters
    * @param filters - Object containing filter key-value pairs
    */
-  setFilters: (filters: Record<string, any>) => void;
+  setFilters: (filters: Record<string, any>) => void
   /**
    * Update the sort field
    * @param sortBy - The field to sort by, or null to clear sorting
    */
-  setSortBy: (sortBy: string | null) => void;
+  setSortBy: (sortBy: string | null) => void
   /**
    * Clear all filters and reset sort to default
    */
-  clearFilters: () => void;
+  clearFilters: () => void
 }
 
-const AppContext = createContext<AppContextType | undefined>(undefined);
+const AppContext = createContext<AppContextType | undefined>(undefined)
 
 /**
  * Provider component for application state management
@@ -64,10 +71,10 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
  * ```
  */
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentClinic, setCurrentClinicState] = useState<number | null>(null);
-  const [currentClient, setCurrentClientState] = useState<number | null>(null);
-  const [filters, setFiltersState] = useState<Record<string, any>>({});
-  const [sortBy, setSortByState] = useState<string | null>(null);
+  const [currentClinic, setCurrentClinicState] = useState<number | null>(null)
+  const [currentClient, setCurrentClientState] = useState<number | null>(null)
+  const [filters, setFiltersState] = useState<Record<string, any>>({})
+  const [sortBy, setSortByState] = useState<string | null>(null)
 
   /**
    * Initialize state from localStorage on mount
@@ -75,27 +82,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    */
   useEffect(() => {
     try {
-      const storedClinic = localStorage.getItem(STORAGE_KEYS.CURRENT_CLINIC);
-      const storedClient = localStorage.getItem(STORAGE_KEYS.CURRENT_CLIENT);
-      const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS);
-      const storedSort = localStorage.getItem(STORAGE_KEYS.SORT_BY);
+      const storedClinic = localStorage.getItem(STORAGE_KEYS.CURRENT_CLINIC)
+      const storedClient = localStorage.getItem(STORAGE_KEYS.CURRENT_CLIENT)
+      const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS)
+      const storedSort = localStorage.getItem(STORAGE_KEYS.SORT_BY)
 
       if (storedClinic) {
-        setCurrentClinicState(JSON.parse(storedClinic));
+        setCurrentClinicState(JSON.parse(storedClinic))
       }
       if (storedClient) {
-        setCurrentClientState(JSON.parse(storedClient));
+        setCurrentClientState(JSON.parse(storedClient))
       }
       if (storedFilters) {
-        setFiltersState(JSON.parse(storedFilters));
+        setFiltersState(JSON.parse(storedFilters))
       }
       if (storedSort) {
-        setSortByState(JSON.parse(storedSort));
+        setSortByState(JSON.parse(storedSort))
       }
     } catch (error) {
-      console.error('Failed to restore app state from localStorage:', error);
+      console.error('Failed to restore app state from localStorage:', error)
     }
-  }, []);
+  }, [])
 
   /**
    * Update the currently selected clinic
@@ -103,12 +110,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    */
   const setCurrentClinic = useCallback((clinicId: number | null) => {
     if (clinicId !== null && (typeof clinicId !== 'number' || clinicId < 0)) {
-      console.warn('Invalid clinic ID:', clinicId);
-      return;
+      console.warn('Invalid clinic ID:', clinicId)
+      return
     }
-    setCurrentClinicState(clinicId);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_CLINIC, JSON.stringify(clinicId));
-  }, []);
+    setCurrentClinicState(clinicId)
+    localStorage.setItem(STORAGE_KEYS.CURRENT_CLINIC, JSON.stringify(clinicId))
+  }, [])
 
   /**
    * Update the currently selected client
@@ -116,12 +123,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    */
   const setCurrentClient = useCallback((clientId: number | null) => {
     if (clientId !== null && (typeof clientId !== 'number' || clientId < 0)) {
-      console.warn('Invalid client ID:', clientId);
-      return;
+      console.warn('Invalid client ID:', clientId)
+      return
     }
-    setCurrentClientState(clientId);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_CLIENT, JSON.stringify(clientId));
-  }, []);
+    setCurrentClientState(clientId)
+    localStorage.setItem(STORAGE_KEYS.CURRENT_CLIENT, JSON.stringify(clientId))
+  }, [])
 
   /**
    * Update the active filters
@@ -129,12 +136,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    */
   const setFilters = useCallback((newFilters: Record<string, any>) => {
     if (!newFilters || typeof newFilters !== 'object') {
-      console.warn('Invalid filters object:', newFilters);
-      return;
+      console.warn('Invalid filters object:', newFilters)
+      return
     }
-    setFiltersState(newFilters);
-    localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(newFilters));
-  }, []);
+    setFiltersState(newFilters)
+    localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(newFilters))
+  }, [])
 
   /**
    * Update the sort field
@@ -142,23 +149,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    */
   const setSortBy = useCallback((sortField: string | null) => {
     if (sortField !== null && typeof sortField !== 'string') {
-      console.warn('Invalid sort field:', sortField);
-      return;
+      console.warn('Invalid sort field:', sortField)
+      return
     }
-    setSortByState(sortField);
-    localStorage.setItem(STORAGE_KEYS.SORT_BY, JSON.stringify(sortField));
-  }, []);
+    setSortByState(sortField)
+    localStorage.setItem(STORAGE_KEYS.SORT_BY, JSON.stringify(sortField))
+  }, [])
 
   /**
    * Clear all filters and reset sort to default
    * Removes filter state from localStorage
    */
   const clearFilters = useCallback(() => {
-    setFiltersState({});
-    setSortByState(null);
-    localStorage.removeItem(STORAGE_KEYS.FILTERS);
-    localStorage.removeItem(STORAGE_KEYS.SORT_BY);
-  }, []);
+    setFiltersState({})
+    setSortByState(null)
+    localStorage.removeItem(STORAGE_KEYS.FILTERS)
+    localStorage.removeItem(STORAGE_KEYS.SORT_BY)
+  }, [])
 
   const value: AppContextType = {
     currentClinic,
@@ -170,10 +177,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setFilters,
     setSortBy,
     clearFilters,
-  };
+  }
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-};
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
 
 /**
  * Hook to access application state context
@@ -188,9 +195,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
  * ```
  */
 export const useApp = () => {
-  const context = useContext(AppContext);
+  const context = useContext(AppContext)
   if (context === undefined) {
-    throw new Error('useApp must be used within an AppProvider');
+    throw new Error('useApp must be used within an AppProvider')
   }
-  return context;
-};
+  return context
+}
