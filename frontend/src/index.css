@@ -105,6 +105,56 @@ body {
 }
 
 /* ==========================================================================
+   Modern Rounded Card Pill Sidebar Navigation (Inspiration Redesign)
+   ========================================================================== */
+
+.hjm-sidebar-pill-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--c-text-soft, #475569);
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.hjm-sidebar-pill-link:hover {
+  background-color: var(--c-surface-alt, #F1F5F9);
+  color: var(--c-text, #0F172A);
+}
+
+.hjm-sidebar-pill-link.active,
+.hjm-sidebar-pill-link[aria-current="page"] {
+  background-color: var(--c-primary, #0D9488);
+  color: #FFFFFF !important;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+}
+
+.hjm-sidebar-pill-link.active svg {
+  color: #FFFFFF !important;
+}
+
+.hjm-sidebar-pill-link.collapsed {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
+  margin: 0 auto;
+  border-radius: 14px;
+}
+
+.hjm-sidebar-pill-link.collapsed.active {
+  background-color: var(--c-primary, #0D9488);
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+}
+
+/* ==========================================================================
    Buttons (Fitts's Law & Visual Hierarchy)
    ========================================================================== */
 

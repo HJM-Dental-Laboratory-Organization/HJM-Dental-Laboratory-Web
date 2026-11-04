@@ -27,6 +27,8 @@ import {
   Sparkles,
   Search,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -109,7 +111,7 @@ export default function Layout() {
   const location = useLocation()
   const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme()
   const { user, logout } = useAuth()
-  const { c } = useDesign()
+  const { c, fonts } = useDesign()
   const [alertsOpen, setAlertsOpen] = useState(false)
   const [alertsMaximized, setAlertsMaximized] = useState(false)
   const [alertFilter, setAlertFilter] = useState<'all' | 'unread'>('all')
@@ -117,6 +119,19 @@ export default function Layout() {
   const [maxStatusFilter, setMaxStatusFilter] = useState('all')
   const [alerts, setAlerts] = useState<AlertItem[]>(defaultAlerts)
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    return localStorage.getItem('hjm_sidebar_collapsed') === 'true'
+  })
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      localStorage.setItem('hjm_sidebar_collapsed', String(next))
+      return next
+    })
+  }
+
+
 
   // Real notifications from API
   useEffect(() => {
@@ -202,6 +217,13 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
+  // Client/Dentist role guard: separate client portal from admin portal
+  useEffect(() => {
+    if (user?.role === 'client' || user?.role === 'dentist') {
+      navigate('/portal', { replace: true })
+    }
+  }, [user?.role, navigate])
+
   // Close alerts on navigate
   useEffect(() => {
     setAlertsOpen(false)
@@ -233,7 +255,7 @@ export default function Layout() {
   }
 
   const renderNavList = (items: NavItem[]) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       {items.map((item) => {
         const Icon = item.icon
         return (
@@ -241,10 +263,13 @@ export default function Layout() {
             key={item.path}
             to={item.path}
             end={item.path === '/'}
-            className="hjm-sidebar-link"
+            className={({ isActive }) =>
+              `hjm-sidebar-pill-link ${isActive ? 'active' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`
+            }
+            title={sidebarCollapsed ? item.text : undefined}
           >
-            <Icon size={18} aria-hidden />
-            <span>{item.text}</span>
+            <Icon size={sidebarCollapsed ? 22 : 19} aria-hidden />
+            {!sidebarCollapsed && <span>{item.text}</span>}
           </NavLink>
         )
       })}
@@ -265,78 +290,194 @@ export default function Layout() {
       </a>
 
       {/* ====================================================================
-          LEFT SIDEBAR (Fitts's Law, Jakob's Law, Miller's Law)
+          LEFT SIDEBAR (Card Pill Inspired Design)
           ==================================================================== */}
       <Box
         component="aside"
         sx={{
-          width: 240,
-          minWidth: 240,
+          width: sidebarCollapsed ? 80 : 252,
+          minWidth: sidebarCollapsed ? 80 : 252,
+          margin: '14px 0 14px 14px',
+          height: 'calc(100dvh - 28px)',
+          position: 'sticky',
+          top: '14px',
           bgcolor: c.sidebarBg,
-          borderRight: `1px solid ${c.sidebarBorder}`,
+          border: `1px solid ${c.border}`,
+          borderRadius: '32px',
+          boxShadow: '0 4px 24px rgba(15, 23, 42, 0.05)',
           display: 'flex',
           flexDirection: 'column',
-          position: 'sticky',
-          top: 0,
-          left: 0,
-          height: '100dvh',
           zIndex: 50,
-          overflowY: 'auto',
+          transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        {/* Brand Banner */}
-        <Box
-          sx={{
-            padding: '18px 16px 14px',
-            borderBottom: `1px solid ${c.sidebarBorder}`,
+        {/* Floating Toggle Pill Button (Overlapping boundary as in inspiration) */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          style={{
+            position: 'absolute',
+            top: sidebarCollapsed ? '76px' : '136px',
+            right: '-15px',
+            width: '30px',
+            height: '30px',
+            borderRadius: '50%',
+            backgroundColor: c.surface,
+            border: `1px solid ${c.border}`,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            zIndex: 60,
+            transition: 'top 0.25s ease',
+            padding: 0,
           }}
         >
-          <Link
-            to="/"
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}
+          <div
+            style={{
+              width: '22px',
+              height: '22px',
+              borderRadius: '50%',
+              backgroundColor: c.primary,
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <Box
-              aria-hidden
-              sx={{
-                width: 34,
-                height: 34,
-                borderRadius: '8px',
-                bgcolor: c.primary,
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '0.92rem',
-                letterSpacing: '-0.02em',
-              }}
-            >
-              HJM
-            </Box>
-            <Box sx={{ lineHeight: 1.2 }}>
-              <Box sx={{ fontSize: '0.95rem', fontWeight: 700, color: c.text, letterSpacing: '-0.01em' }}>
-                HJM Dental Lab
+            {sidebarCollapsed ? (
+              <ChevronRight size={13} strokeWidth={2.5} />
+            ) : (
+              <ChevronLeft size={13} strokeWidth={2.5} />
+            )}
+          </div>
+        </button>
+
+        {/* Brand Banner / Crest Emblem */}
+        {!sidebarCollapsed ? (
+          <Box
+            sx={{
+              padding: '24px 16px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              borderBottom: `1px solid ${c.border}`,
+            }}
+          >
+            <Link to="/" style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              {/* Circular Emblem Crest */}
+              <Box
+                sx={{
+                  width: 66,
+                  height: 66,
+                  borderRadius: '50%',
+                  p: '3px',
+                  border: `2px solid ${c.primary}`,
+                  bgcolor: c.surfaceAlt,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    border: `1px dashed ${c.primary}88`,
+                    bgcolor: c.surface,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: c.primary,
+                  }}
+                >
+                  <Sparkles size={17} style={{ marginBottom: '-1px' }} />
+                  <span style={{ fontWeight: 900, fontSize: '0.82rem', letterSpacing: '0.04em' }}>HJM</span>
+                </Box>
               </Box>
-              <Box sx={{ fontSize: '0.7rem', color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Management System
+
+              {/* Titles below seal */}
+              <Box sx={{ mt: '12px' }}>
+                <Box sx={{ fontSize: '0.98rem', fontWeight: 800, color: c.text, fontFamily: fonts.display, letterSpacing: '-0.01em', lineHeight: 1.25 }}>
+                  HJM Dental Laboratory
+                </Box>
+                <Box sx={{ fontSize: '0.74rem', color: c.textMute, fontWeight: 500, mt: '3px' }}>
+                  Management Information System
+                </Box>
               </Box>
-            </Box>
-          </Link>
-        </Box>
+            </Link>
+          </Box>
+        ) : (
+          <Box
+            sx={{
+              padding: '18px 8px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              borderBottom: `1px solid ${c.border}`,
+            }}
+          >
+            <Link to="/" style={{ textDecoration: 'none' }}>
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  p: '2px',
+                  border: `2px solid ${c.primary}`,
+                  bgcolor: c.surfaceAlt,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    bgcolor: c.surface,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: c.primary,
+                    fontWeight: 800,
+                    fontSize: '0.72rem',
+                  }}
+                >
+                  HJM
+                </Box>
+              </Box>
+            </Link>
+          </Box>
+        )}
 
         {/* Navigation Sections */}
-        <Box sx={{ flex: 1, padding: '12px 10px', overflowY: 'auto' }}>
-          <div className="hjm-sidebar-section-title">Main</div>
+        <Box sx={{ flex: 1, padding: sidebarCollapsed ? '16px 8px' : '16px 12px', overflowY: 'auto' }}>
+          {!sidebarCollapsed && <div className="hjm-sidebar-section-title">Main</div>}
           {renderNavList(mainNav)}
 
-          <div className="hjm-sidebar-section-title">System</div>
+          {!sidebarCollapsed ? (
+            <div className="hjm-sidebar-section-title" style={{ marginTop: '8px' }}>System</div>
+          ) : (
+            <Box sx={{ width: '28px', height: '1px', bgcolor: c.border, my: '10px', mx: 'auto' }} />
+          )}
           {renderNavList(systemNav)}
 
           {user?.role === 'admin' && (
             <>
-              <div className="hjm-sidebar-section-title">Admin</div>
+              {!sidebarCollapsed ? (
+                <div className="hjm-sidebar-section-title" style={{ marginTop: '8px' }}>Admin</div>
+              ) : (
+                <Box sx={{ width: '28px', height: '1px', bgcolor: c.border, my: '10px', mx: 'auto' }} />
+              )}
               {renderNavList(adminNav)}
             </>
           )}
@@ -345,69 +486,97 @@ export default function Layout() {
         {/* User Profile & Sign Out Footer */}
         <Box
           sx={{
-            padding: '14px 16px',
-            borderTop: `1px solid ${c.sidebarBorder}`,
+            padding: sidebarCollapsed ? '12px 6px' : '14px 16px',
+            borderTop: `1px solid ${c.border}`,
             bgcolor: c.surfaceAlt,
+            borderRadius: '0 0 32px 32px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
+            justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+            gap: '8px',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-            <Box
-              sx={{
-                width: 34,
-                height: 34,
+          {!sidebarCollapsed ? (
+            <>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    bgcolor: c.primary,
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials}
+                </Box>
+                <Box sx={{ minWidth: 0, lineHeight: 1.2 }}>
+                  <Box
+                    sx={{
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                      color: c.text,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {displayName}
+                  </Box>
+                  <Box sx={{ fontSize: '0.72rem', color: c.textMute, textTransform: 'capitalize' }}>
+                    {roleLabel}
+                  </Box>
+                </Box>
+              </Box>
+
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(true)}
+                style={{
+                  padding: '6px',
+                  borderRadius: '6px',
+                  border: `1px solid ${c.border}`,
+                  background: 'transparent',
+                  color: c.textMute,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Sign out"
+              >
+                <LogOut size={16} />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmLogout(true)}
+              style={{
+                width: 38,
+                height: 38,
                 borderRadius: '50%',
-                bgcolor: c.primary,
+                backgroundColor: c.primary,
                 color: '#FFFFFF',
                 fontWeight: 700,
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
+                border: 'none',
+                cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                flexShrink: 0,
               }}
+              title={`${displayName} (${roleLabel}) - Click to Sign Out`}
             >
               {initials}
-            </Box>
-            <Box sx={{ minWidth: 0, lineHeight: 1.2 }}>
-              <Box
-                sx={{
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  color: c.text,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {displayName}
-              </Box>
-              <Box sx={{ fontSize: '0.72rem', color: c.textMute, textTransform: 'capitalize' }}>
-                {roleLabel}
-              </Box>
-            </Box>
-          </Box>
-
-          <button
-            type="button"
-            onClick={() => setConfirmLogout(true)}
-            style={{
-              padding: '6px',
-              borderRadius: '6px',
-              border: `1px solid ${c.border}`,
-              backgroundColor: c.surface,
-              color: c.textSoft,
-              cursor: 'pointer',
-              display: 'inline-flex',
-            }}
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut size={16} />
-          </button>
+            </button>
+          )}
         </Box>
       </Box>
 
