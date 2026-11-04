@@ -8,7 +8,9 @@ export interface User {
   fullName: string
   name?: string
   profileImage?: string
-  role: 'admin' | 'staff' | 'technician'
+  role: 'admin' | 'staff' | 'technician' | 'client' | 'dentist'
+  clientID?: number
+  clinicID?: number
   status: 'active' | 'inactive' | 'suspended'
   createdAt: Date | string
   updatedAt: Date | string
@@ -37,10 +39,7 @@ export interface RegisterPayload {
  * Payload for updating user profile
  */
 export interface UpdateUserPayload {
-  email?: string
   fullName?: string
   username?: string
-  password?: string
+  email?: string
 }
-
-export * from './api'

@@ -51,7 +51,11 @@ const Login: React.FC = () => {
     try {
       const result = await login(email, password)
       if (result && result.success) {
-        navigate('/')
+        if (result.user?.role === 'client' || result.user?.role === 'dentist') {
+          navigate('/portal')
+        } else {
+          navigate('/')
+        }
       } else {
         setError(friendlyError(result?.error))
       }
@@ -291,7 +295,69 @@ const Login: React.FC = () => {
             </form>
           </Box>
 
-          <Box sx={{ marginTop: '22px', textAlign: 'center', color: c.textMute, fontSize: '0.95rem' }}>
+          {/* Fast Switcher for Demo / Testing */}
+          <Box
+            sx={{
+              marginTop: '22px',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              bgcolor: c.surfaceAlt,
+              border: '1px solid ' + c.border,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <Box sx={{ fontSize: '0.78rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+              Portal Demo Accounts:
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('admin@hjmclinic.com')
+                  setPassword('admin123')
+                }}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid ' + c.border,
+                  backgroundColor: c.surface,
+                  color: c.text,
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <div>🔒 <strong>Admin Portal</strong></div>
+                <div style={{ color: c.textSoft, fontSize: '0.72rem' }}>admin@hjmclinic.com</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('client@smiledental.com')
+                  setPassword('client123')
+                }}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid ' + c.border,
+                  backgroundColor: c.surface,
+                  color: c.text,
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <div>🦷 <strong>Client Portal</strong></div>
+                <div style={{ color: c.textSoft, fontSize: '0.72rem' }}>client@smiledental.com</div>
+              </button>
+            </Box>
+          </Box>
+
+          <Box sx={{ marginTop: '16px', textAlign: 'center', color: c.textMute, fontSize: '0.88rem' }}>
             Staff access only. Ask your administrator if you need an account.
           </Box>
         </Box>

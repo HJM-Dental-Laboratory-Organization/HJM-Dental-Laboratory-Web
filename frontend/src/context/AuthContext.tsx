@@ -16,7 +16,7 @@ export interface AuthContextType {
   token: string | null
   isAuthenticated: boolean
   isLoading: boolean
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>
   logout: () => void
   register: (
     dataOrName: RegisterPayload | string,
@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * Stores token and user data in state and localStorage
    */
   const login = useCallback(
-    async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    async (email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> => {
       setIsLoading(true)
       try {
         const credentials: LoginCredentials = { email, password }
@@ -92,7 +92,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setUser(newUser)
           localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(newUser))
         }
-        return { success: true }
+        return { success: true, user: newUser }
       } catch (err: any) {
         const errorMsg =
           err.response?.data?.error?.message ||

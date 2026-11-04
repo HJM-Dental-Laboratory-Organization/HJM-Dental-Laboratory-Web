@@ -25,6 +25,7 @@ import StatementOfAccount from './components/StatementOfAccount'
 import ExternalData from './components/ExternalData'
 import Settings from './components/Settings'
 import About from './components/About'
+import ClientPortal from './components/ClientPortal'
 
 /** Builds the MUI theme from the same tokens the rest of the UI uses. */
 function ThemedApp() {
@@ -68,6 +69,18 @@ function ThemedApp() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/invite" element={<AdminRegister />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+
+        {/* Dedicated Standalone Client / Dentist Portal */}
+        <Route
+          path="/portal"
+          element={
+            <ProtectedRoute>
+              <ClientPortal />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Dedicated Admin / Laboratory Management System */}
         <Route
           path="/"
           element={

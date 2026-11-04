@@ -33,6 +33,8 @@ export interface JobOrder {
   imgAttachment?: any
   client_name?: string
   clinic_name?: string
+  dentistName?: string
+  clientName?: string
 }
 
 export interface Payment {
