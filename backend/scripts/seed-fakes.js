@@ -236,8 +236,32 @@ async function seedUsers() {
       }
     }
     
+    // Ensure default admin user exists
+    const adminHash = await bcrypt.hash('admin123', 10);
+    await connection.query(
+      'INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), role = VALUES(role)',
+      ['admin', 'admin@hjmclinic.com', adminHash, 'Administrator', 'admin', 'active']
+    );
+
+    // Ensure default client and dentist accounts exist
+    const clientHash = await bcrypt.hash('client123', 10);
+    const [cRows] = await connection.query('SELECT clientID, clinicID FROM client LIMIT 2');
+    const c1 = cRows[0]?.clientID || null;
+    const cl1 = cRows[0]?.clinicID || null;
+    const c2 = cRows[1]?.clientID || null;
+    const cl2 = cRows[1]?.clinicID || null;
+
+    await connection.query(
+      'INSERT INTO user (username, email, password_hash, fullName, role, clientID, clinicID, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), role = VALUES(role), clientID = VALUES(clientID), clinicID = VALUES(clinicID)',
+      ['smiledental', 'client@smiledental.com', clientHash, 'Dr. John Doe (Smile Dental)', 'client', c1, cl1, 'active']
+    );
+    await connection.query(
+      'INSERT INTO user (username, email, password_hash, fullName, role, clientID, clinicID, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), role = VALUES(role), clientID = VALUES(clientID), clinicID = VALUES(clinicID)',
+      ['dentist_maria', 'dentist@hjmclinic.com', clientHash, 'Dr. Maria Santos, DMD', 'dentist', c2, cl2, 'active']
+    );
+
     connection.release();
-    console.log(`✅ Seeded ${stats.users} users`);
+    console.log(`✅ Seeded ${stats.users} users (including dedicated admin and client portal credentials)`);
   } catch (error) {
     console.error('❌ Error seeding users:', error.message);
     stats.errors++;

@@ -84,7 +84,7 @@ function generateFakeJobOrders(count, clientIds) {
     
     jobOrders.push({
       clientID: clientIds[Math.floor(Math.random() * clientIds.length)],
-      caseID: Math.floor(Math.random() * 10) + 1,
+      caseID: Math.floor(Math.random() * 8) + 1,
       technicianID: Math.floor(Math.random() * 10) + 1,
       patientName: faker.person.fullName(),
       dateAdded: dateAdded.toISOString().split('T')[0],

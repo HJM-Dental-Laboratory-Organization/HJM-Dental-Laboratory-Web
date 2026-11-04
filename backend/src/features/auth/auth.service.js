@@ -82,7 +82,9 @@ class AuthService {
           email: user.email,
           fullName: user.fullName,
           role: user.role,
-          status: user.status
+          status: user.status,
+          clientID: user.clientID || null,
+          clinicID: user.clinicID || null
         }
       };
     } catch (error) {
@@ -375,7 +377,9 @@ class AuthService {
           email: user.email,
           fullName: user.fullName,
           role: user.role,
-          status: user.status
+          status: user.status,
+          clientID: user.clientID || null,
+          clinicID: user.clinicID || null
         }
       };
     } catch (error) {
