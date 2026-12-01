@@ -212,13 +212,15 @@ export const StatusPill: React.FC<{ tone: Tone; children: React.ReactNode }> = (
 /** Map any backend/UI status string to a consistent label + tone. */
 export function getStatusMeta(status?: string): { tone: Tone; label: string } {
   const s = (status || '').toLowerCase().trim()
+  if (['needs review', 'needs_review', 'needs-review', 'review', 'pending review'].includes(s))
+    return { tone: 'warning', label: 'Needs Review' }
   if (['completed', 'complete', 'accepted', 'ok', 'delivered'].includes(s))
     return { tone: 'success', label: 'Completed' }
   if (['declined', 'cancelled', 'canceled', 'err', 'rejected'].includes(s))
     return { tone: 'danger', label: 'Declined' }
   if (['ready', 'ready for pickup'].includes(s)) return { tone: 'primary', label: 'Ready for pickup' }
   if (['in progress', 'in_progress', 'pending', 'pend', 'processing'].includes(s))
-    return { tone: 'warning', label: 'In progress' }
+    return { tone: 'info', label: 'In progress' }
   return { tone: 'info', label: 'New' }
 }
 
@@ -246,13 +248,20 @@ export function useToast() {
       onClose={(_, reason) => {
         if (reason !== 'clickaway') setState((s) => ({ ...s, open: false }))
       }}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      sx={{ top: '24px !important', right: '24px !important', zIndex: 9999 }}
     >
       <Alert
         variant="filled"
         severity={state.tone}
         onClose={() => setState((s) => ({ ...s, open: false }))}
-        sx={{ fontSize: '1rem', fontWeight: 700, alignItems: 'center', borderRadius: '14px' }}
+        sx={{
+          fontSize: '0.92rem',
+          fontWeight: 600,
+          alignItems: 'center',
+          borderRadius: '12px',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
+        }}
       >
         {state.message}
       </Alert>
@@ -445,16 +454,25 @@ export interface PaginationProps {
 }
 
 export const getTruncatedPageNumbers = (current: number, total: number): (number | 'ellipsis')[] => {
-  if (total <= 7) {
+  if (total <= 0) return []
+  if (total <= 4) {
     return Array.from({ length: total }, (_, i) => i + 1)
   }
-  if (current <= 3) {
-    return [1, 2, 3, 4, 'ellipsis', total]
+
+  const safeCurrent = Math.max(1, Math.min(current, total))
+
+  // When on the first 3 pages: 1, 2, 3, ..., last
+  if (safeCurrent <= 3) {
+    return [1, 2, 3, 'ellipsis', total]
   }
-  if (current >= total - 2) {
-    return [1, 'ellipsis', total - 3, total - 2, total - 1, total]
+
+  // When on the last pages: 1, ..., (total - 2), (total - 1), total
+  if (safeCurrent >= total - 2) {
+    return [1, 'ellipsis', total - 2, total - 1, total]
   }
-  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total]
+
+  // When in the middle: 1, ..., current, ..., total
+  return [1, 'ellipsis', safeCurrent, 'ellipsis', total]
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
