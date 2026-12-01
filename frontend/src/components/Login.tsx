@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Box } from '@mui/material'
-import { AlertCircle, ClipboardList, Users, Type } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useDesign } from '../theme/design'
 import { Button, Field } from '../shared/ui'
@@ -11,12 +11,6 @@ const slideImages = [
   'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2F689e629700e64f1bb4fa3d480b77d5f2?format=webp&width=1200',
   'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ff3e4ec80ea4741c88f68ceaa9aa77062?format=webp&width=1200',
   'https://cdn.builder.io/api/v1/image/assets%2F9b9861179a294a6097a6240ad3cb39af%2Ffb9f01de2d1e4ff3abfa9039392f7ea9?format=webp&width=1200',
-]
-
-const highlights = [
-  { icon: ClipboardList, text: 'Follow every case from intake to pickup' },
-  { icon: Users, text: 'Dentist directory and price list in one place' },
-  { icon: Type, text: 'Adjustable text size, light and dark screens' },
 ]
 
 /** Turn technical transport errors into something a non-technical user can act on. */
@@ -104,30 +98,36 @@ const Login: React.FC = () => {
             position: 'absolute',
             inset: 0,
             zIndex: 2,
-            background: 'linear-gradient(180deg, rgba(12,59,56,0.55) 0%, rgba(12,59,56,0.94) 72%)',
+            background: 'linear-gradient(180deg, rgba(12,74,110,0.58) 0%, rgba(7,42,72,0.94) 76%)',
           }}
         />
-        <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 520 }}>
+        <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 480 }}>
           <Box
             aria-hidden
             sx={{
-              width: 76,
-              height: 52,
-              borderRadius: '14px',
+              width: 96,
+              height: 96,
+              borderRadius: '50%',
               bgcolor: '#FFFFFF',
+              border: '3px solid rgba(255,255,255,0.28)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              p: '6px',
-              marginBottom: '28px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.14)',
+              marginBottom: '26px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
               overflow: 'hidden',
             }}
           >
             <img
               src="/hjm-logo.png"
               alt="HJM Dental Laboratory Logo"
-              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                transform: 'translate(-2px, 2px) scale(1.25)',
+                display: 'block',
+              }}
             />
           </Box>
           <Box
@@ -135,41 +135,15 @@ const Login: React.FC = () => {
             sx={{
               m: 0,
               fontFamily: fonts.display,
-              fontSize: '2.8rem',
+              fontSize: '2.5rem',
               fontWeight: 700,
-              lineHeight: 1.1,
+              lineHeight: 1.15,
             }}
           >
-            Welcome back to the lab.
+            HJM Dental Laboratory
           </Box>
-          <Box component="p" sx={{ margin: '14px 0 32px', fontSize: '1.15rem', color: '#CFE6E1', lineHeight: 1.5 }}>
-            Every case, every dentist and every due date, clearly in one place.
-          </Box>
-          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '14px' }}>
-            {highlights.map(({ icon: Icon, text }) => (
-              <Box
-                component="li"
-                key={text}
-                sx={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '1.05rem', fontWeight: 600 }}
-              >
-                <Box
-                  aria-hidden
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: '12px',
-                    bgcolor: 'rgba(255,255,255,0.14)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Icon size={20} />
-                </Box>
-                {text}
-              </Box>
-            ))}
+          <Box component="p" sx={{ margin: '12px 0 0', fontSize: '1.08rem', color: '#BAE6FD', lineHeight: 1.55 }}>
+            Every case, partner clinic, and due date in one place.
           </Box>
         </Box>
       </Box>
@@ -198,14 +172,13 @@ const Login: React.FC = () => {
               aria-hidden
               sx={{
                 display: { xs: 'flex', md: 'none' },
-                width: 68,
-                height: 48,
-                borderRadius: '12px',
+                width: 72,
+                height: 72,
+                borderRadius: '50%',
                 bgcolor: '#FFFFFF',
-                border: `1.5px solid ${c.border}`,
+                border: `2px solid ${c.primary}`,
                 alignItems: 'center',
                 justifyContent: 'center',
-                p: '4px',
                 margin: '0 auto 18px',
                 overflow: 'hidden',
               }}
@@ -213,17 +186,23 @@ const Login: React.FC = () => {
               <img
                 src="/hjm-logo.png"
                 alt="HJM Dental Laboratory Logo"
-                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  transform: 'translate(-2px, 2px) scale(1.25)',
+                  display: 'block',
+                }}
               />
             </Box>
             <Box
               component="h1"
-              sx={{ m: 0, fontFamily: fonts.display, fontSize: '1.9rem', lineHeight: 1.2, color: c.text }}
+              sx={{ m: 0, fontFamily: fonts.display, fontSize: '1.85rem', lineHeight: 1.2, color: c.text }}
             >
               Dental Laboratory Management System
             </Box>
-            <Box sx={{ margin: '10px 0 28px', fontSize: '1.05rem', color: c.textSoft }}>
-              Please sign in with your staff account.
+            <Box sx={{ margin: '10px 0 28px', fontSize: '1rem', color: c.textSoft }}>
+              Sign in to your clinic or laboratory account.
             </Box>
 
             <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '22px' }}>
@@ -299,72 +278,6 @@ const Login: React.FC = () => {
                 </Link>
               </Box>
             </form>
-          </Box>
-
-          {/* Fast Switcher for Demo / Testing */}
-          <Box
-            sx={{
-              marginTop: '22px',
-              padding: '14px 16px',
-              borderRadius: '12px',
-              bgcolor: c.surfaceAlt,
-              border: '1px solid ' + c.border,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-            }}
-          >
-            <Box sx={{ fontSize: '0.78rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
-              Portal Demo Accounts:
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('admin@hjmclinic.com')
-                  setPassword('admin123')
-                }}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid ' + c.border,
-                  backgroundColor: c.surface,
-                  color: c.text,
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <div>🔒 <strong>Admin Portal</strong></div>
-                <div style={{ color: c.textSoft, fontSize: '0.72rem' }}>admin@hjmclinic.com</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('client@smiledental.com')
-                  setPassword('client123')
-                }}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid ' + c.border,
-                  backgroundColor: c.surface,
-                  color: c.text,
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <div>🦷 <strong>Client Portal</strong></div>
-                <div style={{ color: c.textSoft, fontSize: '0.72rem' }}>client@smiledental.com</div>
-              </button>
-            </Box>
-          </Box>
-
-          <Box sx={{ marginTop: '16px', textAlign: 'center', color: c.textMute, fontSize: '0.88rem' }}>
-            Staff access only. Ask your administrator if you need an account.
           </Box>
         </Box>
       </Box>
