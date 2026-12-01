@@ -4,13 +4,10 @@ import {
   Search,
   CheckCircle2,
   Eye,
-  MessageSquare,
-  ThumbsUp,
-  RotateCcw,
   FileBox,
   Calendar,
   X,
-  Send,
+  ClipboardList,
 } from 'lucide-react'
 import { Button, StatusPill, Pagination } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
@@ -21,26 +18,67 @@ export interface CaseTrackerProps {
   onRefresh?: () => void
 }
 
-interface CADApprovalState {
-  status: 'pending' | 'approved' | 'revision_requested'
-  notes?: string
-  updatedAt?: string
-}
-
 const GRID_COLS = {
   xs: '1fr',
   md: '1.1fr 1.6fr 1.3fr 0.9fr auto',
 }
 
-const parseOrderSummary = (desc?: string) => {
-  if (!desc) return { title: 'Custom Dental Restoration', spec: '' }
+interface ParsedOrder {
+  title: string
+  spec: string
+  teeth: string[]
+  items: string
+  encodedBy: string
+  remarks: string
+  rawFallback?: string
+}
+
+const parseOrderDetails = (desc?: string): ParsedOrder => {
+  if (!desc) {
+    return {
+      title: 'Custom Dental Restoration',
+      spec: '',
+      teeth: [],
+      items: '',
+      encodedBy: '',
+      remarks: '',
+    }
+  }
   const parts = desc.split('|').map((s) => s.trim())
-  const title = parts[0]?.replace(/^Type:\s*/i, '') || 'Custom Dental Restoration'
-  const unitPart = parts.find((p) => /^Units\/shade:/i.test(p))
-  const spec = unitPart
-    ? unitPart.replace(/^Units\/shade:\s*/i, '').replace(/\s*\([^)]+\)/, '').trim()
-    : ''
-  return { title, spec }
+  if (parts.length === 1 && !/^Type:/i.test(parts[0])) {
+    return {
+      title: parts[0],
+      spec: '',
+      teeth: [],
+      items: '',
+      encodedBy: '',
+      remarks: '',
+      rawFallback: desc,
+    }
+  }
+
+  const getField = (prefix: RegExp) =>
+    parts.find((p) => prefix.test(p))?.replace(prefix, '').trim() || ''
+
+  const title = getField(/^Type:\s*/i) || 'Custom Dental Restoration'
+  const rawUnits = getField(/^Units\/shade:\s*/i)
+  const teethMatch = rawUnits.match(/\((#[^)]+)\)/)
+  const teeth = teethMatch
+    ? teethMatch[1].split(',').map((t) => t.trim()).filter(Boolean)
+    : []
+  const spec = rawUnits
+    .replace(/\(s\)/gi, 's')
+    .replace(/\s*\([^)]+\)/g, '')
+    .trim()
+
+  return {
+    title,
+    spec,
+    teeth,
+    items: getField(/^Items:\s*/i),
+    encodedBy: getField(/^Encoded by:\s*/i),
+    remarks: getField(/^Remarks:\s*/i),
+  }
 }
 
 const getStatusTone = (status?: string) => {
@@ -59,13 +97,13 @@ const formatDueDate = (dueDate?: string | null) =>
     : '3-5 Working Days'
 
 const PIPELINE_STEPS = [
-  { id: 1, key: 'new', label: 'Order Received', desc: 'Prescription & files validated' },
-  { id: 2, key: 'scan_qc', label: 'Prep & Scan QC', desc: 'Margin & bite verified' },
-  { id: 3, key: 'cad_design', label: 'CAD Design', desc: 'Digital crown/coping modeled' },
-  { id: 4, key: 'production', label: 'Milling & Ceramic', desc: 'Sintering, layering & glazing' },
-  { id: 5, key: 'qc_passed', label: 'Quality Inspection', desc: 'Fit, shade & contact check' },
-  { id: 6, key: 'dispatched', label: 'Out for Delivery', desc: 'Assigned to lab messenger' },
-  { id: 7, key: 'completed', label: 'Delivered', desc: 'Received at dental clinic' },
+  { id: 1, key: 'new', label: 'Order Received' },
+  { id: 2, key: 'scan_qc', label: 'Prep & Scan QC' },
+  { id: 3, key: 'cad_design', label: 'CAD Design' },
+  { id: 4, key: 'production', label: 'Milling & Ceramic' },
+  { id: 5, key: 'qc_passed', label: 'Quality Inspection' },
+  { id: 6, key: 'dispatched', label: 'Out for Delivery' },
+  { id: 7, key: 'completed', label: 'Delivered' },
 ]
 
 export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
@@ -73,22 +111,9 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedCase, setSelectedCase] = useState<JobOrder | null>(null)
-  const [cadApprovalMap, setCadApprovalMap] = useState<Record<number, CADApprovalState>>({})
-  const [revisionNote, setRevisionNote] = useState('')
-  const [showRevisionInput, setShowRevisionInput] = useState(false)
-  const [commentsThread, setCommentsThread] = useState<Record<number, Array<{ sender: string; text: string; time: string }>>>({
-    73: [
-      { sender: 'Lab Technician (Marco)', text: 'Scans imported cleanly. 1.2mm occlusal clearance verified.', time: 'Yesterday 10:15 AM' },
-      { sender: 'Dr. Doe', text: 'Please ensure high polish on palatal surface.', time: 'Yesterday 11:30 AM' },
-    ],
-  })
-  const [newComment, setNewComment] = useState('')
-
-  // Pagination
   const [currentPage, setCurrentPage] = useState(1)
   const pageSize = 8
 
-  // Helper to get step index for a case
   const getStepIndex = (status?: string, id?: number) => {
     switch (status) {
       case 'completed':
@@ -97,15 +122,13 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
       case 'ready':
         return 5
       case 'in-progress':
-        // pseudo distribute based on ID
-        return (Number(id) % 3) + 2 // steps 2, 3, or 4
+        return (Number(id) % 3) + 2
       case 'new':
       default:
         return 0
     }
   }
 
-  // Filter cases
   const filteredCases = cases.filter((jo) => {
     const q = searchTerm.toLowerCase().trim()
     const matchesSearch =
@@ -125,52 +148,14 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
   })
 
   const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize))
-  const paginatedCases = filteredCases.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const paginatedCases = filteredCases.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  )
 
-  const handleApproveCad = (caseId: number) => {
-    setCadApprovalMap((prev) => ({
-      ...prev,
-      [caseId]: {
-        status: 'approved',
-        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    }))
-    setShowRevisionInput(false)
-  }
-
-  const handleRequestRevision = (caseId: number) => {
-    if (!revisionNote.trim()) return
-    setCadApprovalMap((prev) => ({
-      ...prev,
-      [caseId]: {
-        status: 'revision_requested',
-        notes: revisionNote.trim(),
-        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    }))
-    // Also post into comments
-    setCommentsThread((prev) => ({
-      ...prev,
-      [caseId]: [
-        ...(prev[caseId] || []),
-        { sender: 'Dr. (Client)', text: `[CAD Revision Requested]: ${revisionNote.trim()}`, time: 'Just now' },
-      ],
-    }))
-    setRevisionNote('')
-    setShowRevisionInput(false)
-  }
-
-  const handleAddComment = (caseId: number) => {
-    if (!newComment.trim()) return
-    setCommentsThread((prev) => ({
-      ...prev,
-      [caseId]: [
-        ...(prev[caseId] || []),
-        { sender: 'Doctor / Clinic', text: newComment.trim(), time: 'Just now' },
-      ],
-    }))
-    setNewComment('')
-  }
+  const selectedParsed = selectedCase
+    ? parseOrderDetails(selectedCase.jobOrderDescription)
+    : null
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -204,7 +189,6 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
           />
         </Box>
 
-        {/* Filter Chips */}
         <Box
           sx={{
             display: 'flex',
@@ -264,7 +248,9 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
           }}
         >
           <FileBox size={40} style={{ color: c.textMute, margin: '0 auto 12px' }} />
-          <Box sx={{ fontSize: '1rem', fontWeight: 600, color: c.text }}>No cases match your search</Box>
+          <Box sx={{ fontSize: '1rem', fontWeight: 600, color: c.text }}>
+            No cases match your search
+          </Box>
           <Box sx={{ fontSize: '0.84rem', color: c.textSoft, marginTop: '4px' }}>
             Try adjusting your search criteria or submit a new digital Rx order.
           </Box>
@@ -279,7 +265,6 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
             overflow: 'hidden',
           }}
         >
-          {/* Desktop Table Header */}
           <Box
             sx={{
               display: { xs: 'none', md: 'grid' },
@@ -303,19 +288,16 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
             <span style={{ textAlign: 'right' }}>Action</span>
           </Box>
 
-          {/* Dynamic Case Rows */}
           {paginatedCases.map((jo, index) => {
             const stepIdx = getStepIndex(jo.jobOrderStatus, jo.jobOrderID)
             const currentStep = PIPELINE_STEPS[stepIdx]
             const pct = Math.round(((stepIdx + 1) / PIPELINE_STEPS.length) * 100)
-            const cadState = cadApprovalMap[jo.jobOrderID]
-            const { title, spec } = parseOrderSummary(jo.jobOrderDescription)
+            const { title, spec } = parseOrderDetails(jo.jobOrderDescription)
             const isLast = index === paginatedCases.length - 1
 
             return (
               <Box
                 key={jo.jobOrderID}
-                onClick={() => setSelectedCase(jo)}
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: GRID_COLS,
@@ -324,12 +306,9 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                   px: { xs: '16px', md: '20px' },
                   py: { xs: '16px', md: '14px' },
                   borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
-                  cursor: 'pointer',
-                  transition: 'background-color 0.15s ease',
-                  '&:hover': { bgcolor: c.surfaceAlt },
                 }}
               >
-                {/* Col 1: Case # + Patient (+ Status on mobile) */}
+                {/* Col 1: Case # + Patient */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                   <Box sx={{ minWidth: 0 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -363,7 +342,6 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                     )}
                   </Box>
 
-                  {/* Mobile-only Status Pill */}
                   <Box sx={{ display: { xs: 'flex', md: 'none' }, flexShrink: 0 }}>
                     <StatusPill tone={getStatusTone(jo.jobOrderStatus)}>
                       {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
@@ -371,7 +349,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                   </Box>
                 </Box>
 
-                {/* Col 2: Parsed Restoration Title & Unit/Shade Pill */}
+                {/* Col 2: Restoration & Compact Unit/Shade Badge */}
                 <Box sx={{ minWidth: 0 }}>
                   <Box
                     sx={{
@@ -385,8 +363,8 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                   >
                     {title}
                   </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', mt: '4px', flexWrap: 'wrap' }}>
-                    {spec && (
+                  {spec && (
+                    <Box sx={{ mt: '4px' }}>
                       <span
                         style={{
                           fontSize: '0.74rem',
@@ -396,22 +374,13 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                           border: `1px solid ${c.border}`,
                           padding: '2px 8px',
                           borderRadius: '6px',
+                          display: 'inline-block',
                         }}
                       >
                         {spec}
                       </span>
-                    )}
-                    {cadState?.status === 'approved' && (
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: c.success, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                        <CheckCircle2 size={12} /> CAD Approved
-                      </span>
-                    )}
-                    {cadState?.status === 'revision_requested' && (
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: c.warning, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                        <RotateCcw size={12} /> Revision
-                      </span>
-                    )}
-                  </Box>
+                    </Box>
+                  )}
                 </Box>
 
                 {/* Col 3: Compact Stage + Thin Progress Bar */}
@@ -441,26 +410,20 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                 {/* Col 4: Est. Due Date */}
                 <Box
                   sx={{
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    justifyContent: { xs: 'space-between', md: 'flex-start' },
                     gap: '6px',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     color: c.text,
                   }}
                 >
-                  <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <Calendar size={14} style={{ color: c.primary }} />
-                    <span>{formatDueDate(jo.dueDate)}</span>
-                  </Box>
+                  <Calendar size={14} style={{ color: c.primary }} />
+                  <span>{formatDueDate(jo.dueDate)}</span>
                 </Box>
 
-                {/* Col 5: Action Button (44px min touch target) */}
-                <Box
-                  sx={{ display: 'flex', justifyContent: 'flex-end' }}
-                  onClick={(e) => e.stopPropagation()}
-                >
+                {/* Col 5: Details Button Only */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <Button
                     variant="secondary"
                     size="md"
@@ -468,7 +431,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                     onClick={() => setSelectedCase(jo)}
                     style={{ minHeight: '44px', width: '100%' }}
                   >
-                    Details & CAD
+                    Details
                   </Button>
                 </Box>
               </Box>
@@ -477,7 +440,6 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
         </Box>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
           <Pagination
@@ -488,7 +450,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
         </Box>
       )}
 
-      {/* Case Details & 3D CAD Approval Dialog */}
+      {/* Case Details Dialog */}
       <Dialog
         open={Boolean(selectedCase)}
         onClose={() => setSelectedCase(null)}
@@ -513,18 +475,32 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
           },
         }}
       >
-        {selectedCase && (
-          <DialogContent sx={{ p: { xs: '16px', sm: '24px' }, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {selectedCase && selectedParsed && (
+          <DialogContent sx={{ p: { xs: '16px', sm: '24px' }, display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {/* Modal Header */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${c.border}`, pb: '14px' }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderBottom: `1px solid ${c.border}`,
+                pb: '14px',
+                gap: '12px',
+              }}
+            >
               <Box>
-                <Box sx={{ fontSize: { xs: '1.05rem', sm: '1.2rem' }, fontWeight: 700, fontFamily: fonts.display, color: c.text }}>
-                  Case #{selectedCase.jobOrderID} • {selectedCase.patientName || 'Anonymous'}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1.15rem', fontWeight: 700, fontFamily: fonts.display, color: c.text }}>
+                    Case #{selectedCase.jobOrderID} • {selectedCase.patientName || 'Anonymous'}
+                  </span>
+                  <StatusPill tone={getStatusTone(selectedCase.jobOrderStatus)}>
+                    {selectedCase.jobOrderStatus ? String(selectedCase.jobOrderStatus).toUpperCase() : 'NEW'}
+                  </StatusPill>
                 </Box>
-                <Box sx={{ fontSize: '0.82rem', color: c.textSoft, marginTop: '2px' }}>
-                  Submitted on {selectedCase.dateAdded
+                <Box sx={{ fontSize: '0.82rem', color: c.textSoft, mt: '4px' }}>
+                  Submitted {selectedCase.dateAdded
                     ? new Date(selectedCase.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-                    : 'N/A'} • Due Date: {formatDueDate(selectedCase.dueDate)}
+                    : 'N/A'} • Est. Due: {formatDueDate(selectedCase.dueDate)}
                 </Box>
               </Box>
               <button
@@ -547,7 +523,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
               </button>
             </Box>
 
-            {/* 7-Step Lab Progress (Inside Detail View Only) */}
+            {/* 7-Step Lab Progress */}
             {(() => {
               const stepIdx = getStepIndex(selectedCase.jobOrderStatus, selectedCase.jobOrderID)
               return (
@@ -605,138 +581,82 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
               )
             })()}
 
-            {/* Prescription Breakdown */}
+            {/* Structured Clinical Specifications */}
             <Box sx={{ bgcolor: c.surfaceAlt, p: '16px', borderRadius: '12px', border: `1px solid ${c.border}` }}>
-              <Box sx={{ fontSize: '0.85rem', fontWeight: 700, color: c.text, mb: '8px' }}>
-                Prescription & Clinical Specifications
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 700, color: c.text, mb: '12px' }}>
+                <ClipboardList size={16} style={{ color: c.primary }} />
+                <span>Clinical Specifications</span>
               </Box>
-              <Box sx={{ fontSize: '0.84rem', color: c.textSoft, lineHeight: 1.6 }}>
-                {selectedCase.jobOrderDescription || 'Custom dental restoration.'}
-              </Box>
-              {selectedCase.remarks && (
-                <Box sx={{ mt: '8px', fontSize: '0.82rem', color: c.primary, fontWeight: 600 }}>
-                  Notes: {selectedCase.remarks}
+
+              {selectedParsed.rawFallback ? (
+                <Box sx={{ fontSize: '0.84rem', color: c.textSoft, lineHeight: 1.6 }}>
+                  {selectedParsed.rawFallback}
                 </Box>
-              )}
-            </Box>
-
-            {/* 3D CAD Design Preview & Approval Area */}
-            <Box
-              sx={{
-                border: `1px solid ${c.border}`,
-                borderRadius: '16px',
-                p: '18px',
-                bgcolor: c.surface,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <FileBox size={20} style={{ color: c.primary }} />
-                  <span style={{ fontWeight: 700, fontSize: '0.96rem', color: c.text }}>
-                    CAD Digital Design Preview & Approval
-                  </span>
-                </Box>
-
-                {cadApprovalMap[selectedCase.jobOrderID]?.status === 'approved' ? (
-                  <span style={{ color: c.success, fontWeight: 700, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <CheckCircle2 size={16} /> Approved by Doctor
-                  </span>
-                ) : cadApprovalMap[selectedCase.jobOrderID]?.status === 'revision_requested' ? (
-                  <span style={{ color: c.warning, fontWeight: 700, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <RotateCcw size={16} /> Modification Pending Lab Action
-                  </span>
-                ) : (
-                  <span style={{ color: c.primary, fontWeight: 600, fontSize: '0.82rem' }}>
-                    Pending Doctor Review
-                  </span>
-                )}
-              </Box>
-
-              {/* Simulated 3D CAD Render Viewport */}
-              <Box
-                sx={{
-                  height: '180px',
-                  borderRadius: '12px',
-                  bgcolor: '#0a0d14',
-                  border: `1px solid ${c.borderStrong}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexDirection: 'column',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  background: 'radial-gradient(circle, #1a2233 0%, #080a0f 100%)',
-                }}
-              >
-                {/* 3D Crown Representation */}
-                <div
-                  style={{
-                    width: '70px',
-                    height: '80px',
-                    borderRadius: '12px 12px 24px 24px',
-                    background: 'linear-gradient(135deg, #e2e8f0 0%, #94a3b8 50%, #475569 100%)',
-                    boxShadow: '0 8px 24px rgba(0,200,160,0.25)',
-                    border: '1px solid #cbd5e1',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#0f172a',
-                    fontWeight: 800,
-                    fontSize: '0.8rem',
+              ) : (
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                    gap: '12px 20px',
+                    fontSize: '0.84rem',
                   }}
                 >
-                  3D CAD
-                </div>
-                <div style={{ color: '#94a3b8', fontSize: '0.78rem', marginTop: '10px' }}>
-                  Interactive 3D Mesh • Margin verification complete (0.02mm fit)
-                </div>
-              </Box>
+                  <Box>
+                    <Box sx={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute }}>
+                      Restoration
+                    </Box>
+                    <Box sx={{ fontWeight: 600, color: c.text, mt: '2px' }}>{selectedParsed.title}</Box>
+                  </Box>
 
-              {/* Approval Actions */}
-              {cadApprovalMap[selectedCase.jobOrderID]?.status !== 'approved' && (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
-                  {!showRevisionInput ? (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        icon={<RotateCcw size={15} />}
-                        onClick={() => setShowRevisionInput(true)}
-                      >
-                        Request Changes
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="md"
-                        icon={<ThumbsUp size={15} />}
-                        onClick={() => handleApproveCad(selectedCase.jobOrderID)}
-                      >
-                        Approve CAD Design
-                      </Button>
-                    </>
-                  ) : (
-                    <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <textarea
-                        className="hjm-input"
-                        rows={2}
-                        placeholder="Specify adjustment needed (e.g. increase proximal contact or lower cusp inclination)..."
-                        value={revisionNote}
-                        onChange={(e) => setRevisionNote(e.target.value)}
-                      />
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                        <Button variant="ghost" size="md" onClick={() => setShowRevisionInput(false)}>
-                          Cancel
-                        </Button>
-                        <Button
-                          variant="danger"
-                          size="md"
-                          onClick={() => handleRequestRevision(selectedCase.jobOrderID)}
-                        >
-                          Send Revision Note
-                        </Button>
+                  <Box>
+                    <Box sx={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute }}>
+                      Units & Shade
+                    </Box>
+                    <Box sx={{ fontWeight: 600, color: c.text, mt: '2px' }}>
+                      {selectedParsed.spec || `${selectedCase.jobOrderQuantity || 1} Unit(s)`}
+                    </Box>
+                  </Box>
+
+                  {selectedParsed.items && (
+                    <Box>
+                      <Box sx={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute }}>
+                        Submitted Materials
+                      </Box>
+                      <Box sx={{ color: c.text, mt: '2px' }}>{selectedParsed.items}</Box>
+                    </Box>
+                  )}
+
+                  {selectedParsed.encodedBy && (
+                    <Box>
+                      <Box sx={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute }}>
+                        Encoded By
+                      </Box>
+                      <Box sx={{ color: c.text, mt: '2px' }}>{selectedParsed.encodedBy}</Box>
+                    </Box>
+                  )}
+
+                  {selectedParsed.teeth.length > 0 && (
+                    <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                      <Box sx={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute, mb: '6px' }}>
+                        Tooth Numbers ({selectedParsed.teeth.length})
+                      </Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {selectedParsed.teeth.map((tooth) => (
+                          <span
+                            key={tooth}
+                            style={{
+                              fontSize: '0.76rem',
+                              fontWeight: 600,
+                              color: c.primary,
+                              backgroundColor: c.surface,
+                              border: `1px solid ${c.border}`,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            {tooth}
+                          </span>
+                        ))}
                       </Box>
                     </Box>
                   )}
@@ -744,53 +664,13 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
               )}
             </Box>
 
-            {/* Case Messages / Clarification Thread */}
-            <Box sx={{ border: `1px solid ${c.border}`, borderRadius: '16px', p: '16px', bgcolor: c.surfaceAlt }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '12px' }}>
-                <MessageSquare size={18} style={{ color: c.primary }} />
-                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: c.text }}>
-                  Case Discussion & Clarifications
-                </span>
+            {/* Lab Remarks & Delivery Updates */}
+            <Box sx={{ p: '14px 16px', borderRadius: '12px', border: `1px solid ${c.border}`, bgcolor: c.surface }}>
+              <Box sx={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: c.textMute, mb: '4px' }}>
+                Clinical Notes & Lab Updates
               </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '160px', overflowY: 'auto', mb: '12px' }}>
-                {(commentsThread[selectedCase.jobOrderID] || []).map((msg, i) => (
-                  <Box
-                    key={i}
-                    sx={{
-                      p: '8px 12px',
-                      borderRadius: '8px',
-                      bgcolor: c.surface,
-                      border: `1px solid ${c.border}`,
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: c.textMute, mb: '3px' }}>
-                      <strong style={{ color: c.text }}>{msg.sender}</strong>
-                      <span>{msg.time}</span>
-                    </Box>
-                    <Box sx={{ fontSize: '0.84rem', color: c.text }}>{msg.text}</Box>
-                  </Box>
-                ))}
-              </Box>
-
-              {/* Message Input */}
-              <Box sx={{ display: 'flex', gap: '8px' }}>
-                <input
-                  type="text"
-                  className="hjm-input"
-                  placeholder="Type note or question for the dental technician..."
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddComment(selectedCase.jobOrderID)}
-                />
-                <Button
-                  variant="primary"
-                  size="md"
-                  icon={<Send size={15} />}
-                  onClick={() => handleAddComment(selectedCase.jobOrderID)}
-                >
-                  Send
-                </Button>
+              <Box sx={{ fontSize: '0.85rem', color: selectedCase.remarks || selectedParsed.remarks ? c.text : c.textSoft }}>
+                {selectedCase.remarks || selectedParsed.remarks || 'No lab updates or delivery notes recorded yet.'}
               </Box>
             </Box>
           </DialogContent>
@@ -799,3 +679,5 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
     </Box>
   )
 }
+
+export default CaseTracker
