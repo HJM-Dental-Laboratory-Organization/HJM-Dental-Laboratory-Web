@@ -50,7 +50,7 @@ const Register: React.FC = () => {
       } else {
         setError((result as any).error || 'Registration failed. Please try again.')
       }
-    } catch (err) {
+    } catch {
       setError('Registration failed. Please try again.')
     } finally {
       setIsLoading(false)
@@ -93,8 +93,8 @@ const Register: React.FC = () => {
             }}
           >
             <img
-              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
-              alt="HJM Logo"
+              src="/hjm-logo.png"
+              alt="HJM Dental Laboratory Logo"
               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
             />
           </Box>

@@ -1,11 +1,10 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Box } from '@mui/material'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 
 const ForgotPassword: React.FC = () => {
-  const navigate = useNavigate()
   const { resetPassword } = useAuth()
   const { darkMode } = useTheme()
   const [email, setEmail] = useState('')
@@ -39,7 +38,7 @@ const ForgotPassword: React.FC = () => {
       } else {
         setError(result?.error || 'Failed to process request. Please try again.')
       }
-    } catch (err) {
+    } catch {
       setError('Failed to process request. Please try again.')
     } finally {
       setIsLoading(false)
@@ -82,8 +81,8 @@ const ForgotPassword: React.FC = () => {
             }}
           >
             <img
-              src="https://cdn.builder.io/api/v1/image/assets%2Fa8730c0eca614f559671b0f7b5249ce8%2F12403c1a7f8045688f467244c88b0c30?format=webp&width=800"
-              alt="HJM Logo"
+              src="/hjm-logo.png"
+              alt="HJM Dental Laboratory Logo"
               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
             />
           </Box>

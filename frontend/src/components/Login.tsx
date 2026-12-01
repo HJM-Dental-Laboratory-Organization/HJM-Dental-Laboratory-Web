@@ -111,21 +111,24 @@ const Login: React.FC = () => {
           <Box
             aria-hidden
             sx={{
-              width: 64,
-              height: 64,
-              borderRadius: '18px',
-              bgcolor: '#FBF8F1',
-              color: '#0C3B38',
+              width: 76,
+              height: 52,
+              borderRadius: '14px',
+              bgcolor: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontFamily: fonts.display,
-              fontSize: '1.6rem',
-              fontWeight: 800,
+              p: '6px',
               marginBottom: '28px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.14)',
+              overflow: 'hidden',
             }}
           >
-            HJM
+            <img
+              src="/hjm-logo.png"
+              alt="HJM Dental Laboratory Logo"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </Box>
           <Box
             component="p"
@@ -195,20 +198,23 @@ const Login: React.FC = () => {
               aria-hidden
               sx={{
                 display: { xs: 'flex', md: 'none' },
-                width: 56,
-                height: 56,
-                borderRadius: '16px',
-                bgcolor: c.navBg,
-                color: '#FBF8F1',
+                width: 68,
+                height: 48,
+                borderRadius: '12px',
+                bgcolor: '#FFFFFF',
+                border: `1.5px solid ${c.border}`,
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontFamily: fonts.display,
-                fontSize: '1.4rem',
-                fontWeight: 800,
-                marginBottom: '18px',
+                p: '4px',
+                margin: '0 auto 18px',
+                overflow: 'hidden',
               }}
             >
-              HJM
+              <img
+                src="/hjm-logo.png"
+                alt="HJM Dental Laboratory Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </Box>
             <Box
               component="h1"

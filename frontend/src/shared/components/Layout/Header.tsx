@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { Button } from '@/shared/components/ui/button'
 import { Menu, X, LogOut, User } from 'lucide-react'
 
 interface HeaderProps {
@@ -37,8 +36,8 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, isSidebarOpen = fal
 
           {/* Logo/Brand */}
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-dental-700 flex items-center justify-center">
-              <span className="text-white font-bold text-sm">HJM</span>
+            <div className="h-9 w-9 rounded-lg bg-white border border-border flex items-center justify-center overflow-hidden p-0.5 shadow-sm">
+              <img src="/hjm-logo.png" alt="HJM Dental Laboratory Logo" className="w-full h-full object-contain" />
             </div>
             <h1 className="hidden sm:block text-lg font-semibold text-foreground">
               HJM Dental Lab

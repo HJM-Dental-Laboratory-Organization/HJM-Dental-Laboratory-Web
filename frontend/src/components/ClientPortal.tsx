@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useSearchParams, useNavigate, Link } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Box } from '@mui/material'
 import {
   Inbox,
@@ -8,11 +8,7 @@ import {
   CreditCard,
   FileText,
   Building,
-  Sparkles,
   CheckCircle2,
-  Clock,
-  Layers,
-  ArrowRight,
   Stethoscope,
   LogOut,
   Sun,
@@ -53,7 +49,7 @@ export default function ClientPortal() {
   const [activeTab, setActiveTab] = useState<PortalTab>(initialTab)
 
   const [cases, setCases] = useState<JobOrder[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [rxSuccessMsg, setRxSuccessMsg] = useState<string | null>(null)
   const [confirmLogout, setConfirmLogout] = useState(false)
 
@@ -147,19 +143,25 @@ export default function ClientPortal() {
             <Box
               aria-hidden
               sx={{
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 borderRadius: '10px',
-                bgcolor: c.primary,
-                color: '#FFFFFF',
+                bgcolor: '#FFFFFF',
+                border: `1.5px solid ${c.primary}`,
+                p: '3px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '0.98rem',
+                overflow: 'hidden',
+                flexShrink: 0,
+                boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
               }}
             >
-              HJM
+              <img
+                src="/hjm-logo.png"
+                alt="HJM Dental Laboratory Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </Box>
             <Box>
               <Box sx={{ fontSize: '1rem', fontWeight: 700, color: c.text, lineHeight: 1.2 }}>
