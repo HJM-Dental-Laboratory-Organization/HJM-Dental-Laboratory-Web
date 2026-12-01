@@ -3,20 +3,16 @@ import { Box, Dialog, DialogContent } from '@mui/material'
 import {
   Search,
   CheckCircle2,
-  Clock,
-  Truck,
   Eye,
   MessageSquare,
   ThumbsUp,
   RotateCcw,
-  AlertCircle,
   FileBox,
-  User,
   Calendar,
   X,
   Send,
 } from 'lucide-react'
-import { Button, Card, StatusPill, Pagination, getTruncatedPageNumbers } from '../../shared/ui'
+import { Button, StatusPill, Pagination } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
 import { JobOrder } from '../../types/api'
 
@@ -31,6 +27,37 @@ interface CADApprovalState {
   updatedAt?: string
 }
 
+const GRID_COLS = {
+  xs: '1fr',
+  md: '1.1fr 1.6fr 1.3fr 0.9fr auto',
+}
+
+const parseOrderSummary = (desc?: string) => {
+  if (!desc) return { title: 'Custom Dental Restoration', spec: '' }
+  const parts = desc.split('|').map((s) => s.trim())
+  const title = parts[0]?.replace(/^Type:\s*/i, '') || 'Custom Dental Restoration'
+  const unitPart = parts.find((p) => /^Units\/shade:/i.test(p))
+  const spec = unitPart
+    ? unitPart.replace(/^Units\/shade:\s*/i, '').replace(/\s*\([^)]+\)/, '').trim()
+    : ''
+  return { title, spec }
+}
+
+const getStatusTone = (status?: string) => {
+  if (status === 'completed') return 'success' as const
+  if (status === 'in-progress') return 'warning' as const
+  return 'primary' as const
+}
+
+const formatDueDate = (dueDate?: string | null) =>
+  dueDate
+    ? new Date(dueDate).toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '3-5 Working Days'
+
 const PIPELINE_STEPS = [
   { id: 1, key: 'new', label: 'Order Received', desc: 'Prescription & files validated' },
   { id: 2, key: 'scan_qc', label: 'Prep & Scan QC', desc: 'Margin & bite verified' },
@@ -41,7 +68,7 @@ const PIPELINE_STEPS = [
   { id: 7, key: 'completed', label: 'Delivered', desc: 'Received at dental clinic' },
 ]
 
-export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) => {
+export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
   const { c, fonts } = useDesign()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -178,7 +205,16 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
         </Box>
 
         {/* Filter Chips */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            maxWidth: '100%',
+            pb: { xs: '2px', md: 0 },
+          }}
+        >
           {[
             { id: 'all', label: `All Cases (${cases.length})` },
             { id: 'new', label: 'New / Intake' },
@@ -196,6 +232,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
                 }}
                 style={{
                   padding: '6px 14px',
+                  minHeight: '36px',
                   borderRadius: '20px',
                   border: active ? `1px solid ${c.primary}` : `1px solid ${c.border}`,
                   backgroundColor: active ? c.primary : c.surfaceAlt,
@@ -203,6 +240,8 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
                   fontSize: '0.82rem',
                   fontWeight: active ? 700 : 500,
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -213,7 +252,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
         </Box>
       </Box>
 
-      {/* Case Grid / Cards */}
+      {/* Responsive Case Table (Desktop) / Stacked Cards (Mobile) */}
       {paginatedCases.length === 0 ? (
         <Box
           sx={{
@@ -231,222 +270,206 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
           </Box>
         </Box>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {paginatedCases.map((jo) => {
+        <Box
+          sx={{
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
+            borderRadius: '16px',
+            boxShadow: c.shadow,
+            overflow: 'hidden',
+          }}
+        >
+          {/* Desktop Table Header */}
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'grid' },
+              gridTemplateColumns: GRID_COLS,
+              gap: '16px',
+              px: '20px',
+              py: '12px',
+              bgcolor: c.surfaceAlt,
+              borderBottom: `1px solid ${c.border}`,
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: c.textMute,
+            }}
+          >
+            <span>Case & Patient</span>
+            <span>Restoration & Shade</span>
+            <span>Current Stage</span>
+            <span>Est. Due</span>
+            <span style={{ textAlign: 'right' }}>Action</span>
+          </Box>
+
+          {/* Dynamic Case Rows */}
+          {paginatedCases.map((jo, index) => {
             const stepIdx = getStepIndex(jo.jobOrderStatus, jo.jobOrderID)
             const currentStep = PIPELINE_STEPS[stepIdx]
+            const pct = Math.round(((stepIdx + 1) / PIPELINE_STEPS.length) * 100)
             const cadState = cadApprovalMap[jo.jobOrderID]
+            const { title, spec } = parseOrderSummary(jo.jobOrderDescription)
+            const isLast = index === paginatedCases.length - 1
 
             return (
               <Box
                 key={jo.jobOrderID}
+                onClick={() => setSelectedCase(jo)}
                 sx={{
-                  bgcolor: c.surface,
-                  border: `1px solid ${c.border}`,
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  boxShadow: c.shadow,
-                  transition: 'border-color 0.15s ease',
-                  '&:hover': {
-                    borderColor: c.borderStrong,
-                  },
+                  display: 'grid',
+                  gridTemplateColumns: GRID_COLS,
+                  alignItems: { md: 'center' },
+                  gap: { xs: '10px', md: '16px' },
+                  px: { xs: '16px', md: '20px' },
+                  py: { xs: '16px', md: '14px' },
+                  borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
+                  cursor: 'pointer',
+                  transition: 'background-color 0.15s ease',
+                  '&:hover': { bgcolor: c.surfaceAlt },
                 }}
               >
-                {/* Header Row */}
+                {/* Col 1: Case # + Patient (+ Status on mobile) */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          fontFamily: fonts.display,
+                          fontWeight: 700,
+                          fontSize: '0.95rem',
+                          color: c.primary,
+                        }}
+                      >
+                        #{jo.jobOrderID}
+                      </span>
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          fontSize: '0.92rem',
+                          color: c.text,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {jo.patientName || 'Anonymous Patient'}
+                      </span>
+                    </Box>
+                    {jo.dentistName && (
+                      <Box sx={{ fontSize: '0.76rem', color: c.textSoft, mt: '2px' }}>
+                        Dr. {jo.dentistName}
+                      </Box>
+                    )}
+                  </Box>
+
+                  {/* Mobile-only Status Pill */}
+                  <Box sx={{ display: { xs: 'flex', md: 'none' }, flexShrink: 0 }}>
+                    <StatusPill tone={getStatusTone(jo.jobOrderStatus)}>
+                      {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
+                    </StatusPill>
+                  </Box>
+                </Box>
+
+                {/* Col 2: Parsed Restoration Title & Unit/Shade Pill */}
+                <Box sx={{ minWidth: 0 }}>
+                  <Box
+                    sx={{
+                      fontSize: '0.86rem',
+                      fontWeight: 600,
+                      color: c.text,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {title}
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', mt: '4px', flexWrap: 'wrap' }}>
+                    {spec && (
+                      <span
+                        style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          color: c.textSoft,
+                          backgroundColor: c.surfaceAlt,
+                          border: `1px solid ${c.border}`,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        {spec}
+                      </span>
+                    )}
+                    {cadState?.status === 'approved' && (
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: c.success, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                        <CheckCircle2 size={12} /> CAD Approved
+                      </span>
+                    )}
+                    {cadState?.status === 'revision_requested' && (
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: c.warning, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                        <RotateCcw size={12} /> Revision
+                      </span>
+                    )}
+                  </Box>
+                </Box>
+
+                {/* Col 3: Compact Stage + Thin Progress Bar */}
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: c.text }}>
+                      {stepIdx + 1}/{PIPELINE_STEPS.length} • {currentStep?.label}
+                    </span>
+                    <Box sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+                      <StatusPill tone={getStatusTone(jo.jobOrderStatus)}>
+                        {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
+                      </StatusPill>
+                    </Box>
+                  </Box>
+                  <Box sx={{ height: '4px', borderRadius: '2px', bgcolor: c.border, mt: '6px', overflow: 'hidden' }}>
+                    <Box
+                      sx={{
+                        width: `${pct}%`,
+                        height: '100%',
+                        bgcolor: jo.jobOrderStatus === 'completed' ? c.success : c.primary,
+                        borderRadius: '2px',
+                      }}
+                    />
+                  </Box>
+                </Box>
+
+                {/* Col 4: Est. Due Date */}
                 <Box
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                    marginBottom: '14px',
+                    justifyContent: { xs: 'space-between', md: 'flex-start' },
+                    gap: '6px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color: c.text,
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span
-                      style={{
-                        fontFamily: fonts.display,
-                        fontWeight: 700,
-                        fontSize: '1.05rem',
-                        color: c.primary,
-                      }}
-                    >
-                      Case #{jo.jobOrderID}
-                    </span>
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        fontSize: '0.96rem',
-                        color: c.text,
-                      }}
-                    >
-                      {jo.patientName || 'Anonymous Patient'}
-                    </span>
-                    {jo.dentistName && (
-                      <span style={{ fontSize: '0.82rem', color: c.textSoft }}>
-                        • Dr. {jo.dentistName}
-                      </span>
-                    )}
-                  </Box>
-
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {cadState?.status === 'approved' && (
-                      <span
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          backgroundColor: `${c.success}20`,
-                          color: c.success,
-                          fontWeight: 700,
-                          fontSize: '0.78rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        <CheckCircle2 size={13} /> CAD Approved
-                      </span>
-                    )}
-                    {cadState?.status === 'revision_requested' && (
-                      <span
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          backgroundColor: `${c.warning}20`,
-                          color: c.warning,
-                          fontWeight: 700,
-                          fontSize: '0.78rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        <RotateCcw size={13} /> Revision Requested
-                      </span>
-                    )}
-                    <StatusPill
-                      tone={
-                        jo.jobOrderStatus === 'completed'
-                          ? 'success'
-                          : jo.jobOrderStatus === 'in-progress'
-                            ? 'warning'
-                            : 'primary'
-                      }
-                    >
-                      {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
-                    </StatusPill>
-
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      icon={<Eye size={15} />}
-                      onClick={() => setSelectedCase(jo)}
-                    >
-                      Details & CAD
-                    </Button>
-                  </Box>
-                </Box>
-
-                {/* Description & Due Date Sub-info */}
-                <Box
-                  sx={{
-                    fontSize: '0.86rem',
-                    color: c.textSoft,
-                    marginBottom: '16px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                  }}
-                >
-                  <span>{jo.jobOrderDescription || 'Custom Dental Restoration'}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600, color: c.text }}>
+                  <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <Calendar size={14} style={{ color: c.primary }} />
-                    Est. Due: {jo.dueDate
-                      ? new Date(jo.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-                      : '3-5 Working Days'}
-                  </span>
+                    <span>{formatDueDate(jo.dueDate)}</span>
+                  </Box>
                 </Box>
 
-                {/* Live Progress Pipeline Stepper */}
+                {/* Col 5: Action Button (44px min touch target) */}
                 <Box
-                  sx={{
-                    bgcolor: c.surfaceAlt,
-                    padding: '14px 16px',
-                    borderRadius: '12px',
-                    border: `1px solid ${c.border}`,
-                    overflowX: 'auto',
-                  }}
+                  sx={{ display: 'flex', justifyContent: 'flex-end' }}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      minWidth: '580px',
-                      position: 'relative',
-                    }}
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={<Eye size={15} />}
+                    onClick={() => setSelectedCase(jo)}
+                    style={{ minHeight: '44px', width: '100%' }}
                   >
-                    {PIPELINE_STEPS.map((step, idx) => {
-                      const isPast = idx < stepIdx
-                      const isCurrent = idx === stepIdx
-                      const isFuture = idx > stepIdx
-
-                      return (
-                        <Box
-                          key={step.id}
-                          sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            textAlign: 'center',
-                            flex: 1,
-                            position: 'relative',
-                            zIndex: 1,
-                          }}
-                        >
-                          {/* Circle Icon */}
-                          <div
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              backgroundColor: isCurrent
-                                ? c.primary
-                                : isPast
-                                  ? c.success
-                                  : c.surface,
-                              border: isFuture ? `2px solid ${c.borderStrong}` : 'none',
-                              color: isFuture ? c.textMute : '#FFFFFF',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              boxShadow: isCurrent ? `0 0 0 4px ${c.primary}33` : 'none',
-                              transition: 'all 0.2s ease',
-                            }}
-                          >
-                            {isPast ? <CheckCircle2 size={16} /> : step.id}
-                          </div>
-
-                          {/* Step Label */}
-                          <span
-                            style={{
-                              fontSize: '0.74rem',
-                              fontWeight: isCurrent ? 700 : 600,
-                              color: isCurrent ? c.primary : isPast ? c.text : c.textMute,
-                              marginTop: '6px',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {step.label}
-                          </span>
-                        </Box>
-                      )
-                    })}
-                  </Box>
+                    Details & CAD
+                  </Button>
                 </Box>
               </Box>
             )
@@ -471,11 +494,19 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
         onClose={() => setSelectedCase(null)}
         maxWidth="md"
         fullWidth
+        sx={{
+          '& .MuiDialog-container': {
+            alignItems: { xs: 'flex-end', sm: 'center' },
+          },
+        }}
         PaperProps={{
           sx: {
             bgcolor: c.surface,
             color: c.text,
-            borderRadius: '20px',
+            m: { xs: 0, sm: 2 },
+            width: '100%',
+            maxHeight: { xs: '92dvh', sm: '90vh' },
+            borderRadius: { xs: '20px 20px 0 0', sm: '20px' },
             border: `1px solid ${c.borderStrong}`,
             p: 0,
             overflow: 'hidden',
@@ -483,35 +514,95 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
         }}
       >
         {selectedCase && (
-          <DialogContent sx={{ p: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <DialogContent sx={{ p: { xs: '16px', sm: '24px' }, display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Modal Header */}
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${c.border}`, pb: '14px' }}>
               <Box>
-                <Box sx={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: fonts.display, color: c.text }}>
+                <Box sx={{ fontSize: { xs: '1.05rem', sm: '1.2rem' }, fontWeight: 700, fontFamily: fonts.display, color: c.text }}>
                   Case #{selectedCase.jobOrderID} • {selectedCase.patientName || 'Anonymous'}
                 </Box>
                 <Box sx={{ fontSize: '0.82rem', color: c.textSoft, marginTop: '2px' }}>
                   Submitted on {selectedCase.dateAdded
                     ? new Date(selectedCase.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-                    : 'N/A'} • Due Date: {selectedCase.dueDate
-                    ? new Date(selectedCase.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-                    : '3-5 days'}
+                    : 'N/A'} • Due Date: {formatDueDate(selectedCase.dueDate)}
                 </Box>
               </Box>
               <button
                 type="button"
+                aria-label="Close case details"
                 onClick={() => setSelectedCase(null)}
                 style={{
                   border: 'none',
                   background: 'none',
                   color: c.textSoft,
                   cursor: 'pointer',
-                  padding: '6px',
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <X size={20} />
               </button>
             </Box>
+
+            {/* 7-Step Lab Progress (Inside Detail View Only) */}
+            {(() => {
+              const stepIdx = getStepIndex(selectedCase.jobOrderStatus, selectedCase.jobOrderID)
+              return (
+                <Box
+                  sx={{
+                    bgcolor: c.surfaceAlt,
+                    p: '14px 16px',
+                    borderRadius: '12px',
+                    border: `1px solid ${c.border}`,
+                    overflowX: 'auto',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: '540px' }}>
+                    {PIPELINE_STEPS.map((step, idx) => {
+                      const isPast = idx < stepIdx
+                      const isCurrent = idx === stepIdx
+                      const isFuture = idx > stepIdx
+                      return (
+                        <Box key={step.id} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', flex: 1 }}>
+                          <div
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
+                              backgroundColor: isCurrent ? c.primary : isPast ? c.success : c.surface,
+                              border: isFuture ? `2px solid ${c.borderStrong}` : 'none',
+                              color: isFuture ? c.textMute : '#FFFFFF',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              boxShadow: isCurrent ? `0 0 0 4px ${c.primary}33` : 'none',
+                            }}
+                          >
+                            {isPast ? <CheckCircle2 size={16} /> : step.id}
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: isCurrent ? 700 : 600,
+                              color: isCurrent ? c.primary : isPast ? c.text : c.textMute,
+                              marginTop: '6px',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {step.label}
+                          </span>
+                        </Box>
+                      )
+                    })}
+                  </Box>
+                </Box>
+              )
+            })()}
 
             {/* Prescription Breakdown */}
             <Box sx={{ bgcolor: c.surfaceAlt, p: '16px', borderRadius: '12px', border: `1px solid ${c.border}` }}>
