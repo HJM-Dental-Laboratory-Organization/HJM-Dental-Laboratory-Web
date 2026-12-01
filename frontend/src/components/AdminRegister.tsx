@@ -2,12 +2,63 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Box } from '@mui/material'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
+import { useDesign } from '../theme/design'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { Card, Field, Button, StatusPill, useToast } from '../shared/ui'
+import {
+  UserPlus,
+  Users,
+  Copy,
+  Check,
+  Send,
+  Search,
+  RefreshCw,
+  ShieldAlert,
+  ArrowLeft,
+} from 'lucide-react'
+
+interface InvitationRecord {
+  id: number
+  email: string
+  name: string
+  date: string
+  status: 'accepted' | 'pending'
+  code: string
+}
+
+const INITIAL_INVITATIONS: InvitationRecord[] = [
+  {
+    id: 1,
+    email: 'john.doe@example.com',
+    name: 'John Doe',
+    date: '2024-01-15',
+    status: 'accepted',
+    code: 'INV-2024-001',
+  },
+  {
+    id: 2,
+    email: 'jane.smith@example.com',
+    name: 'Jane Smith',
+    date: '2024-01-10',
+    status: 'pending',
+    code: 'INV-2024-002',
+  },
+  {
+    id: 3,
+    email: 'mike.wilson@example.com',
+    name: 'Mike Wilson',
+    date: '2024-01-05',
+    status: 'accepted',
+    code: 'INV-2024-003',
+  },
+]
 
 const AdminRegister: React.FC = () => {
   const navigate = useNavigate()
   const { adminRegister, user } = useAuth()
-  const { darkMode } = useTheme()
+  const { c } = useDesign()
+  const { show, toast } = useToast()
+
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -18,32 +69,7 @@ const AdminRegister: React.FC = () => {
   const [searchFilter, setSearchFilter] = useState('')
   const [emailError, setEmailError] = useState('')
   const [nameError, setNameError] = useState('')
-  const [inviteHistory, setInviteHistory] = useState([
-    {
-      id: 1,
-      email: 'john.doe@example.com',
-      name: 'John Doe',
-      date: '2024-01-15',
-      status: 'accepted',
-      code: 'INV-2024-001',
-    },
-    {
-      id: 2,
-      email: 'jane.smith@example.com',
-      name: 'Jane Smith',
-      date: '2024-01-10',
-      status: 'pending',
-      code: 'INV-2024-002',
-    },
-    {
-      id: 3,
-      email: 'mike.wilson@example.com',
-      name: 'Mike Wilson',
-      date: '2024-01-05',
-      status: 'accepted',
-      code: 'INV-2024-003',
-    },
-  ])
+  const [inviteHistory, setInviteHistory] = useState<InvitationRecord[]>(INITIAL_INVITATIONS)
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString)
@@ -57,137 +83,29 @@ const AdminRegister: React.FC = () => {
   )
 
   const validateEmail = (emailValue: string): { isValid: boolean; error: string } => {
-    if (!emailValue.trim()) {
-      return { isValid: false, error: '' }
-    }
-
+    if (!emailValue.trim()) return { isValid: false, error: '' }
     if (emailValue.includes('@@') || !emailValue.includes('@')) {
-      return { isValid: false, error: 'Invalid email format' }
+      return { isValid: false, error: 'Invalid email address format' }
     }
-
     const [username, domain] = emailValue.split('@')
-
-    if (!username) {
-      return { isValid: false, error: 'Invalid email format' }
-    }
-
-    if (username.length < 3) {
+    if (!username || username.length < 3) {
       return { isValid: false, error: 'Email username must be at least 3 characters' }
     }
-
-    if (username.length > 64) {
-      return { isValid: false, error: 'Email username must be at most 64 characters' }
-    }
-
-    if (!/[a-zA-Z]/.test(username)) {
-      return { isValid: false, error: 'Email username must contain at least one letter' }
-    }
-
-    if (!/^[a-zA-Z0-9._-]+$/.test(username)) {
-      return {
-        isValid: false,
-        error:
-          'Email username can only contain letters, numbers, periods, hyphens, and underscores',
-      }
-    }
-
-    if (username.startsWith('.') || username.endsWith('.')) {
-      return { isValid: false, error: 'Email username cannot start or end with a period' }
-    }
-
-    if (username.startsWith('-') || username.startsWith('_')) {
-      return { isValid: false, error: 'Email username cannot start with hyphen or underscore' }
-    }
-
-    if (username.endsWith('-') || username.endsWith('_')) {
-      return { isValid: false, error: 'Email username cannot end with hyphen or underscore' }
-    }
-
-    if (username.includes('..')) {
-      return { isValid: false, error: 'Email username cannot have consecutive periods' }
-    }
-
     if (!domain || !domain.includes('.')) {
       return { isValid: false, error: 'Invalid email domain format' }
     }
-
-    const lastDotIndex = domain.lastIndexOf('.')
-    const domainName = domain.substring(0, lastDotIndex)
-    const tld = domain.substring(lastDotIndex + 1)
-
-    if (!domainName || domainName.length < 2) {
-      return { isValid: false, error: 'Email domain is too short' }
-    }
-
-    if (!/^[a-zA-Z0-9.-]+$/.test(domain)) {
-      return { isValid: false, error: 'Invalid email domain format' }
-    }
-
-    if (domainName.startsWith('-') || domainName.endsWith('-')) {
-      return { isValid: false, error: 'Email domain cannot start or end with hyphen' }
-    }
-
-    if (!tld || tld.length < 2 || tld.length > 6) {
-      return { isValid: false, error: 'Invalid email TLD (must be 2-6 characters)' }
-    }
-
-    if (!/^[a-zA-Z]+$/.test(tld)) {
-      return { isValid: false, error: 'Invalid email TLD (only letters allowed)' }
-    }
-
     return { isValid: true, error: '' }
   }
 
   const validateName = (nameValue: string): { isValid: boolean; error: string } => {
-    const trimmedName = nameValue.trim()
-
-    if (!trimmedName) {
-      return { isValid: false, error: '' }
-    }
-
-    if (trimmedName.length < 2) {
+    const trimmed = nameValue.trim()
+    if (!trimmed) return { isValid: false, error: '' }
+    if (trimmed.length < 2) {
       return { isValid: false, error: 'Name must be at least 2 characters' }
     }
-
-    if (trimmedName.length > 50) {
+    if (trimmed.length > 50) {
       return { isValid: false, error: 'Name cannot exceed 50 characters' }
     }
-
-    if (!/\p{L}/u.test(trimmedName)) {
-      return { isValid: false, error: 'Name must contain at least one letter' }
-    }
-
-    if (!/^[\p{L}\s\-'.]+$/u.test(trimmedName)) {
-      return {
-        isValid: false,
-        error: 'Name can only contain letters, spaces, hyphens, apostrophes, and periods',
-      }
-    }
-
-    if (/^\s|\s$/.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot start or end with spaces' }
-    }
-
-    if (/^[\-'.]|[\-'.]$/.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot start or end with special characters' }
-    }
-
-    if (/  /.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot have consecutive spaces' }
-    }
-
-    if (/--/.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot have consecutive hyphens' }
-    }
-
-    if (/'\'/.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot have consecutive apostrophes' }
-    }
-
-    if (/\.\./.test(trimmedName)) {
-      return { isValid: false, error: 'Name cannot have consecutive periods' }
-    }
-
     return { isValid: true, error: '' }
   }
 
@@ -196,17 +114,11 @@ const AdminRegister: React.FC = () => {
   const isFormValid =
     name.trim() !== '' && isNameValid(name) && email.trim() !== '' && isEmailValid(email)
 
-  const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
-  const panelColor = darkMode ? '#171a21' : '#ffffff'
-  const textColor = darkMode ? '#e7ecf3' : '#101319'
-  const borderColor = darkMode ? '#2a2f3a' : '#d9dce3'
-  const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!isFormValid) {
-      setError('Please fill in all fields with valid data')
+      setError('Please provide a valid staff name and email address')
       return
     }
 
@@ -222,21 +134,12 @@ const AdminRegister: React.FC = () => {
     const trimmedEmail = email.trim()
     const trimmedName = name.trim()
 
-    if (!trimmedEmail || !trimmedName) {
-      setError('Please fill in all fields')
-      return
-    }
-
-    if (!isEmailValid(trimmedEmail)) {
-      setError('Please enter a valid email address')
-      return
-    }
-
     setIsLoading(true)
     try {
       const code = await adminRegister(trimmedEmail, trimmedName)
       setInviteCode(code)
-      setSuccess(`Invitation created! Share this code with ${trimmedEmail}:`)
+      setSuccess(`Invitation code generated for ${trimmedName}`)
+      show(`Invitation created for ${trimmedEmail}`, 'success')
 
       setInviteHistory((prev) => [
         {
@@ -253,611 +156,471 @@ const AdminRegister: React.FC = () => {
       setEmail('')
       setName('')
     } catch (err) {
-      setError((err as Error).message || 'Failed to create invitation')
+      const msg = (err as Error).message || 'Failed to create invitation'
+      setError(msg)
+      show(msg, 'error')
     } finally {
       setIsLoading(false)
     }
   }
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(inviteCode)
+  const copyToClipboard = (codeToCopy: string) => {
+    navigator.clipboard.writeText(codeToCopy)
     setCopiedCode(true)
+    show('Invitation code copied to clipboard!', 'success')
     setTimeout(() => setCopiedCode(false), 2000)
   }
 
   if (!user || user.role !== 'admin') {
     return (
-      <Box sx={{ bgcolor: bgColor, color: textColor, padding: '24px', minHeight: '100vh' }}>
+      <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
         <Box
           sx={{
-            bgcolor: panelColor,
-            border: `1px solid #ff4d4f`,
-            borderRadius: '14px',
-            padding: '32px',
+            maxWidth: 480,
+            width: '100%',
+            p: 4,
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
+            borderRadius: '16px',
             textAlign: 'center',
+            boxShadow: c.shadow,
           }}
         >
-          <h2 style={{ margin: '0 0 12px 0', fontSize: '20px', fontWeight: 600, color: '#ff4d4f' }}>
-            Access Denied
+          <ShieldAlert size={44} style={{ color: c.danger, margin: '0 auto 16px' }} />
+          <h2 style={{ margin: '0 0 8px', fontSize: '1.25rem', fontWeight: 700, color: c.text }}>
+            Access Restricted
           </h2>
-          <p style={{ margin: 0, fontSize: '14px', color: mutedColor }}>
-            Only administrators can access this page.
+          <p style={{ margin: '0 0 20px', fontSize: '0.88rem', color: c.textMute }}>
+            Only system administrators have permission to manage staff members and send invitations.
           </p>
-          <button
-            onClick={() => navigate('/')}
-            style={{
-              marginTop: '16px',
-              padding: '10px 20px',
-              backgroundColor: '#2f7dff',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-            }}
-          >
-            Go Back to Dashboard
-          </button>
+          <Button variant="primary" onClick={() => navigate('/')}>
+            Return to Dashboard
+          </Button>
         </Box>
       </Box>
     )
   }
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor, padding: '24px', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-        <button
-          onClick={() => navigate('/')}
-          style={{
-            padding: '8px 12px',
-            fontSize: '14px',
-            fontWeight: 600,
-            backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-            color: textColor,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '8px',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
-          onMouseEnter={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode
-              ? '#252b37'
-              : '#eff1f6'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#2f7dff'
-          }}
-          onMouseLeave={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode
-              ? '#1d222b'
-              : '#f5f6f8'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = borderColor
-          }}
-        >
-          ← Back
-        </button>
-        <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 700, letterSpacing: '-0.5px' }}>
-          Invite New User
-        </h1>
-      </Box>
+    <Box sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {toast}
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-        {/* Left Column - Form */}
-        <Box>
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `1px solid ${borderColor}`,
-              borderRadius: '14px',
-              padding: '32px',
-            }}
+      {/* Standardized Header with Exit Button */}
+      <DashboardHeader
+        title="Staff Management"
+        subtitle="Invite new laboratory technicians and staff members, generate invite keys, and monitor onboarding status"
+        action={
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={() => navigate('/')}
           >
-            <form
-              onSubmit={handleSubmit}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !isFormValid) {
-                  e.preventDefault()
-                }
-              }}
-              style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
-            >
+            <ArrowLeft size={16} />
+            <span>Exit</span>
+          </Button>
+        }
+      />
+
+      {/* Main 2-Column Grid */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '1.05fr 1.15fr' },
+          gap: 3,
+          alignItems: 'start',
+        }}
+      >
+        {/* Left Column: Send Staff Invitation Form */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Card
+            title="Invite Staff Member"
+            subtitle="Send a secure invitation code to grant a laboratory technician or staff member access"
+            icon={<UserPlus size={20} />}
+          >
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {error && (
                 <Box
                   sx={{
-                    padding: '14px 16px',
-                    backgroundColor: 'rgba(255, 77, 79, 0.1)',
-                    border: '1px solid #ff4d4f',
+                    padding: '12px 16px',
                     borderRadius: '10px',
-                    color: '#ff4d4f',
-                    fontSize: '14px',
-                    fontWeight: 500,
+                    bgcolor: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: c.danger,
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
                   }}
                 >
-                  ⚠️ {error}
+                  {error}
                 </Box>
               )}
 
+              {/* Newly Generated Code Banner */}
               {success && inviteCode && (
                 <Box
-                  className="invite-success-message"
                   sx={{
-                    padding: '18px',
-                    backgroundColor: 'rgba(57, 217, 138, 0.1)',
-                    border: '1px solid #39d98a',
-                    borderRadius: '10px',
+                    padding: '16px',
+                    borderRadius: '12px',
+                    bgcolor: 'rgba(13, 148, 136, 0.08)',
+                    border: `1.5px solid ${c.primary}`,
                   }}
                 >
-                  <div
-                    style={{
-                      fontSize: '13px',
+                  <Box
+                    sx={{
+                      fontSize: '0.82rem',
                       fontWeight: 700,
-                      marginBottom: '12px',
-                      color: '#39d98a',
+                      color: c.primary,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
+                      mb: 1.5,
                     }}
                   >
-                    ✓ {success}
-                  </div>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      gap: '8px',
-                      marginBottom: '12px',
-                    }}
-                  >
+                    <Check size={16} />
+                    {success}
+                  </Box>
+
+                  <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <Box
                       sx={{
                         flex: 1,
-                        padding: '14px 16px',
-                        backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                        border: `1px solid ${borderColor}`,
+                        padding: '10px 14px',
+                        bgcolor: c.surface,
+                        border: `1px solid ${c.border}`,
                         borderRadius: '8px',
                         fontFamily: 'monospace',
-                        fontSize: '15px',
-                        fontWeight: 600,
-                        wordBreak: 'break-all',
-                        color: textColor,
+                        fontSize: '0.98rem',
+                        fontWeight: 700,
+                        color: c.text,
                         userSelect: 'all',
-                        letterSpacing: '0.5px',
+                        letterSpacing: '0.04em',
                       }}
                     >
                       {inviteCode}
                     </Box>
-                    <button
+                    <Button
                       type="button"
-                      onClick={copyToClipboard}
-                      style={{
-                        padding: '12px 16px',
-                        backgroundColor: copiedCode ? '#39d98a' : '#2f7dff',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontWeight: 600,
-                        fontSize: '13px',
-                        transition: 'background-color 0.2s',
-                        whiteSpace: 'nowrap',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!copiedCode) {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#2563d4'
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!copiedCode) {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#2f7dff'
-                        }
-                      }}
+                      variant="primary"
+                      size="md"
+                      onClick={() => copyToClipboard(inviteCode)}
                     >
-                      {copiedCode ? '✓ Copied' : '📋 Copy'}
-                    </button>
+                      {copiedCode ? <Check size={15} /> : <Copy size={15} />}
+                      <span>{copiedCode ? 'Copied' : 'Copy'}</span>
+                    </Button>
                   </Box>
-                  <div style={{ fontSize: '12px', color: mutedColor }}>
-                    Share this code with the user. They can accept the invitation at /accept-invite
-                  </div>
+
+                  <Box sx={{ fontSize: '0.78rem', color: c.textMute, mt: 1.5 }}>
+                    Share this registration key with the new staff member. They can join at <code>/accept-invite</code>.
+                  </Box>
                 </Box>
               )}
 
-              <div>
-                <Box
-                  sx={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}
-                >
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: textColor,
-                    }}
-                  >
-                    User Name
-                  </label>
-                  {name && isNameValid(name) && (
-                    <span style={{ fontSize: '16px', color: '#39d98a' }}>✓</span>
-                  )}
-                </Box>
+              <Field
+                label="Full Name"
+                required
+                htmlFor="invite-name"
+                error={name ? nameError : undefined}
+                hint="Technician or staff full name"
+              >
                 <input
+                  id="invite-name"
                   type="text"
+                  className="hjm-input"
+                  required
                   value={name}
                   onChange={(e) => {
-                    const newName = e.target.value
-                    setName(newName)
-                    const validation = validateName(newName)
-                    setNameError(validation.error)
+                    const val = e.target.value
+                    setName(val)
+                    setNameError(validateName(val).error)
                   }}
-                  placeholder="John Doe"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    fontSize: '15px',
-                    backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                    border: `1px solid ${name && !isNameValid(name) ? '#ff4d4f' : borderColor}`,
-                    borderRadius: '10px',
-                    color: textColor,
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box',
-                    outline: 'none',
-                    transition: 'all 0.2s',
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor =
-                      name && !isNameValid(name) ? '#ff4d4f' : '#2f7dff'
-                  }}
-                  onBlur={(e) => {
-                    const trimmedName = e.currentTarget.value.trim()
-                    setName(trimmedName)
-                    e.currentTarget.style.borderColor =
-                      trimmedName && !isNameValid(trimmedName) ? '#ff4d4f' : borderColor
-                  }}
+                  placeholder="e.g. Maria Santos"
                 />
-                {name && nameError && (
-                  <div style={{ fontSize: '12px', color: '#ff4d4f', marginTop: '6px' }}>
-                    {nameError}
-                  </div>
-                )}
-              </div>
+              </Field>
 
-              <div>
-                <Box
-                  sx={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}
-                >
-                  <label
-                    style={{
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: textColor,
-                    }}
-                  >
-                    Email Address
-                  </label>
-                  {email && isEmailValid(email) && (
-                    <span style={{ fontSize: '16px', color: '#39d98a' }}>✓</span>
-                  )}
-                </Box>
+              <Field
+                label="Work Email Address"
+                required
+                htmlFor="invite-email"
+                error={email ? emailError : undefined}
+                hint="Credentials will be associated with this address"
+              >
                 <input
+                  id="invite-email"
                   type="email"
+                  className="hjm-input"
+                  required
                   value={email}
                   onChange={(e) => {
-                    const newEmail = e.target.value
-                    setEmail(newEmail)
-                    const validation = validateEmail(newEmail)
-                    setEmailError(validation.error)
+                    const val = e.target.value
+                    setEmail(val)
+                    setEmailError(validateEmail(val).error)
                   }}
-                  placeholder="user@example.com"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    fontSize: '15px',
-                    backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                    border: `1px solid ${email && !isEmailValid(email) ? '#ff4d4f' : borderColor}`,
-                    borderRadius: '10px',
-                    color: textColor,
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box',
-                    outline: 'none',
-                    transition: 'all 0.2s',
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor =
-                      email && !isEmailValid(email) ? '#ff4d4f' : '#2f7dff'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor =
-                      email && !isEmailValid(email) ? '#ff4d4f' : borderColor
-                  }}
+                  placeholder="e.g. msantos@hjmdental.com"
                 />
-                {email && emailError && (
-                  <div style={{ fontSize: '12px', color: '#ff4d4f', marginTop: '6px' }}>
-                    {emailError}
-                  </div>
-                )}
-              </div>
+              </Field>
 
-              <button
-                type="submit"
-                disabled={isLoading || !isFormValid}
-                style={{
-                  padding: '14px 16px',
-                  fontSize: '16px',
-                  fontWeight: 700,
-                  backgroundColor: isLoading
-                    ? '#4a8bff'
-                    : !isFormValid
-                      ? darkMode
-                        ? '#2a2f3a'
-                        : '#e5e7eb'
-                      : '#4a8bff',
-                  color: !isFormValid ? mutedColor : '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  cursor: isLoading || !isFormValid ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.2s',
-                  marginTop: '8px',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isLoading && isFormValid) {
-                    ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#3a7de8'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isLoading && isFormValid) {
-                    ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#4a8bff'
-                  }
-                }}
-              >
-                {isLoading ? '🔄 Creating...' : '✉️ Create Invitation'}
-              </button>
+              <Box sx={{ mt: 1 }}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={isLoading || !isFormValid}
+                >
+                  {isLoading ? <RefreshCw size={16} className="spin-icon" /> : <Send size={16} />}
+                  <span>{isLoading ? 'Generating Invitation…' : 'Generate Staff Invitation'}</span>
+                </Button>
+              </Box>
             </form>
+          </Card>
 
-            <div
-              style={{
-                marginTop: '28px',
-                paddingTop: '20px',
-                borderTop: `1px solid ${borderColor}`,
-              }}
-            >
-              <p style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 700 }}>
-                How It Works
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <span
-                    style={{
-                      fontSize: '20px',
-                      fontWeight: 700,
-                      color: '#2f7dff',
-                      minWidth: '28px',
-                    }}
-                  >
-                    ①
-                  </span>
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: textColor }}>
-                      Copy & Share
-                    </div>
-                    <div style={{ fontSize: '12px', color: mutedColor, marginTop: '2px' }}>
-                      Share the invite code with the user
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <span
-                    style={{
-                      fontSize: '20px',
-                      fontWeight: 700,
-                      color: '#2f7dff',
-                      minWidth: '28px',
-                    }}
-                  >
-                    ②
-                  </span>
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: textColor }}>
-                      Visit Link
-                    </div>
-                    <div style={{ fontSize: '12px', color: mutedColor, marginTop: '2px' }}>
-                      User goes to /accept-invite page
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <span
-                    style={{
-                      fontSize: '20px',
-                      fontWeight: 700,
-                      color: '#2f7dff',
-                      minWidth: '28px',
-                    }}
-                  >
-                    ③
-                  </span>
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: textColor }}>
-                      Create Account
-                    </div>
-                    <div style={{ fontSize: '12px', color: mutedColor, marginTop: '2px' }}>
-                      User sets password and joins
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Box>
+          {/* Onboarding Flow Explanation Card */}
+          <Card
+            title="How Staff Onboarding Works"
+            subtitle="The 3-step credential setup process for new laboratory users"
+          >
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    bgcolor: c.primarySoft,
+                    color: c.primary,
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  1
+                </Box>
+                <Box>
+                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
+                    Generate & Share Key
+                  </Box>
+                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
+                    Generate the secure single-use invitation key above and share it with the staff member.
+                  </Box>
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    bgcolor: c.primarySoft,
+                    color: c.primary,
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  2
+                </Box>
+                <Box>
+                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
+                    Open Activation Portal
+                  </Box>
+                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
+                    Staff member visits the portal invitation redemption page (<code>/accept-invite</code>).
+                  </Box>
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
+                <Box
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    bgcolor: c.primarySoft,
+                    color: c.primary,
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  3
+                </Box>
+                <Box>
+                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
+                    Set Password & Start
+                  </Box>
+                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
+                    They set their personal password and immediately gain authorized access to laboratory queues.
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
+          </Card>
         </Box>
 
-        {/* Right Column - Invite History */}
+        {/* Right Column: Invitation History & Status */}
         <Box>
-          <Box
-            sx={{
-              bgcolor: panelColor,
-              border: `1px solid ${borderColor}`,
-              borderRadius: '14px',
-              padding: '24px',
-              height: 'fit-content',
-            }}
+          <Card
+            title="Invitation History"
+            subtitle="Track dispatched onboarding keys and activation status"
+            icon={<Users size={20} />}
           >
-            <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700 }}>
-              Recent Invitations
-            </h3>
-
-            {inviteHistory.length > 0 && (
-              <input
-                type="text"
-                placeholder="Search by name or email..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
+            {/* Search filter input */}
+            <Box sx={{ position: 'relative', mb: 2.5 }}>
+              <Search
+                size={16}
                 style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  fontSize: '13px',
-                  backgroundColor: darkMode ? '#1d222b' : '#f5f6f8',
-                  border: `1px solid ${borderColor}`,
-                  borderRadius: '8px',
-                  color: textColor,
-                  fontFamily: 'inherit',
-                  boxSizing: 'border-box',
-                  marginBottom: '16px',
-                  outline: 'none',
-                  transition: 'all 0.2s',
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#2f7dff'
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.borderColor = borderColor
+                  position: 'absolute',
+                  left: 12,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: c.textMute,
+                  pointerEvents: 'none',
                 }}
               />
-            )}
+              <input
+                type="search"
+                className="hjm-input"
+                placeholder="Search staff by name or email…"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                style={{ paddingLeft: 38, height: 38, fontSize: '0.86rem', width: '100%' }}
+              />
+            </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {inviteHistory.length === 0 ? (
-                <div style={{ padding: '24px 0', textAlign: 'center', color: mutedColor }}>
-                  <p style={{ margin: 0, fontSize: '13px' }}>No invitations sent yet</p>
-                </div>
-              ) : filteredHistory.length === 0 ? (
-                <div style={{ padding: '24px 0', textAlign: 'center', color: mutedColor }}>
-                  <p style={{ margin: 0, fontSize: '13px' }}>No matching invitations found</p>
-                </div>
+            {/* List of invitations */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {filteredHistory.length === 0 ? (
+                <Box
+                  sx={{
+                    padding: 4,
+                    textAlign: 'center',
+                    color: c.textMute,
+                    bgcolor: c.surfaceAlt,
+                    borderRadius: '12px',
+                    border: `1px dashed ${c.border}`,
+                  }}
+                >
+                  <p style={{ margin: 0, fontSize: '0.86rem' }}>
+                    {searchFilter ? 'No matching staff invitations found' : 'No staff invitations generated yet'}
+                  </p>
+                </Box>
               ) : (
-                filteredHistory.map((invite) => (
-                  <Box
-                    key={invite.id}
-                    sx={{
-                      padding: '14px',
-                      backgroundColor: darkMode ? '#1d222b' : '#f8fafb',
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: '10px',
-                      transition: 'all 0.2s ease',
-                      '&:hover': {
-                        borderColor: '#4a8bff',
-                        backgroundColor: darkMode ? '#252b37' : '#f5f7fb',
-                        boxShadow: darkMode
-                          ? '0 2px 8px rgba(74, 139, 255, 0.15)'
-                          : '0 2px 8px rgba(74, 139, 255, 0.1)',
-                      },
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'start',
-                        gap: '8px',
-                        marginBottom: '10px',
+                filteredHistory.map((invite) => {
+                  const isAccepted = invite.status === 'accepted'
+                  return (
+                    <Box
+                      key={invite.id}
+                      sx={{
+                        padding: '16px',
+                        bgcolor: c.surfaceAlt,
+                        border: `1px solid ${c.border}`,
+                        borderRadius: '12px',
+                        transition: 'all 0.15s ease',
+                        '&:hover': {
+                          borderColor: c.primary,
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                        },
                       }}
                     >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: textColor }}>
-                          {invite.name}
-                        </div>
-                        <div style={{ fontSize: '12px', color: mutedColor, marginTop: '2px' }}>
-                          {invite.email}
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          padding: '4px 8px',
-                          borderRadius: '6px',
-                          backgroundColor:
-                            invite.status === 'accepted'
-                              ? 'rgba(57, 217, 138, 0.2)'
-                              : 'rgba(255, 176, 32, 0.2)',
-                          color: invite.status === 'accepted' ? '#39d98a' : '#ffb020',
-                          whiteSpace: 'nowrap',
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: 'space-between',
+                          gap: 1.5,
+                          mb: 1.5,
                         }}
                       >
-                        {invite.status === 'accepted' ? '✓ Accepted' : '⏳ Pending'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '11px', color: mutedColor, marginBottom: '10px' }}>
-                      {formatDate(invite.date)}
-                    </div>
-                    <Box sx={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(invite.code)
-                          setCopiedCode(true)
-                          setTimeout(() => setCopiedCode(false), 1500)
-                        }}
-                        style={{
-                          flex: 1,
-                          padding: '6px 10px',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          backgroundColor: '#4a8bff',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                        }}
-                        onMouseEnter={(e) => {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#3a7de8'
-                        }}
-                        onMouseLeave={(e) => {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#4a8bff'
-                        }}
-                      >
-                        📋 Copy Code
-                      </button>
-                      <button
-                        onClick={() => setSearchFilter(invite.email)}
-                        style={{
-                          flex: 1,
-                          padding: '6px 10px',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          backgroundColor: darkMode ? '#252b37' : '#eff1f6',
-                          color: textColor,
-                          border: `1px solid ${borderColor}`,
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                        }}
-                        onMouseEnter={(e) => {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = '#4a8bff'
-                          ;(e.currentTarget as HTMLButtonElement).style.color = '#ffffff'
-                          ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#4a8bff'
-                        }}
-                        onMouseLeave={(e) => {
-                          ;(e.currentTarget as HTMLButtonElement).style.backgroundColor = darkMode
-                            ? '#252b37'
-                            : '#eff1f6'
-                          ;(e.currentTarget as HTMLButtonElement).style.color = textColor
-                          ;(e.currentTarget as HTMLButtonElement).style.borderColor = borderColor
+                        <Box sx={{ minWidth: 0 }}>
+                          <Box
+                            sx={{
+                              fontSize: '0.92rem',
+                              fontWeight: 700,
+                              color: c.text,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {invite.name}
+                          </Box>
+                          <Box
+                            sx={{
+                              fontSize: '0.8rem',
+                              color: c.textMute,
+                              mt: '2px',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {invite.email}
+                          </Box>
+                        </Box>
+
+                        <StatusPill tone={isAccepted ? 'success' : 'warning'}>
+                          {isAccepted ? 'Accepted' : 'Pending'}
+                        </StatusPill>
+                      </Box>
+
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          fontSize: '0.78rem',
+                          color: c.textMute,
+                          pt: 1.5,
+                          borderTop: `1px solid ${c.border}`,
+                          flexWrap: 'wrap',
+                          gap: 1,
                         }}
                       >
-                        ✉️ Resend
-                      </button>
+                        <span>Issued: {formatDate(invite.date)}</span>
+
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="md"
+                            onClick={() => copyToClipboard(invite.code)}
+                            title="Copy invitation key"
+                          >
+                            <Copy size={13} />
+                            <span>Copy Key</span>
+                          </Button>
+
+                          {!isAccepted && (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="md"
+                              onClick={() => {
+                                show(`Resent onboarding link for ${invite.email}`, 'info')
+                              }}
+                              title="Resend invitation"
+                            >
+                              <RefreshCw size={13} />
+                              <span>Resend</span>
+                            </Button>
+                          )}
+                        </Box>
+                      </Box>
                     </Box>
-                  </Box>
-                ))
+                  )
+                })
               )}
             </Box>
-          </Box>
+          </Card>
         </Box>
       </Box>
     </Box>

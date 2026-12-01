@@ -25,9 +25,20 @@ export const SnackbarNotification: React.FC<SnackbarNotificationProps> = ({
       open={open}
       autoHideDuration={autoHideDuration}
       onClose={onClose}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      sx={{ top: '24px !important', right: '24px !important', zIndex: 9999 }}
     >
-      <Alert onClose={onClose} severity={severity} sx={{ width: '100%' }}>
+      <Alert
+        onClose={onClose}
+        severity={severity}
+        sx={{
+          width: '100%',
+          fontSize: '0.92rem',
+          fontWeight: 600,
+          borderRadius: '12px',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
+        }}
+      >
         {message}
       </Alert>
     </Snackbar>

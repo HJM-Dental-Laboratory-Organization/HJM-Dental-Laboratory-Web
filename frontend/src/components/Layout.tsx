@@ -10,9 +10,9 @@ import {
   BarChart3,
   CheckSquare,
   Database,
-  Settings,
+  Settings as SettingsIcon,
   Info,
-  UserPlus,
+  Users,
   LogOut,
   Sun,
   Moon,
@@ -55,12 +55,11 @@ const mainNav: NavItem[] = [
 ]
 
 const systemNav: NavItem[] = [
-  { text: 'Settings', path: '/settings', icon: Settings },
   { text: 'About Us', path: '/about', icon: Info },
 ]
 
 const adminNav: NavItem[] = [
-  { text: 'Invite Users', path: '/admin/invite', icon: UserPlus },
+  { text: 'Staff Management', path: '/admin/invite', icon: Users },
 ]
 
 const textSizes = [
@@ -311,156 +310,122 @@ export default function Layout() {
           transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        {/* Floating Toggle Pill Button (Overlapping boundary as in inspiration) */}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          style={{
-            position: 'absolute',
-            top: sidebarCollapsed ? '76px' : '136px',
-            right: '-15px',
-            width: '30px',
-            height: '30px',
-            borderRadius: '50%',
-            backgroundColor: c.surface,
-            border: `1px solid ${c.border}`,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+        {/* Brand Banner / Crest Emblem */}
+        <Box
+          sx={{
+            position: 'relative',
+            padding: sidebarCollapsed ? '20px 8px 16px' : '22px 16px 18px',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            zIndex: 60,
-            transition: 'top 0.25s ease',
-            padding: 0,
+            textAlign: 'center',
+            borderBottom: `1px solid ${c.border}`,
+            flexShrink: 0,
           }}
         >
-          <div
+          {/* Floating Toggle Pill Button (Overlapping boundary, centered exactly on divider line) */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             style={{
-              width: '22px',
-              height: '22px',
+              position: 'absolute',
+              bottom: '-15px',
+              right: '-15px',
+              width: '30px',
+              height: '30px',
               borderRadius: '50%',
-              backgroundColor: c.primary,
-              color: '#FFFFFF',
+              backgroundColor: c.surface,
+              border: `1px solid ${c.border}`,
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.12)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 60,
+              padding: 0,
+              transition: 'transform 0.15s ease',
             }}
+            onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.08)')}
+            onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
-            {sidebarCollapsed ? (
-              <ChevronRight size={13} strokeWidth={2.5} />
-            ) : (
-              <ChevronLeft size={13} strokeWidth={2.5} />
-            )}
-          </div>
-        </button>
+            <div
+              style={{
+                width: '22px',
+                height: '22px',
+                borderRadius: '50%',
+                backgroundColor: c.primary,
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={13} strokeWidth={2.5} />
+              ) : (
+                <ChevronLeft size={13} strokeWidth={2.5} />
+              )}
+            </div>
+          </button>
 
-        {/* Brand Banner / Crest Emblem */}
-        {!sidebarCollapsed ? (
-          <Box
-            sx={{
-              padding: '24px 16px 18px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              textAlign: 'center',
-              borderBottom: `1px solid ${c.border}`,
-            }}
-          >
-            <Link to="/" style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              {/* Circular Emblem Crest */}
-              <Box
-                sx={{
-                  width: 66,
-                  height: 66,
-                  borderRadius: '50%',
-                  p: '3px',
-                  border: `2px solid ${c.primary}`,
-                  bgcolor: c.surfaceAlt,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {/* Circular Emblem Crest */}
+            <Box
+              sx={{
+                width: sidebarCollapsed ? 48 : 68,
+                height: sidebarCollapsed ? 48 : 68,
+                borderRadius: '50%',
+                p: '4px',
+                border: `2px solid ${c.primary}`,
+                bgcolor: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                transition: 'all 0.25s ease',
+                overflow: 'hidden',
+                flexShrink: 0,
+              }}
+            >
+              <img
+                src="/hjm-logo.png"
+                alt="HJM Dental Laboratory Logo"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  display: 'block',
                 }}
-              >
-                <Box
-                  sx={{
-                    width: '100%',
-                    height: '100%',
-                    borderRadius: '50%',
-                    border: `1px dashed ${c.primary}88`,
-                    bgcolor: c.surface,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: c.primary,
-                  }}
-                >
-                  <Sparkles size={17} style={{ marginBottom: '-1px' }} />
-                  <span style={{ fontWeight: 900, fontSize: '0.82rem', letterSpacing: '0.04em' }}>HJM</span>
-                </Box>
-              </Box>
+              />
+            </Box>
 
-              {/* Titles below seal */}
-              <Box sx={{ mt: '12px' }}>
-                <Box sx={{ fontSize: '0.98rem', fontWeight: 800, color: c.text, fontFamily: fonts.display, letterSpacing: '-0.01em', lineHeight: 1.25 }}>
+            {/* Titles below seal */}
+            {!sidebarCollapsed && (
+              <Box sx={{ mt: '10px', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%', textAlign: 'center' }}>
+                <Box sx={{ fontSize: '0.96rem', fontWeight: 800, color: c.text, fontFamily: fonts.display, letterSpacing: '-0.01em', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   HJM Dental Laboratory
                 </Box>
-                <Box sx={{ fontSize: '0.74rem', color: c.textMute, fontWeight: 500, mt: '3px' }}>
+                <Box sx={{ fontSize: '0.73rem', color: c.textMute, fontWeight: 500, mt: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Management Information System
                 </Box>
               </Box>
-            </Link>
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              padding: '18px 8px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              borderBottom: `1px solid ${c.border}`,
-            }}
-          >
-            <Link to="/" style={{ textDecoration: 'none' }}>
-              <Box
-                sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  p: '2px',
-                  border: `2px solid ${c.primary}`,
-                  bgcolor: c.surfaceAlt,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                }}
-              >
-                <Box
-                  sx={{
-                    width: '100%',
-                    height: '100%',
-                    borderRadius: '50%',
-                    bgcolor: c.surface,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: c.primary,
-                    fontWeight: 800,
-                    fontSize: '0.72rem',
-                  }}
-                >
-                  HJM
-                </Box>
-              </Box>
-            </Link>
-          </Box>
-        )}
+            )}
+          </Link>
+        </Box>
 
         {/* Navigation Sections */}
-        <Box sx={{ flex: 1, padding: sidebarCollapsed ? '16px 8px' : '16px 12px', overflowY: 'auto' }}>
+        <Box
+          sx={{
+            flex: 1,
+            padding: sidebarCollapsed ? '16px 8px' : '14px 12px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none', width: 0, height: 0 },
+            msOverflowStyle: 'none',
+          }}
+        >
           {!sidebarCollapsed && <div className="hjm-sidebar-section-title">Main</div>}
           {renderNavList(mainNav)}
 
@@ -494,6 +459,9 @@ export default function Layout() {
             alignItems: 'center',
             justifyContent: sidebarCollapsed ? 'center' : 'space-between',
             gap: '8px',
+            flexShrink: 0,
+            overflow: 'hidden',
+            whiteSpace: 'nowrap',
           }}
         >
           {!sidebarCollapsed ? (
@@ -584,13 +552,12 @@ export default function Layout() {
           MAIN CONTENT AREA (Top Bar + Responsive Viewport)
           ==================================================================== */}
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Top App Bar */}
+        {/* Top App Bar (Transparent & Borderless, search centered) */}
         <Box
           component="header"
           sx={{
-            height: 56,
-            bgcolor: c.surface,
-            borderBottom: `1px solid ${c.border}`,
+            height: 60,
+            bgcolor: 'transparent',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -601,8 +568,19 @@ export default function Layout() {
             gap: '16px',
           }}
         >
-          {/* Search Bar */}
-          <Box sx={{ display: 'flex', alignItems: 'center', flex: 1, maxWidth: 440 }}>
+          {/* Left Spacer to balance right tools and center search engine */}
+          <Box sx={{ flex: 1, display: { xs: 'none', md: 'flex' } }} />
+
+          {/* Search Bar (Centered in the middle) */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '100%',
+              maxWidth: 480,
+            }}
+          >
             <Box sx={{ width: '100%' }}>
               <GlobalSearch
                 darkMode={darkMode}
@@ -614,89 +592,144 @@ export default function Layout() {
             </Box>
           </Box>
 
-          {/* Right Tools (Accessibility, Theme, Alerts) */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Text Scale Buttons */}
+          {/* Right Tools (Unified Capsule Container for the 4 Options) */}
+          <Box
+            sx={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+            }}
+          >
+            {/* Rectangle with Round Sides (Unified Controls Pill) */}
             <Box
-              role="group"
-              aria-label="Text size"
               sx={{
-                display: 'flex',
-                gap: '2px',
-                bgcolor: c.surfaceAlt,
-                borderRadius: '6px',
-                padding: '2px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 6px',
+                borderRadius: '9999px',
+                bgcolor: c.surface,
                 border: `1px solid ${c.border}`,
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
               }}
             >
-              {textSizes.map((s) => (
-                <button
-                  key={s.value}
-                  type="button"
-                  onClick={() => setUiScale(s.value)}
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    border: 'none',
-                    background: uiScale === s.value ? c.surface : 'transparent',
-                    color: uiScale === s.value ? c.primary : c.textMute,
-                    boxShadow: uiScale === s.value ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                  aria-label={s.aria}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </Box>
+              {/* Option 1: Text Scale Buttons */}
+              <Box
+                role="group"
+                aria-label="Text size"
+                sx={{
+                  display: 'flex',
+                  gap: '2px',
+                  bgcolor: c.surfaceAlt,
+                  borderRadius: '9999px',
+                  padding: '2px 4px',
+                }}
+              >
+                {textSizes.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setUiScale(s.value)}
+                    style={{
+                      padding: '3px 8px',
+                      borderRadius: '9999px',
+                      border: 'none',
+                      background: uiScale === s.value ? c.surface : 'transparent',
+                      color: uiScale === s.value ? c.primary : c.textMute,
+                      boxShadow: uiScale === s.value ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                    aria-label={s.aria}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </Box>
 
-            {/* Dark / Light Toggle */}
-            <button
-              type="button"
-              className="hjm-chrome-btn"
-              onClick={() => setDarkMode(!darkMode)}
-              aria-label="Toggle color mode"
-            >
-              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
+              <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
 
-            {/* Notifications Bell */}
-            <Box sx={{ position: 'relative' }}>
+              {/* Option 2: Dark / Light Toggle */}
               <button
                 type="button"
-                className="hjm-chrome-btn"
-                onClick={() => setAlertsOpen((o) => !o)}
-                aria-label="Notifications"
-                style={{ position: 'relative' }}
+                onClick={() => setDarkMode(!darkMode)}
+                aria-label="Toggle color mode"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'transparent',
+                  color: c.textSoft,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
+                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
-                <Bell size={15} />
-                {unreadCount > 0 && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: -3,
-                      right: -3,
-                      minWidth: 16,
-                      height: 16,
-                      padding: '0 4px',
-                      borderRadius: '8px',
-                      backgroundColor: c.warning,
-                      color: '#FFFFFF',
-                      fontSize: '0.62rem',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {unreadCount}
-                  </span>
-                )}
+                {darkMode ? <Sun size={15} /> : <Moon size={15} />}
               </button>
 
-              {/* Notification Popover Dropdown */}
+              <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
+
+              {/* Option 3: Notifications Bell */}
+              <Box sx={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setAlertsOpen((o) => !o)}
+                  aria-label="Notifications"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    border: 'none',
+                    background: alertsOpen ? c.surfaceAlt : 'transparent',
+                    color: alertsOpen ? c.primary : c.textSoft,
+                    cursor: 'pointer',
+                    position: 'relative',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = alertsOpen ? c.surfaceAlt : 'transparent')}
+                  title="Notifications"
+                >
+                  <Bell size={15} />
+                  {unreadCount > 0 && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 1,
+                        right: 1,
+                        minWidth: 15,
+                        height: 15,
+                        padding: '0 3px',
+                        borderRadius: '8px',
+                        backgroundColor: c.warning,
+                        color: '#FFFFFF',
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                      }}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* Notification Popover Dropdown */}
               {alertsOpen && (
                 <>
                   <Box
@@ -733,7 +766,7 @@ export default function Layout() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Bell size={16} style={{ color: c.primary }} />
                         <span style={{ fontSize: '0.9rem', fontWeight: 700, color: c.text }}>
-                          Laboratory Alerts
+                          Notification
                         </span>
                         {unreadCount > 0 ? (
                           <span
@@ -1038,8 +1071,34 @@ export default function Layout() {
                 </>
               )}
             </Box>
+
+            <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
+
+            {/* Option 4: Settings Icon Link */}
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                color: location.pathname === '/settings' ? c.primary : c.textSoft,
+                backgroundColor: location.pathname === '/settings' ? c.surfaceAlt : 'transparent',
+                textDecoration: 'none',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = location.pathname === '/settings' ? c.surfaceAlt : 'transparent')}
+              title="Settings"
+            >
+              <SettingsIcon size={16} />
+            </Link>
           </Box>
         </Box>
+      </Box>
 
         {/* ====================================================================
             MAXIMIZED FULL NOTIFICATION CENTER MODAL

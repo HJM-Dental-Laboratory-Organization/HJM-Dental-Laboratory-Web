@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Box } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
 import DashboardHeader from '../shared/components/DashboardHeader'
+import { Pagination } from '../shared/ui'
 
 interface DueItem {
   id?: number
@@ -74,9 +75,9 @@ const sampleDueItems: DueItem[] = [
 
 const DashboardDue: React.FC = () => {
   const { darkMode } = useTheme()
-  const [dueItems, setDueItems] = useState<DueItem[]>(sampleDueItems)
+  const [dueItems] = useState<DueItem[]>(sampleDueItems)
   const [currentPage, setCurrentPage] = useState(1)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const itemsPerPage = 10
 
@@ -86,9 +87,6 @@ const DashboardDue: React.FC = () => {
   const textColor = darkMode ? '#e7ecf3' : '#101319'
   const borderColor = darkMode ? '#2a2f3a' : '#e5e7eb'
   const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
-  const tableHeaderBg = darkMode ? '#1d222b' : '#f1f4f9'
-  const tableRowBg = darkMode ? '#171a21' : '#ffffff'
-  const tableRowAltBg = darkMode ? '#0f1115' : '#f1f4f9'
 
   // Helper function to parse due date and determine status
   const getDueStatus = (dueDateStr: string): 'overdue' | 'today' | 'upcoming' => {
@@ -529,69 +527,15 @@ const DashboardDue: React.FC = () => {
             )}
 
             {totalPages > 1 && (
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  marginTop: '16px',
-                  paddingTop: '12px',
-                  borderTop: `1px solid ${borderColor}`,
-                }}
-              >
-                <button
-                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  style={{
-                    padding: '6px 12px',
-                    backgroundColor: currentPage === 1 ? panel2Color : '#2f7dff',
-                    color: currentPage === 1 ? mutedColor : '#ffffff',
-                    border: `1px solid ${borderColor}`,
-                    borderRadius: '6px',
-                    cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  Previous
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    style={{
-                      padding: '6px 10px',
-                      backgroundColor: currentPage === page ? '#2f7dff' : panel2Color,
-                      color: currentPage === page ? '#ffffff' : textColor,
-                      border: `1px solid ${borderColor}`,
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    {page}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                  disabled={currentPage === totalPages}
-                  style={{
-                    padding: '6px 12px',
-                    backgroundColor: currentPage === totalPages ? panel2Color : '#2f7dff',
-                    color: currentPage === totalPages ? mutedColor : '#ffffff',
-                    border: `1px solid ${borderColor}`,
-                    borderRadius: '6px',
-                    cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  Next
-                </button>
+              <Box sx={{ mt: 2 }}>
+                <Pagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  totalItems={dueItems.length}
+                  pageSize={itemsPerPage}
+                  itemLabel="cases"
+                  onPageChange={setCurrentPage}
+                />
               </Box>
             )}
           </>

@@ -2,20 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Box, CircularProgress } from '@mui/material'
 import {
-  Inbox,
-  Send,
-  FileText,
-  Calendar,
-  Layers,
   CheckCircle2,
   Clock,
   AlertCircle,
   ArrowRight,
-  TrendingUp,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Button, Card, EmptyState, StatusPill, getStatusMeta } from '../shared/ui'
-import { useDesign, Tone } from '../theme/design'
+import { useDesign } from '../theme/design'
 import { api } from '../services/axiosInstance'
 
 interface Summary {
@@ -48,7 +42,7 @@ const emptySummary: Summary = {
 }
 
 const DashboardDB: React.FC = () => {
-  const { c, fonts } = useDesign()
+  const { c } = useDesign()
 
   const [summary, setSummary] = useState<Summary>(emptySummary)
   const [recent, setRecent] = useState<RecentOrder[]>([])
@@ -329,7 +323,7 @@ const DashboardDB: React.FC = () => {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Clock size={16} style={{ color: c.warning }} />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>In Progress / Pending</span>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Pending</span>
                   </Box>
                   <strong style={{ fontSize: '1rem', color: c.text }}>{summary.pending}</strong>
                 </Box>
@@ -353,7 +347,7 @@ const DashboardDB: React.FC = () => {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <AlertCircle size={16} style={{ color: c.danger }} />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Declined / Cancelled</span>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Cancelled</span>
                   </Box>
                   <strong style={{ fontSize: '1rem', color: c.text }}>{summary.declined}</strong>
                 </Box>

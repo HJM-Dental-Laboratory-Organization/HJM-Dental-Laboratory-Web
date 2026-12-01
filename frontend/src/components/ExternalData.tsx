@@ -57,7 +57,7 @@ const ExternalData: React.FC = () => {
       const response = await clinicService.getAll()
       setClinics(response.value || [])
       setCurrentPage(1)
-    } catch (err) {
+    } catch {
       setSnackbar({ open: true, message: 'Failed to load dentists', severity: 'error' })
     } finally {
       setLoading(false)
@@ -66,7 +66,7 @@ const ExternalData: React.FC = () => {
 
   // Filter and sort clinics
   const processedClinics = useMemo(() => {
-    let filtered = clinics.filter((clinic) => {
+    const filtered = clinics.filter((clinic) => {
       const searchLower = searchTerm.toLowerCase()
       return (
         (clinic.clinicName || '').toLowerCase().includes(searchLower) ||
@@ -768,11 +768,23 @@ const ExternalData: React.FC = () => {
       </Dialog>
 
       {/* Snackbar */}
-      <Snackbar open={snackbar.open} autoHideDuration={4000} onClose={handleCloseSnackbar}>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{ top: '24px !important', right: '24px !important', zIndex: 9999 }}
+      >
         <Alert
           onClose={handleCloseSnackbar}
           severity={snackbar.severity as any}
-          sx={{ width: '100%' }}
+          sx={{
+            width: '100%',
+            fontSize: '0.92rem',
+            fontWeight: 600,
+            borderRadius: '12px',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
+          }}
         >
           {snackbar.message}
         </Alert>
