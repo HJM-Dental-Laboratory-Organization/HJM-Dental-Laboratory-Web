@@ -87,19 +87,30 @@ function requestLogger(req, res, next) {
     const duration = Date.now() - startTime;
     
     // Prepare log data
+    const fullPath = req.originalUrl || req.path;
     const logData = {
       method: req.method,
-      path: req.path,
+      path: fullPath,
       ip: req.ip || req.connection.remoteAddress,
       timestamp: new Date().toISOString(),
       statusCode: res.statusCode,
       duration: `${duration}ms`,
       userAgent: req.get('user-agent')
     };
-    
-    // Add user ID if authenticated
+
+    // Add user ID & role if authenticated
     if (req.user && req.user.userID) {
       logData.userId = req.user.userID;
+      if (req.user.role) logData.role = req.user.role;
+    }
+
+    if (process.env.NODE_ENV !== 'test') {
+      const actor = req.user?.userID
+        ? `user=${req.user.userID}(${req.user.role || 'user'})`
+        : 'guest';
+      console.log(
+        `[AUDIT] ${req.method} ${fullPath} -> ${res.statusCode} (${duration}ms) | ${actor}`,
+      );
     }
     
     // Add query parameters if present (sanitized)
