@@ -655,23 +655,9 @@ export default function Layout() {
               {/* Option 2: Dark / Light Toggle */}
               <button
                 type="button"
+                className="hjm-icon-pill-btn"
                 onClick={() => setDarkMode(!darkMode)}
                 aria-label="Toggle color mode"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'transparent',
-                  color: c.textSoft,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                 title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
                 {darkMode ? <Sun size={15} /> : <Moon size={15} />}
@@ -683,24 +669,10 @@ export default function Layout() {
               <Box sx={{ position: 'relative' }}>
                 <button
                   type="button"
+                  className={`hjm-icon-pill-btn${alertsOpen ? ' is-active' : ''}`}
                   onClick={() => setAlertsOpen((o) => !o)}
                   aria-label="Notifications"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    border: 'none',
-                    background: alertsOpen ? c.surfaceAlt : 'transparent',
-                    color: alertsOpen ? c.primary : c.textSoft,
-                    cursor: 'pointer',
-                    position: 'relative',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = alertsOpen ? c.surfaceAlt : 'transparent')}
+                  style={{ position: 'relative' }}
                   title="Notifications"
                 >
                   <Bell size={15} />
@@ -1077,21 +1049,8 @@ export default function Layout() {
             {/* Option 4: Settings Icon Link */}
             <Link
               to="/settings"
+              className={`hjm-icon-pill-btn${location.pathname === '/settings' ? ' is-active' : ''}`}
               aria-label="Settings"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                color: location.pathname === '/settings' ? c.primary : c.textSoft,
-                backgroundColor: location.pathname === '/settings' ? c.surfaceAlt : 'transparent',
-                textDecoration: 'none',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = c.surfaceAlt)}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = location.pathname === '/settings' ? c.surfaceAlt : 'transparent')}
               title="Settings"
             >
               <SettingsIcon size={16} />

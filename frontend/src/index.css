@@ -287,6 +287,31 @@ aside *::-webkit-scrollbar {
   }
 }
 
+.hjm-icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: none;
+  background-color: transparent;
+  color: var(--c-text-soft, #475569);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.hjm-icon-pill-btn.is-active {
+  background-color: var(--c-surface-alt, #F1F5F9);
+  color: var(--c-primary, #0284C7);
+}
+@media (hover: hover) {
+  .hjm-icon-pill-btn:hover {
+    background-color: var(--c-surface-alt, #F1F5F9);
+    color: var(--c-text, #0F172A);
+  }
+}
+
 /* ==========================================================================
    Form Controls
    ========================================================================== */
