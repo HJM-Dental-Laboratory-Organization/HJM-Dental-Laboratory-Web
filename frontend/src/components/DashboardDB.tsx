@@ -179,12 +179,22 @@ const DashboardDB: React.FC = () => {
             <Box sx={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
               <CircularProgress size={32} sx={{ color: c.primary }} />
             </Box>
+          ) : loadError ? (
+            <EmptyState
+              title="Unable to load recent orders"
+              message="Check your session or database connection, then retry."
+              action={
+                <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
+                  Retry
+                </Button>
+              }
+            />
           ) : recent.length === 0 ? (
             <EmptyState
               title="No active cases found"
               message="New patient prescriptions will appear here once submitted."
               action={
-                <Link to="/in" className="hjm-btn hjm-btn--primary" style={{ textDecoration: 'none' }}>
+                <Link to="/in/new" className="hjm-btn hjm-btn--primary" style={{ textDecoration: 'none' }}>
                   Create First Job Order
                 </Link>
               }
@@ -254,7 +264,7 @@ const DashboardDB: React.FC = () => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px' }}>
                   <span style={{ fontWeight: 600, color: c.textSoft }}>On-Time Completion Rate</span>
                   <strong style={{ color: c.primary, fontVariantNumeric: 'tabular-nums' }}>
-                    {summary.completionRate !== null ? `${summary.completionRate}%` : '12%'}
+                    {summary.completionRate !== null ? `${summary.completionRate}%` : '0%'}
                   </strong>
                 </Box>
                 <Box
@@ -269,7 +279,7 @@ const DashboardDB: React.FC = () => {
                   <Box
                     sx={{
                       height: '100%',
-                      width: `${summary.completionRate || 12}%`,
+                      width: `${summary.completionRate ?? 0}%`,
                       bgcolor: c.primary,
                       borderRadius: 4,
                       transition: 'width 0.4s ease',
@@ -278,79 +288,33 @@ const DashboardDB: React.FC = () => {
                 </Box>
               </Box>
 
-              {/* Status Counts */}
+              {/* Status Counts (DRY mapped & aligned with KPI labels) */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '11px 16px',
-                    borderRadius: '8px',
-                    bgcolor: c.surfaceAlt,
-                    border: `1px solid ${c.border}`,
-                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-                    transition: 'all 0.15s ease',
-                    '&:hover': {
-                      borderColor: c.borderStrong,
-                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle2 size={16} style={{ color: c.success }} />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Completed</span>
+                {[
+                  { label: 'Accepted / Completed', count: summary.accepted, icon: <CheckCircle2 size={16} style={{ color: c.success }} /> },
+                  { label: 'Pending / In Queue', count: summary.pending, icon: <Clock size={16} style={{ color: c.warning }} /> },
+                  { label: 'Declined', count: summary.declined, icon: <AlertCircle size={16} style={{ color: c.danger }} /> },
+                ].map((item) => (
+                  <Box
+                    key={item.label}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '11px 16px',
+                      borderRadius: '8px',
+                      bgcolor: c.surfaceAlt,
+                      border: `1px solid ${c.border}`,
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {item.icon}
+                      <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>{item.label}</span>
+                    </Box>
+                    <strong style={{ fontSize: '1rem', color: c.text }}>{item.count}</strong>
                   </Box>
-                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.accepted}</strong>
-                </Box>
-
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '11px 16px',
-                    borderRadius: '8px',
-                    bgcolor: c.surfaceAlt,
-                    border: `1px solid ${c.border}`,
-                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-                    transition: 'all 0.15s ease',
-                    '&:hover': {
-                      borderColor: c.borderStrong,
-                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={16} style={{ color: c.warning }} />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Pending</span>
-                  </Box>
-                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.pending}</strong>
-                </Box>
-
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '11px 16px',
-                    borderRadius: '8px',
-                    bgcolor: c.surfaceAlt,
-                    border: `1px solid ${c.border}`,
-                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-                    transition: 'all 0.15s ease',
-                    '&:hover': {
-                      borderColor: c.borderStrong,
-                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                    },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <AlertCircle size={16} style={{ color: c.danger }} />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>Cancelled</span>
-                  </Box>
-                  <strong style={{ fontSize: '1rem', color: c.text }}>{summary.declined}</strong>
-                </Box>
+                ))}
               </Box>
             </Box>
           </Card>
