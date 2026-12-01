@@ -1,449 +1,541 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { Box } from '@mui/material'
+import {
+  Search,
+  Truck,
+  CheckCircle2,
+  PackageCheck,
+  Calendar,
+  ClipboardCheck,
+} from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign } from '../theme/design'
-import { Card, Button, Field, Modal, ConfirmDialog, useToast, Pagination } from '../shared/ui'
-import { PlusCircle, Search, Edit3, Trash2, Users, Mail, MapPin, Building2, UserCheck } from 'lucide-react'
+import {
+  Button,
+  Field,
+  Modal,
+  StatusPill,
+  useToast,
+  Pagination,
+} from '../shared/ui'
+import { JobOrder } from '../types/api'
 
-export interface Dentist {
-  fullName: string
-  clinicName: string
-  address: string
-  phone: string
-  mobile: string
-  email: string
+type OutboundFilter = 'all' | 'ready' | 'in-progress' | 'completed'
+
+const OUTBOUND_STATUSES = new Set(['accepted', 'in-progress', 'completed'])
+
+const GRID_COLS = {
+  xs: '1fr',
+  md: '1fr 1.1fr 1.4fr 0.85fr 0.85fr auto',
+}
+
+const parseTitle = (desc?: string) => {
+  if (!desc) return 'Custom Dental Restoration'
+  const first = desc.split('|')[0]?.trim() || ''
+  return first.replace(/^Type:\s*/i, '') || 'Custom Dental Restoration'
+}
+
+const formatDate = (iso?: string | null) =>
+  iso
+    ? new Date(iso).toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : 'N/A'
+
+const getOutboundBadge = (status?: string) => {
+  const s = String(status || '').toLowerCase()
+  if (s === 'completed') return { label: 'DELIVERED', tone: 'success' as const }
+  if (s === 'accepted') return { label: 'OUT FOR DELIVERY', tone: 'primary' as const }
+  return { label: 'IN PRODUCTION', tone: 'warning' as const }
 }
 
 const DashboardOut: React.FC = () => {
-  const { c } = useDesign()
+  const { c, fonts } = useDesign()
   const { show, toast } = useToast()
 
-  const [dentists, setDentists] = useState<Dentist[]>([])
+  const [cases, setCases] = useState<JobOrder[]>([])
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedRow, setSelectedRow] = useState<number | null>(null)
+  const [statusFilter, setStatusFilter] = useState<OutboundFilter>('all')
   const [currentPage, setCurrentPage] = useState(1)
-  const [showModal, setShowModal] = useState(false)
-  const [isEditMode, setIsEditMode] = useState(false)
-  const [showAllCustomers, setShowAllCustomers] = useState(false)
-  const [adminMode, setAdminMode] = useState(false)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [dentistToDelete, setDentistToDelete] = useState<Dentist | null>(null)
+  const [signOffCase, setSignOffCase] = useState<JobOrder | null>(null)
+  const [actionMode, setActionMode] = useState<'dispatch' | 'deliver'>('deliver')
+  const [receivedBy, setReceivedBy] = useState('')
+  const [courierName, setCourierName] = useState('')
+  const [deliveryNotes, setDeliveryNotes] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const [formData, setFormData] = useState<Dentist>({
-    fullName: '',
-    clinicName: '',
-    address: '',
-    phone: '',
-    mobile: '',
-    email: '',
-  })
-
-  // Fetch real clients from database API
-  const fetchDentists = useCallback(async () => {
+  const fetchOutboundCases = useCallback(async () => {
     try {
-      const res = await api.get('/clients')
-      const clientData = res.data?.data || res.data || []
-      if (Array.isArray(clientData)) {
-        const mapped: Dentist[] = clientData.map((client: any) => ({
-          fullName: client.clientName || 'Dr. Client',
-          clinicName: client.clinicName || `Clinic #${client.clinicID || 1}`,
-          address: client.clinicAddress || client.address || 'On file',
-          phone: client.phone || 'N/A',
-          mobile: client.contactInfo || 'On file',
-          email:
-            client.email ||
-            (client.contactInfo && client.contactInfo.includes('@')
-              ? client.contactInfo
-              : `client${client.clientID}@clinic.local`),
-        }))
-        setDentists(mapped)
+      const res = await api.get('/joborders')
+      const rows: JobOrder[] = res.data?.data || res.data || []
+      if (Array.isArray(rows)) {
+        const outbound = rows
+          .filter((jo) =>
+            OUTBOUND_STATUSES.has(String(jo.jobOrderStatus || '').toLowerCase())
+          )
+          .sort((a, b) => b.jobOrderID - a.jobOrderID)
+        setCases(outbound)
       }
     } catch {
-      // Handled by empty state / auth interceptor
+      // Handled by auth interceptor / empty state
     }
   }, [])
 
   useEffect(() => {
-    fetchDentists()
-  }, [fetchDentists])
+    fetchOutboundCases()
+  }, [fetchOutboundCases])
 
   useEventStream(() => {
-    fetchDentists()
+    fetchOutboundCases()
   })
 
-  // Filter dentists by search
-  const filteredDentists = dentists.filter((d) => {
-    if (!searchQuery) return true
-    const q = searchQuery.toLowerCase()
+  const filteredCases = cases.filter((jo) => {
+    const status = String(jo.jobOrderStatus || '').toLowerCase()
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'ready' && status === 'accepted') ||
+      (statusFilter === 'in-progress' && status === 'in-progress') ||
+      (statusFilter === 'completed' && status === 'completed')
+
+    if (!matchesStatus) return false
+    if (!searchQuery.trim()) return true
+
+    const q = searchQuery.toLowerCase().trim()
     return (
-      d.fullName.toLowerCase().includes(q) ||
-      d.clinicName.toLowerCase().includes(q) ||
-      d.mobile.includes(q) ||
-      d.email.toLowerCase().includes(q)
+      String(jo.jobOrderID).includes(q) ||
+      (jo.patientName || '').toLowerCase().includes(q) ||
+      (jo.clientName || jo.dentistName || '').toLowerCase().includes(q) ||
+      (jo.jobOrderDescription || '').toLowerCase().includes(q)
     )
   })
 
-  const rowsPerPage = showAllCustomers ? filteredDentists.length || 1 : 6
-  const totalPages = Math.ceil(filteredDentists.length / rowsPerPage) || 1
-  const startIndex = (currentPage - 1) * rowsPerPage
-  const paginatedDentists = filteredDentists.slice(startIndex, startIndex + rowsPerPage)
+  const pageSize = 8
+  const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize))
+  const paginatedCases = filteredCases.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  )
 
-  const handleAdminAction = () => {
-    const next = !adminMode
-    setAdminMode(next)
-    show(
-      next
-        ? 'Admin mode enabled: global directory management active.'
-        : 'Admin mode disabled.',
-      next ? 'success' : 'info'
-    )
+  const openSignOffModal = (jo: JobOrder, mode: 'dispatch' | 'deliver') => {
+    setSignOffCase(jo)
+    setActionMode(mode)
+    setReceivedBy(mode === 'deliver' ? jo.dentistName || jo.clientName || '' : '')
+    setCourierName('')
+    setDeliveryNotes('')
   }
 
-  const handleShowAllCustomers = () => {
-    const next = !showAllCustomers
-    setShowAllCustomers(next)
-    setCurrentPage(1)
-    show(
-      next ? 'Displaying all customer records.' : 'Displaying paginated view.',
-      'info'
-    )
-  }
-
-  const handleOpenAddModal = () => {
-    setFormData({
-      fullName: '',
-      clinicName: '',
-      address: '',
-      phone: '',
-      mobile: '',
-      email: '',
-    })
-    setIsEditMode(false)
-    setShowModal(true)
-  }
-
-  const handleOpenEditModal = (dentist: Dentist) => {
-    setFormData({ ...dentist })
-    setIsEditMode(true)
-    setShowModal(true)
-  }
-
-  const handleSaveModal = () => {
-    if (!formData.fullName.trim() || !formData.clinicName.trim()) {
-      show('Please provide at least Dentist Full Name and Clinic Name.', 'error')
+  const handleConfirmRelease = async () => {
+    if (!signOffCase) return
+    if (actionMode === 'deliver' && !receivedBy.trim()) {
+      show('Please enter who received the delivery at the clinic.', 'error')
+      return
+    }
+    if (actionMode === 'dispatch' && !courierName.trim()) {
+      show('Please enter the assigned rider / courier name.', 'error')
       return
     }
 
-    if (isEditMode) {
-      setDentists(
-        dentists.map((d) => (d.fullName === formData.fullName ? { ...formData } : d))
+    setSubmitting(true)
+    try {
+      const stamp = new Date().toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+      const logEntry =
+        actionMode === 'dispatch'
+          ? `[DISPATCHED ${stamp}] Courier: ${courierName.trim()}${
+              deliveryNotes.trim() ? ` | Note: ${deliveryNotes.trim()}` : ''
+            }`
+          : `[SIGNED OFF ${stamp}] Received by: ${receivedBy.trim()}${
+              courierName.trim() ? ` | Courier: ${courierName.trim()}` : ''
+            }${deliveryNotes.trim() ? ` | Note: ${deliveryNotes.trim()}` : ''}`
+
+      const nextStatus = actionMode === 'dispatch' ? 'accepted' : 'completed'
+      const mergedRemarks = signOffCase.remarks
+        ? `${signOffCase.remarks} • ${logEntry}`
+        : logEntry
+
+      await api.put(`/joborders/${signOffCase.jobOrderID}`, {
+        jobOrderStatus: nextStatus,
+        remarks: mergedRemarks,
+      })
+
+      show(
+        actionMode === 'dispatch'
+          ? `Case #${signOffCase.jobOrderID} marked Out for Delivery.`
+          : `Case #${signOffCase.jobOrderID} signed off as Delivered.`,
+        'success'
       )
-      show(`Updated records for ${formData.fullName}!`, 'success')
-    } else {
-      setDentists([formData, ...dentists])
-      show(`${formData.fullName} added to directory successfully!`, 'success')
+      setSignOffCase(null)
+      await fetchOutboundCases()
+    } catch {
+      show('Failed to update delivery status. Please try again.', 'error')
+    } finally {
+      setSubmitting(false)
     }
-    setShowModal(false)
   }
 
-  const handlePromptDelete = (dentist: Dentist) => {
-    setDentistToDelete(dentist)
-    setDeleteConfirmOpen(true)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!dentistToDelete) return
-    setDentists(dentists.filter((d) => d.fullName !== dentistToDelete.fullName))
-    setDeleteConfirmOpen(false)
-    show(`${dentistToDelete.fullName} removed from directory.`, 'success')
-    setDentistToDelete(null)
-  }
+  const readyCount = cases.filter(
+    (jo) => String(jo.jobOrderStatus).toLowerCase() === 'accepted'
+  ).length
+  const deliveredCount = cases.filter(
+    (jo) => String(jo.jobOrderStatus).toLowerCase() === 'completed'
+  ).length
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header with Title matching Playwright Locator: 'Out-Cases & Customer Directory' */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <DashboardHeader
-        title="Out-Cases & Customer Directory"
-        subtitle="Manage dispatching, dentist clinic partners, and delivered restorations"
+        title="Out-Cases & Delivery Sign-Off"
+        subtitle="Dispatch finished restorations, assign couriers, and record clinic sign-offs"
       />
 
-      {/* Directory Management Card */}
-      <Card
-        title="Dentist & Clinic Directory"
-        subtitle="Active partner clinics and ordering dental professionals"
-        action={
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Button
-              variant={adminMode ? 'primary' : 'secondary'}
-              size="md"
-              onClick={handleAdminAction}
-            >
-              <UserCheck size={16} />
-              {adminMode ? 'Admin Active' : 'Admin'}
-            </Button>
-            <Button
-              variant={showAllCustomers ? 'primary' : 'secondary'}
-              size="md"
-              onClick={handleShowAllCustomers}
-            >
-              <Users size={16} />
-              {showAllCustomers ? 'Show Paginated View' : 'Show ALL Customers'}
-            </Button>
-            <Button variant="primary" size="md" onClick={handleOpenAddModal}>
-              <PlusCircle size={16} />
-              + Add New
-            </Button>
-          </div>
-        }
+      {/* Search & Filter Bar */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
+          p: '16px 20px',
+          bgcolor: c.surface,
+          borderRadius: '16px',
+          border: `1px solid ${c.border}`,
+          boxShadow: c.shadow,
+        }}
       >
-        {/* Search & Filter Bar */}
-        <div style={{ display: 'flex', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 260 }}>
-            <Search
-              size={18}
-              style={{
-                position: 'absolute',
-                left: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: c.textMute,
-              }}
-            />
-            <input
-              type="text"
-              placeholder="Search by dentist, clinic name, mobile or email..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value)
-                setCurrentPage(1)
-              }}
-              className="hjm-input"
-              style={{ paddingLeft: 42 }}
-              aria-label="Search dentists"
-            />
-          </div>
-          {searchQuery && (
-            <Button variant="secondary" size="md" onClick={() => setSearchQuery('')}>
-              Clear
-            </Button>
-          )}
-        </div>
-
-        {/* Dentists Table */}
-        <div style={{ overflowX: 'auto', borderRadius: 8, border: `1px solid ${c.border}` }}>
-          <table className="hjm-table">
-            <thead>
-              <tr>
-                <th>Dentist Full Name</th>
-                <th>Clinic Name</th>
-                <th>Clinic Address</th>
-                <th>Contact Phone</th>
-                <th>Email Address</th>
-                <th style={{ textAlign: 'center' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedDentists.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '36px 16px', color: c.textMute }}>
-                    No matching dentist clinics found for "{searchQuery}".
-                  </td>
-                </tr>
-              ) : (
-                paginatedDentists.map((dentist, idx) => {
-                  const isSelected = selectedRow === idx
-                  return (
-                    <tr
-                      key={dentist.fullName + idx}
-                      onClick={() => setSelectedRow(idx)}
-                      style={{
-                        cursor: 'pointer',
-                        backgroundColor: isSelected ? c.primarySoft : undefined,
-                      }}
-                    >
-                      <td style={{ fontWeight: 700, color: c.primaryHover }}>
-                        {dentist.fullName}
-                      </td>
-                      <td>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <Building2 size={15} style={{ color: c.primary }} />
-                          {dentist.clinicName}
-                        </span>
-                      </td>
-                      <td style={{ color: c.textMute }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <MapPin size={15} />
-                          {dentist.address}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13 }}>
-                          <span><strong>M:</strong> {dentist.mobile}</span>
-                          {dentist.phone !== 'N/A' && (
-                            <span style={{ color: c.textMute }}><strong>T:</strong> {dentist.phone}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td style={{ color: c.textMute }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <Mail size={14} />
-                          {dentist.email}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleOpenEditModal(dentist)
-                            }}
-                            aria-label={`Edit ${dentist.fullName}`}
-                          >
-                            <Edit3 size={15} />
-                            Edit
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="md"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handlePromptDelete(dentist)
-                            }}
-                            aria-label={`Delete ${dentist.fullName}`}
-                          >
-                            <Trash2 size={15} />
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Shared Modular Pagination & Count */}
-        {!showAllCustomers && filteredDentists.length > 0 && (
-          <Pagination
-            page={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredDentists.length}
-            pageSize={rowsPerPage}
-            itemLabel="dentists"
-            onPageChange={setCurrentPage}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '220px' }}>
+          <Search size={18} style={{ color: c.textSoft }} />
+          <input
+            type="text"
+            className="hjm-input"
+            style={{ border: 'none', background: 'transparent', padding: '6px 0' }}
+            placeholder="Search by Case #, patient, dentist, or restoration..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setCurrentPage(1)
+            }}
           />
-        )}
+        </Box>
 
-        {showAllCustomers && filteredDentists.length > 0 && (
-          <div
-            style={{
-              padding: '14px 20px',
-              borderTop: `1px solid ${c.border}`,
-              backgroundColor: c.surface,
-              fontSize: '0.85rem',
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            maxWidth: '100%',
+          }}
+        >
+          {[
+            { id: 'all', label: `All Outbound (${cases.length})` },
+            { id: 'ready', label: `Out for Delivery (${readyCount})` },
+            { id: 'in-progress', label: 'In Production' },
+            { id: 'completed', label: `Delivered (${deliveredCount})` },
+          ].map((tab) => {
+            const active = statusFilter === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.id as OutboundFilter)
+                  setCurrentPage(1)
+                }}
+                style={{
+                  padding: '6px 14px',
+                  minHeight: '36px',
+                  borderRadius: '20px',
+                  border: active ? `1px solid ${c.primary}` : `1px solid ${c.border}`,
+                  backgroundColor: active ? c.primary : c.surfaceAlt,
+                  color: active ? '#FFFFFF' : c.textSoft,
+                  fontSize: '0.82rem',
+                  fontWeight: active ? 700 : 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </Box>
+      </Box>
+
+      {/* Outbound Table / Responsive Cards */}
+      {paginatedCases.length === 0 ? (
+        <Box
+          sx={{
+            textAlign: 'center',
+            p: '48px 24px',
+            bgcolor: c.surface,
+            borderRadius: '16px',
+            border: `1px solid ${c.border}`,
+          }}
+        >
+          <PackageCheck size={40} style={{ color: c.textMute, margin: '0 auto 12px' }} />
+          <Box sx={{ fontSize: '1rem', fontWeight: 600, color: c.text }}>
+            No outbound cases found
+          </Box>
+          <Box sx={{ fontSize: '0.84rem', color: c.textSoft, mt: '4px' }}>
+            Cases marked In-Progress, Accepted, or Completed will appear here for dispatch and sign-off.
+          </Box>
+        </Box>
+      ) : (
+        <Box
+          sx={{
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
+            borderRadius: '16px',
+            boxShadow: c.shadow,
+            overflow: 'hidden',
+          }}
+        >
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'grid' },
+              gridTemplateColumns: GRID_COLS,
+              gap: '16px',
+              px: '20px',
+              py: '12px',
+              bgcolor: c.surfaceAlt,
+              borderBottom: `1px solid ${c.border}`,
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
               color: c.textMute,
             }}
           >
-            <span>Showing all <strong style={{ color: c.text }}>{filteredDentists.length}</strong> dentists (unpaginated)</span>
-          </div>
-        )}
-      </Card>
+            <span>Case & Patient</span>
+            <span>Clinic / Dentist</span>
+            <span>Restoration & Sign-Off</span>
+            <span>Due Date</span>
+            <span>Status</span>
+            <span style={{ textAlign: 'right' }}>Action</span>
+          </Box>
 
-      {/* Add / Edit Dentist Modal */}
+          {paginatedCases.map((jo, idx) => {
+            const badge = getOutboundBadge(jo.jobOrderStatus)
+            const isCompleted = String(jo.jobOrderStatus).toLowerCase() === 'completed'
+            const isDispatched = String(jo.jobOrderStatus).toLowerCase() === 'accepted'
+            const isLast = idx === paginatedCases.length - 1
+
+            return (
+              <Box
+                key={jo.jobOrderID}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: GRID_COLS,
+                  alignItems: { md: 'center' },
+                  gap: { xs: '10px', md: '16px' },
+                  px: { xs: '16px', md: '20px' },
+                  py: { xs: '16px', md: '14px' },
+                  borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
+                }}
+              >
+                {/* Case # & Patient */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <span
+                      style={{
+                        fontFamily: fonts.display,
+                        fontWeight: 700,
+                        color: c.primary,
+                        marginRight: '8px',
+                      }}
+                    >
+                      #{jo.jobOrderID}
+                    </span>
+                    <span style={{ fontWeight: 600, color: c.text }}>
+                      {jo.patientName || 'Anonymous'}
+                    </span>
+                  </Box>
+                  <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+                    <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                  </Box>
+                </Box>
+
+                {/* Clinic / Dentist */}
+                <Box sx={{ fontSize: '0.85rem', color: c.textSoft }}>
+                  {jo.clientName || jo.dentistName || `Client #${jo.clientID}`}
+                </Box>
+
+                {/* Restoration + Sign-off note */}
+                <Box sx={{ minWidth: 0 }}>
+                  <Box
+                    sx={{
+                      fontSize: '0.86rem',
+                      fontWeight: 600,
+                      color: c.text,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {parseTitle(jo.jobOrderDescription)}
+                  </Box>
+                  {jo.remarks && (
+                    <Box
+                      sx={{
+                        fontSize: '0.75rem',
+                        color: c.textSoft,
+                        mt: '2px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {jo.remarks}
+                    </Box>
+                  )}
+                </Box>
+
+                {/* Due Date */}
+                <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', color: c.text }}>
+                  <Calendar size={14} style={{ color: c.primary }} />
+                  <span>{formatDate(jo.dueDate)}</span>
+                </Box>
+
+                {/* Desktop Status */}
+                <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+                  <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                </Box>
+
+                {/* Action */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                  {!isCompleted && !isDispatched && (
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      icon={<Truck size={15} />}
+                      onClick={() => openSignOffModal(jo, 'dispatch')}
+                      style={{ minHeight: '44px' }}
+                    >
+                      Dispatch
+                    </Button>
+                  )}
+                  {!isCompleted ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      icon={<ClipboardCheck size={15} />}
+                      onClick={() => openSignOffModal(jo, 'deliver')}
+                      style={{ minHeight: '44px' }}
+                    >
+                      Sign Off
+                    </Button>
+                  ) : (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: c.success,
+                        minHeight: '44px',
+                      }}
+                    >
+                      <CheckCircle2 size={15} /> Signed Off
+                    </span>
+                  )}
+                </Box>
+              </Box>
+            )
+          })}
+        </Box>
+      )}
+
+      {totalPages > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </Box>
+      )}
+
+      {/* Dispatch / Delivery Sign-off Modal */}
       <Modal
-        open={showModal}
-        onClose={() => setShowModal(false)}
-        title={isEditMode ? 'Edit Partner Dentist' : 'Add New Partner Dentist'}
-        subtitle="Complete the clinic and contact information below"
+        open={Boolean(signOffCase)}
+        onClose={() => setSignOffCase(null)}
+        title={
+          actionMode === 'dispatch'
+            ? `Dispatch Case #${signOffCase?.jobOrderID}`
+            : `Delivery Sign-Off • Case #${signOffCase?.jobOrderID}`
+        }
+        subtitle={
+          signOffCase
+            ? `${signOffCase.patientName || 'Patient'} • ${
+                signOffCase.clientName || signOffCase.dentistName || ''
+              }`
+            : undefined
+        }
         footer={
           <>
-            <Button variant="secondary" size="md" onClick={() => setShowModal(false)}>
+            <Button variant="secondary" size="md" onClick={() => setSignOffCase(null)}>
               Cancel
             </Button>
-            <Button variant="primary" size="md" onClick={handleSaveModal}>
-              {isEditMode ? 'Update Records' : 'Save Dentist'}
+            <Button
+              variant="primary"
+              size="md"
+              disabled={submitting}
+              onClick={handleConfirmRelease}
+            >
+              {submitting
+                ? 'Saving...'
+                : actionMode === 'dispatch'
+                  ? 'Confirm Dispatch'
+                  : 'Confirm Sign-Off'}
             </Button>
           </>
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Field label="Dentist Full Name" required hint="Include title, e.g. Dr. Maria Santos">
-            <input
-              type="text"
-              className="hjm-input"
-              value={formData.fullName}
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              placeholder="Dr. John Doe"
-            />
-          </Field>
-          <Field label="Clinic Name" required hint="Name of dental practice">
-            <input
-              type="text"
-              className="hjm-input"
-              value={formData.clinicName}
-              onChange={(e) => setFormData({ ...formData, clinicName: e.target.value })}
-              placeholder="Smile Dental Clinic"
-            />
-          </Field>
-          <Field label="Clinic Complete Address" hint="Street, city or building unit">
-            <input
-              type="text"
-              className="hjm-input"
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              placeholder="123 Main St., Quezon City"
-            />
-          </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Field label="Mobile Phone" required hint="e.g. 0917-123-4567">
+          {actionMode === 'deliver' && (
+            <Field label="Received By (Clinic Staff / Dentist)" required>
               <input
                 type="text"
                 className="hjm-input"
-                value={formData.mobile}
-                onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                placeholder="0917-123-4567"
+                value={receivedBy}
+                onChange={(e) => setReceivedBy(e.target.value)}
+                placeholder="e.g. Dr. John Doe / Front Desk Ana"
               />
             </Field>
-            <Field label="Landline Phone (Optional)">
-              <input
-                type="text"
-                className="hjm-input"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="123-4567"
-              />
-            </Field>
-          </div>
-          <Field label="Email Address" hint="For invoicing and status updates">
+          )}
+          <Field
+            label="Assigned Courier / Rider"
+            required={actionMode === 'dispatch'}
+          >
             <input
-              type="email"
+              type="text"
               className="hjm-input"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="dentist@clinic.com"
+              value={courierName}
+              onChange={(e) => setCourierName(e.target.value)}
+              placeholder="e.g. Kuya Ronald (Motorcycle)"
+            />
+          </Field>
+          <Field label="Release / Delivery Notes (Optional)">
+            <textarea
+              className="hjm-input"
+              rows={2}
+              value={deliveryNotes}
+              onChange={(e) => setDeliveryNotes(e.target.value)}
+              placeholder="e.g. Left with clinic receptionist, shade guide returned"
             />
           </Field>
         </div>
       </Modal>
-
-      {/* Delete Confirmation */}
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        title="Remove Dentist from Directory?"
-        message={`Are you sure you want to remove ${dentistToDelete?.fullName || 'this record'}? This action cannot be undone.`}
-        confirmLabel="Remove Dentist"
-        danger
-        onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          setDeleteConfirmOpen(false)
-          setDentistToDelete(null)
-        }}
-      />
 
       {toast}
     </div>
