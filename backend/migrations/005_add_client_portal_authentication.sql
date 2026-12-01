@@ -10,7 +10,7 @@ MODIFY COLUMN role ENUM('admin','manager','technician','staff','client','dentist
 ALTER TABLE invitation 
 MODIFY COLUMN role ENUM('admin','manager','technician','staff','client','dentist') DEFAULT 'staff';
 
--- 3. Seed dedicated client accounts (password: client123)
+-- 3. Seed dedicated client accounts (password: Password123*)
 -- Dynamically reference valid existing client and clinic records
 SET @c1 := (SELECT clientID FROM client ORDER BY clientID ASC LIMIT 1);
 SET @c2 := (SELECT clientID FROM client ORDER BY clientID ASC LIMIT 1 OFFSET 1);
@@ -18,8 +18,8 @@ SET @cl1 := (SELECT clinicID FROM clinic ORDER BY clinicID ASC LIMIT 1);
 SET @cl2 := (SELECT clinicID FROM clinic ORDER BY clinicID ASC LIMIT 1 OFFSET 1);
 
 INSERT INTO user (username, email, password_hash, fullName, role, clientID, clinicID, status) VALUES
-('smiledental', 'client@smiledental.com', '$2a$10$fSIxoDX9O4DSt8F.29uChekqgEBtQkzXnAs7WhIqgnAoJ2TXWlS7S', 'Dr. John Doe (Smile Dental)', 'client', @c1, @cl1, 'active'),
-('dentist_maria', 'dentist@hjmclinic.com', '$2a$10$fSIxoDX9O4DSt8F.29uChekqgEBtQkzXnAs7WhIqgnAoJ2TXWlS7S', 'Dr. Maria Santos, DMD', 'dentist', @c2, @cl2, 'active')
+('smiledental', 'client1@gmail.com', '$2a$10$kAk8Jd7B52Un/jHhLR.jzOI5Qy.WiA95DQSl8Yglp7cUaxzu0zNIi', 'Dr. John Doe (Smile Dental)', 'client', @c1, @cl1, 'active'),
+('dentist_maria', 'client2@gmail.com', '$2a$10$kAk8Jd7B52Un/jHhLR.jzOI5Qy.WiA95DQSl8Yglp7cUaxzu0zNIi', 'Dr. Maria Santos, DMD', 'dentist', @c2, @cl2, 'active')
 ON DUPLICATE KEY UPDATE 
   password_hash = VALUES(password_hash),
   role = VALUES(role),
