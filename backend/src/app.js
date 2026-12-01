@@ -76,13 +76,47 @@ app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
 app.use('/api/payments', paymentRoutes);
 app.use('/api/users', userRoutes);
 
-// Notifications endpoint for dashboard alerts
-app.get('/api/notifications', authenticateToken, (req, res) => {
-  return sendSuccess(res, [
-    { id: 1, case_id: 'JO-101', message: 'New Job Order received from Smile Dental', status: 'pending' },
-    { id: 2, case_id: 'JO-102', message: 'Crown & Bridge case approved by Dr. Doe', status: 'accepted' },
-    { id: 3, case_id: 'JO-103', message: 'Denture repair order ready for delivery', status: 'accepted' }
-  ], 200);
+// Notifications endpoint for dashboard alerts (live from recent job orders)
+app.get('/api/notifications', authenticateToken, async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+    const jobOrderService = new JobOrderService();
+    const jobOrders = await jobOrderService.getJobOrders();
+    const sorted = (jobOrders || [])
+      .slice()
+      .sort((a, b) => (b.jobOrderID || 0) - (a.jobOrderID || 0))
+      .slice(0, limit);
+
+    const alerts = sorted.map((job) => {
+      const raw = String(job.jobOrderStatus || '').toLowerCase().trim();
+      let status = 'pending';
+      let title = 'Needs Review';
+      if (['completed', 'complete', 'accepted', 'delivered'].includes(raw)) {
+        status = 'ready';
+        title = 'Completed & Ready';
+      } else if (['in-progress', 'in progress'].includes(raw)) {
+        status = 'accepted';
+        title = 'In Production';
+      } else if (['declined', 'cancelled', 'rejected'].includes(raw)) {
+        status = 'declined';
+        title = 'Case Declined';
+      }
+      const who = job.patientName || 'Unnamed Patient';
+      const clinic = job.client_name || job.clinic_name || `Client #${job.clientID}`;
+      return {
+        id: job.jobOrderID,
+        case_id: `#${job.jobOrderID}`,
+        title,
+        message: `${who} · ${clinic}`,
+        status,
+        dateAdded: job.dateAdded || null,
+      };
+    });
+
+    return sendSuccess(res, alerts, 200);
+  } catch (err) {
+    return sendSuccess(res, [], 200);
+  }
 });
 
 // 5. Global Search Endpoint (/api/search?q=...)
