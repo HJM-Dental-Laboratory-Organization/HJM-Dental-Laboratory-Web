@@ -4,7 +4,7 @@ const { z } = require('zod');
  * Job order status enum
  * Validates: Requirements 6.6
  */
-const jobOrderStatusEnum = z.enum(['new', 'in-progress', 'completed', 'cancelled', 'accepted', 'declined']);
+const jobOrderStatusEnum = z.enum(['new', 'needs-review', 'in-progress', 'completed', 'cancelled', 'accepted', 'declined']);
 
 /**
  * Create job order validation schema
