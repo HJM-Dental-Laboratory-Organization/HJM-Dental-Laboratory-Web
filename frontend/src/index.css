@@ -265,6 +265,8 @@ aside *::-webkit-scrollbar {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 6px 10px;
   border-radius: 6px;
   background-color: var(--c-surface, #FFFFFF);
@@ -276,11 +278,13 @@ aside *::-webkit-scrollbar {
   cursor: pointer;
   transition: all 0.12s ease;
 }
-.hjm-chrome-btn:hover {
-  background-color: var(--c-surface-alt, #F1F5F9);
-  border-color: var(--c-border-strong, #94A3B8);
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
-  color: var(--c-text, #0F172A);
+@media (hover: hover) {
+  .hjm-chrome-btn:hover {
+    background-color: var(--c-surface-alt, #F1F5F9);
+    border-color: var(--c-border-strong, #94A3B8);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+    color: var(--c-text, #0F172A);
+  }
 }
 
 /* ==========================================================================
