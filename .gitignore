@@ -6,3 +6,5 @@ dist/
 .vscode/
 *.db
 .env
+GEMINI.md
+Persona.md
