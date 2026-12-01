@@ -1,20 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { Box } from '@mui/material'
-import {
-  FileText,
-  User,
-  Sparkles,
-  Send,
-  RotateCcw,
-  Stethoscope,
-} from 'lucide-react'
+import { User, Sparkles, Send, RotateCcw } from 'lucide-react'
 import { Button, Card, Field } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
 import { useAuth } from '../../context/AuthContext'
 import { clientService, jobOrderService } from '../../services'
 import { ToothChartSelector } from './ToothChartSelector'
-import { ShadeSelector, ShadeSpecs } from './ShadeSelector'
-import { FileUploadZone, AttachedFile } from './FileUploadZone'
 
 export interface DigitalRxFormProps {
   onSuccess?: (newOrder: any) => void
@@ -34,6 +25,22 @@ const RESTORATION_TYPES = [
   { id: 'hawley', name: 'Orthodontic Retainer (Hawley / Essix)', category: 'Appliances & Ortho', days: 3 },
 ]
 
+const VITA_SHADES = [
+  'A1', 'A2', 'A3', 'A3.5', 'A4',
+  'B1', 'B2', 'B3', 'B4',
+  'C1', 'C2', 'C3', 'C4',
+  'D2', 'D3', 'D4',
+  'BL1', 'BL2', 'BL3', 'BL4',
+]
+
+const PHYSICAL_ITEMS = [
+  'Alginate / Silicone Impression',
+  'Stone Model / Cast',
+  'Bite Wax Rim',
+  'Articulator',
+  'Shade Tab',
+]
+
 const computeDueDate = (days: number): string => {
   const d = new Date()
   d.setDate(d.getDate() + days)
@@ -44,32 +51,21 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const { c } = useDesign()
   const { user } = useAuth()
   const lockedClientId = (user as any)?.clientID as number | undefined
+
   const [loading, setLoading] = useState(false)
   const [clients, setClients] = useState<any[]>([])
   const [selectedClientId, setSelectedClientId] = useState<number | ''>(lockedClientId || '')
-
-  // Form State
   const [patientName, setPatientName] = useState('')
-  const [patientAge, setPatientAge] = useState('')
-  const [patientGender, setPatientGender] = useState<'Male' | 'Female' | 'Other'>('Male')
   const [restorationType, setRestorationType] = useState(RESTORATION_TYPES[0].name)
   const [selectedTeeth, setSelectedTeeth] = useState<number[]>([11])
   const [quantity, setQuantity] = useState(1)
   const [dueDate, setDueDate] = useState(() => computeDueDate(RESTORATION_TYPES[0].days))
-  const [shadeSpecs, setShadeSpecs] = useState<ShadeSpecs>({
-    shadeGuide: 'VITA Classical',
-    bodyShade: 'A2',
-    stumpShade: 'None',
-    translucency: 'High Translucency (HT)',
-    glazeTexture: 'Natural Satin Glaze',
-  })
-  const [files, setFiles] = useState<AttachedFile[]>([])
-  const [clinicalNotes, setClinicalNotes] = useState('')
-  const [hasPhysicalItems, setHasPhysicalItems] = useState(false)
+  const [bodyShade, setBodyShade] = useState('A2')
+  const [translucency, setTranslucency] = useState('High Translucency (HT)')
   const [physicalItemsList, setPhysicalItemsList] = useState<string[]>([])
+  const [clinicalNotes, setClinicalNotes] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
-  // Load clients / dentists (lock to logged-in client when present)
   useEffect(() => {
     clientService
       .getAll()
@@ -85,25 +81,22 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
       .catch(() => {})
   }, [lockedClientId])
 
-  const handleRestorationChange = (name: string) => {
-    setRestorationType(name)
-    const match = RESTORATION_TYPES.find((t) => t.name === name)
-    if (match) setDueDate(computeDueDate(match.days))
-  }
-
-  // Auto-update quantity based on selected teeth
   useEffect(() => {
     if (selectedTeeth.length > 0) {
       setQuantity(selectedTeeth.length)
     }
   }, [selectedTeeth])
 
+  const handleRestorationChange = (name: string) => {
+    setRestorationType(name)
+    const match = RESTORATION_TYPES.find((t) => t.name === name)
+    if (match) setDueDate(computeDueDate(match.days))
+  }
+
   const togglePhysicalItem = (item: string) => {
-    if (physicalItemsList.includes(item)) {
-      setPhysicalItemsList(physicalItemsList.filter((i) => i !== item))
-    } else {
-      setPhysicalItemsList([...physicalItemsList, item])
-    }
+    setPhysicalItemsList((prev) =>
+      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item],
+    )
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -111,7 +104,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
     setErrorMsg('')
 
     if (!patientName.trim()) {
-      setErrorMsg('Please enter the patient name or ID.')
+      setErrorMsg('Please enter the patient name or code.')
       return
     }
     if (selectedTeeth.length === 0) {
@@ -122,16 +115,12 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
     setLoading(true)
     try {
       const teethFormatted = selectedTeeth.map((t) => `#${t}`).join(', ')
-      const shadeLabel = `${quantity} Unit(s) - ${shadeSpecs.bodyShade} (${teethFormatted})`
       const encoderName = (user as any)?.fullName || (user as any)?.username || 'Client Portal'
       const descParts = [
         `Type: ${restorationType}`,
-        `Units/shade: ${shadeLabel}`,
-        hasPhysicalItems && physicalItemsList.length > 0
-          ? `Items: ${physicalItemsList.join(', ')}`
-          : '',
+        `Units/shade: ${quantity} Unit(s) - ${bodyShade} (${teethFormatted})`,
+        physicalItemsList.length > 0 ? `Items: ${physicalItemsList.join(', ')}` : '',
         `Encoded by: ${encoderName}`,
-        files.length > 0 ? `Files: ${files.map((f) => f.name).join(', ')}` : '',
         clinicalNotes.trim() ? `Remarks: ${clinicalNotes.trim()}` : '',
       ]
         .filter(Boolean)
@@ -148,38 +137,42 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
         jobOrderQuantity: quantity,
         jobOrderDescription: descParts,
         remarks: clinicalNotes.trim(),
-        note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${shadeSpecs.bodyShade} • ${shadeSpecs.translucency}`,
+        note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${bodyShade} • ${translucency}`,
       }
 
       const res = await jobOrderService.create(payload)
       setLoading(false)
-      if (onSuccess) {
-        onSuccess(res?.data || res)
-      }
+      if (onSuccess) onSuccess(res?.data || res)
     } catch (err: any) {
       setLoading(false)
-      setErrorMsg(err.response?.data?.message || err.message || 'Failed to submit Job Order.')
+      setErrorMsg(
+        err.response?.data?.error?.message ||
+          err.response?.data?.message ||
+          err.message ||
+          'Failed to submit Job Order.',
+      )
     }
   }
 
   const handleReset = () => {
     setPatientName('')
-    setPatientAge('')
     setSelectedTeeth([11])
+    setBodyShade('A2')
+    setPhysicalItemsList([])
     setClinicalNotes('')
-    setFiles([])
     setErrorMsg('')
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: 1080 }}>
         {errorMsg && (
           <Box
+            role="alert"
             sx={{
               padding: '12px 16px',
               borderRadius: '10px',
-              bgcolor: `${c.danger}18`,
+              bgcolor: c.dangerSoft,
               border: `1px solid ${c.danger}`,
               color: c.danger,
               fontSize: '0.88rem',
@@ -190,83 +183,41 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
           </Box>
         )}
 
-        {/* Section 1: Clinic & Patient Demographics */}
+        {/* Card 1: Patient & Restoration */}
         <Card
-          title="Patient & Prescription Details"
-          subtitle="Record patient identification and selecting dentist"
-          icon={<User size={22} />}
-        >
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: '16px' }}>
-            <Field label="Dentist / Partner Clinic" required>
-              <select
-                className="hjm-input"
-                value={lockedClientId || selectedClientId}
-                disabled={Boolean(lockedClientId)}
-                onChange={(e) => setSelectedClientId(e.target.value ? Number(e.target.value) : '')}
-              >
-                {clients.map((cli) => (
-                  <option key={cli.clientID} value={cli.clientID}>
-                    {cli.clientName} {cli.contactInfo ? `(${cli.contactInfo})` : ''}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Patient Full Name / Code" required hint="Used on physical lab pan and invoice">
-              <input
-                type="text"
-                className="hjm-input"
-                placeholder="e.g. Maria Santos (or PT-8491)"
-                value={patientName}
-                onChange={(e) => setPatientName(e.target.value)}
-                required
-              />
-            </Field>
-
-            <Field label="Target Due / Fitting Date" required hint="Standard turnaround is 3-5 business days">
-              <input
-                type="date"
-                className="hjm-input"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                required
-              />
-            </Field>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <Field label="Patient Age">
-                <input
-                  type="number"
-                  className="hjm-input"
-                  placeholder="e.g. 34"
-                  value={patientAge}
-                  onChange={(e) => setPatientAge(e.target.value)}
-                />
-              </Field>
-              <Field label="Gender">
-                <select
-                  className="hjm-input"
-                  value={patientGender}
-                  onChange={(e) => setPatientGender(e.target.value as any)}
-                >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </Field>
-            </Box>
-          </Box>
-        </Card>
-
-        {/* Section 2: Restoration & Tooth Selection */}
-        <Card
-          title="Odontogram & Restoration Specifications"
-          subtitle="Choose the restoration and mark teeth on the interactive chart"
-          icon={<Sparkles size={22} />}
+          title="Patient & Prescription"
+          subtitle="Core case details and tooth chart"
+          icon={<User size={20} />}
         >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' }, gap: '16px' }}>
-              <Field label="Restoration Type & Material" required>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: '16px' }}>
+              <Field label="Partner Clinic" required>
+                <select
+                  className="hjm-input"
+                  value={lockedClientId || selectedClientId}
+                  disabled={Boolean(lockedClientId)}
+                  onChange={(e) => setSelectedClientId(e.target.value ? Number(e.target.value) : '')}
+                >
+                  {clients.map((cli) => (
+                    <option key={cli.clientID} value={cli.clientID}>
+                      {cli.clientName}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Patient Name / Code" required>
+                <input
+                  type="text"
+                  className="hjm-input"
+                  placeholder="e.g. Maria Santos"
+                  value={patientName}
+                  onChange={(e) => setPatientName(e.target.value)}
+                  required
+                />
+              </Field>
+
+              <Field label="Restoration Type" required>
                 <select
                   className="hjm-input"
                   value={restorationType}
@@ -280,95 +231,102 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 </select>
               </Field>
 
-              <Field label="Prescription Quantity" hint="Calculated from selected teeth">
-                <input
-                  type="number"
-                  min="1"
-                  max="32"
-                  className="hjm-input"
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value) || 1)}
-                />
-              </Field>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: '12px' }}>
+                <Field label="Target Due Date" required>
+                  <input
+                    type="date"
+                    className="hjm-input"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="Units">
+                  <input
+                    type="number"
+                    min="1"
+                    max="32"
+                    className="hjm-input"
+                    value={quantity}
+                    onChange={(e) => setQuantity(Number(e.target.value) || 1)}
+                  />
+                </Field>
+              </Box>
             </Box>
 
-            {/* Tooth Chart */}
             <ToothChartSelector selectedTeeth={selectedTeeth} onChange={setSelectedTeeth} />
           </Box>
         </Card>
 
-        {/* Section 3: Shade & Esthetics */}
+        {/* Card 2: Shade, Physical Materials & Clinical Notes */}
         <Card
-          title="Shade, Translucency & Esthetics"
-          subtitle="Define shades according to standard dental shade guides"
-          icon={<Stethoscope size={22} />}
-        >
-          <ShadeSelector value={shadeSpecs} onChange={setShadeSpecs} />
-        </Card>
-
-        {/* Section 4: Scans, Digital Files & Logistics */}
-        <Card
-          title="Digital Scans & Supporting Files"
-          subtitle="Attach intraoral STL scans, bite registration, and clinical shade photographs"
-          icon={<FileText size={22} />}
+          title="Shade & Clinical Instructions"
+          subtitle="Vita shade, physical items sent, and technician notes"
+          icon={<Sparkles size={20} />}
         >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <FileUploadZone files={files} onFilesChange={setFiles} maxSizeMB={50} />
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: '16px' }}>
+              <Field label="Vita Classical Shade">
+                <select
+                  className="hjm-input"
+                  value={bodyShade}
+                  onChange={(e) => setBodyShade(e.target.value)}
+                >
+                  {VITA_SHADES.map((shade) => (
+                    <option key={shade} value={shade}>
+                      Shade {shade}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-            {/* Physical Material Check */}
-            <Box
-              sx={{
-                padding: '16px',
-                borderRadius: '12px',
-                bgcolor: c.surfaceAlt,
-                border: `1px solid ${c.border}`,
-              }}
-            >
-              <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontWeight: 600, color: c.text }}>
-                <input
-                  type="checkbox"
-                  checked={hasPhysicalItems}
-                  onChange={(e) => setHasPhysicalItems(e.target.checked)}
-                  style={{ width: '18px', height: '18px', accentColor: c.primary }}
-                />
-                Sending physical materials (Impression trays, bite wax, stone model, or articulator)
-              </label>
-
-              {hasPhysicalItems && (
-                <Box sx={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                  {['Alginate / Silicone Impression', 'Stone Model / Cast', 'Bite Wax Rim', 'Semi-Adjustable Articulator', 'Shade Tab'].map((item) => {
-                    const checked = physicalItemsList.includes(item)
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => togglePhysicalItem(item)}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: checked ? `2px solid ${c.primary}` : `1px solid ${c.border}`,
-                          backgroundColor: checked ? `${c.primary}22` : c.surface,
-                          color: checked ? c.primary : c.text,
-                          fontSize: '0.82rem',
-                          fontWeight: checked ? 700 : 500,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {checked ? '✓ ' : '+ '}
-                        {item}
-                      </button>
-                    )
-                  })}
-                </Box>
-              )}
+              <Field label="Translucency">
+                <select
+                  className="hjm-input"
+                  value={translucency}
+                  onChange={(e) => setTranslucency(e.target.value)}
+                >
+                  <option value="High Translucency (HT)">High Translucency (HT)</option>
+                  <option value="Multi-Layer Gradation (ML)">Multi-Layer Gradation (ML)</option>
+                  <option value="Medium Opacity (MO)">Medium Opacity (MO)</option>
+                </select>
+              </Field>
             </Box>
 
-            {/* Instructions */}
-            <Field label="Special Clinical Instructions / Technician Notes">
+            <Field label="Physical Materials Included">
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', pt: '4px' }}>
+                {PHYSICAL_ITEMS.map((item) => {
+                  const checked = physicalItemsList.includes(item)
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => togglePhysicalItem(item)}
+                      style={{
+                        minHeight: 44,
+                        padding: '8px 14px',
+                        borderRadius: '8px',
+                        border: checked ? `2px solid ${c.primary}` : `1px solid ${c.border}`,
+                        backgroundColor: checked ? c.primarySoft : c.surfaceAlt,
+                        color: checked ? c.primary : c.text,
+                        fontSize: '0.84rem',
+                        fontWeight: checked ? 700 : 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {checked ? '✓ ' : '+ '}
+                      {item}
+                    </button>
+                  )
+                })}
+              </Box>
+            </Field>
+
+            <Field label="Clinical Instructions / Technician Notes">
               <textarea
                 className="hjm-input"
                 rows={3}
-                placeholder="e.g. Provide light proximal contacts; leave 0.5mm occlusal clearance for antagonist..."
+                placeholder="e.g. Light proximal contacts; 0.5mm occlusal clearance..."
                 value={clinicalNotes}
                 onChange={(e) => setClinicalNotes(e.target.value)}
               />
@@ -376,30 +334,21 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
           </Box>
         </Card>
 
-        {/* Action Buttons */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: '12px',
-            paddingTop: '8px',
-          }}
-        >
+        {/* Actions */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' }}>
           {onCancel && (
             <Button variant="ghost" onClick={onCancel} disabled={loading}>
               Cancel
             </Button>
           )}
           <Button variant="secondary" icon={<RotateCcw size={18} />} onClick={handleReset} disabled={loading}>
-            Reset Form
+            Reset
           </Button>
-          <Button type="submit" variant="primary" icon={<Send size={18} />} loading={loading}>
-            Submit Digital Rx Order
+          <Button type="submit" variant="primary" size="lg" icon={<Send size={18} />} loading={loading}>
+            Submit Digital Rx
           </Button>
         </Box>
       </Box>
     </form>
   )
 }
-
