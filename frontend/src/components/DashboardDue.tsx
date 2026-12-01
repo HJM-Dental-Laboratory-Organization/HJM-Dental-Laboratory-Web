@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Box } from '@mui/material'
 import { useTheme } from '../context/ThemeContext'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Pagination } from '../shared/ui'
+import { clientService, jobOrderService } from '../services'
+import { useEventStream } from '../hooks/useEventStream'
 
 interface DueItem {
   id?: number
@@ -18,68 +20,89 @@ interface DueItem {
   status: string
 }
 
-const sampleDueItems: DueItem[] = [
-  {
-    id: 1,
-    caseType: 'Retainer',
-    dentist: 'Dr. Smith',
-    code: 'R-18093',
-    description: 'u/l hawley retainer',
-    dateIn: '24/03/2025',
-    time: '09:00',
-    patient: 'Jane Doe',
-    dueDate: '26-Mar-25',
-    dueTime: '--',
-    status: 'New',
-  },
-  {
-    id: 2,
-    caseType: 'Porcelain',
-    dentist: 'Dr. Adams',
-    code: 'PFM-18113',
-    description: 'u/2 units pfm',
-    dateIn: '24/03/2025',
-    time: '10:30',
-    patient: 'John Lee',
-    dueDate: '26-Mar-25',
-    dueTime: '--',
-    status: 'New',
-  },
-  {
-    id: 3,
-    caseType: 'PLASTIC J.C.',
-    dentist: 'Dr. Cruz',
-    code: 'PLSJ8087',
-    description: 'u/1 unit plastic jac',
-    dateIn: '24/03/2025',
-    time: '11:00',
-    patient: 'Maria S.',
-    dueDate: '26-Mar-25',
-    dueTime: '--',
-    status: 'New',
-  },
-  {
-    id: 4,
-    caseType: 'DENTURE',
-    dentist: 'Dr. Gomez',
-    code: 'D-18091',
-    description: 'u/ant post',
-    dateIn: '24/03/2025',
-    time: '13:00',
-    patient: 'Paul T.',
-    dueDate: '26-Mar-25',
-    dueTime: '--',
-    status: 'New',
-  },
-]
-
 const DashboardDue: React.FC = () => {
   const { darkMode } = useTheme()
-  const [dueItems] = useState<DueItem[]>(sampleDueItems)
+  const [dueItems, setDueItems] = useState<DueItem[]>([])
+  const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
-  const [isLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const itemsPerPage = 10
+
+  const loadDueItems = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const [ordersRes, clientsRes] = await Promise.all([
+        jobOrderService.getAll(),
+        clientService.getAll().catch(() => []),
+      ])
+      const ordersList: any[] = Array.isArray((ordersRes as any)?.data)
+        ? (ordersRes as any).data
+        : Array.isArray(ordersRes)
+          ? ordersRes
+          : []
+      const clientsList: any[] = Array.isArray((clientsRes as any)?.data)
+        ? (clientsRes as any).data
+        : Array.isArray(clientsRes)
+          ? clientsRes
+          : []
+      const clientMap = new Map<number, string>()
+      clientsList.forEach((cl) => clientMap.set(cl.clientID, cl.clientName))
+
+      const activeDue = ordersList
+        .filter((o) => {
+          const st = String(o.jobOrderStatus || '').toLowerCase()
+          return o.dueDate && !['completed', 'declined', 'cancelled'].includes(st)
+        })
+        .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+        .map((o): DueItem => {
+          const desc = String(o.jobOrderDescription || '').trim()
+          const typeMatch = desc.match(/Type:\s*([^|]+)/i)
+          return {
+            id: o.jobOrderID,
+            caseType: typeMatch ? typeMatch[1].trim() : 'Restoration',
+            dentist: clientMap.get(o.clientID) || `Client #${o.clientID}`,
+            code: `#${o.jobOrderID}`,
+            description: desc.split('|')[0]?.trim() || 'Dental Case',
+            dateIn: o.dateAdded
+              ? new Date(o.dateAdded).toLocaleDateString('en-GB')
+              : '—',
+            time: o.timeAdded ? String(o.timeAdded).slice(0, 5) : '--',
+            patient: o.patientName || 'Unnamed Patient',
+            dueDate: new Date(o.dueDate).toISOString().split('T')[0],
+            dueTime: '17:00',
+            status: String(o.jobOrderStatus || 'needs-review'),
+          }
+        })
+
+      setDueItems(activeDue)
+    } catch {
+      setError('Failed to load due dates from database.')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadDueItems()
+  }, [loadDueItems])
+
+  useEventStream(() => {
+    loadDueItems()
+  })
+
+  const filteredDueItems = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    if (!q) return dueItems
+    return dueItems.filter(
+      (item) =>
+        item.caseType.toLowerCase().includes(q) ||
+        item.dentist.toLowerCase().includes(q) ||
+        item.code.toLowerCase().includes(q) ||
+        item.patient.toLowerCase().includes(q),
+    )
+  }, [dueItems, searchTerm])
 
   const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
   const panelColor = darkMode ? '#171a21' : '#ffffff'
@@ -93,35 +116,8 @@ const DashboardDue: React.FC = () => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    let dueDate: Date
-    if (dueDateStr.includes('-')) {
-      const parts = dueDateStr.split('-')
-      const monthMap: { [key: string]: number } = {
-        Jan: 0,
-        Feb: 1,
-        Mar: 2,
-        Apr: 3,
-        May: 4,
-        Jun: 5,
-        Jul: 6,
-        Aug: 7,
-        Sep: 8,
-        Oct: 9,
-        Nov: 10,
-        Dec: 11,
-      }
-      const day = parseInt(parts[0])
-      const month = monthMap[parts[1]] || 0
-      const year = 2000 + parseInt(parts[2])
-      dueDate = new Date(year, month, day)
-    } else {
-      const parts = dueDateStr.split('/')
-      const day = parseInt(parts[0])
-      const month = parseInt(parts[1]) - 1
-      const year = parseInt(parts[2])
-      dueDate = new Date(year, month, day)
-    }
-
+    const dueDate = new Date(dueDateStr)
+    if (isNaN(dueDate.getTime())) return 'upcoming'
     dueDate.setHours(0, 0, 0, 0)
 
     if (dueDate < today) return 'overdue'
@@ -161,9 +157,9 @@ const DashboardDue: React.FC = () => {
     return { bgColor, textCol, label }
   }
 
-  const totalPages = Math.ceil(dueItems.length / itemsPerPage)
+  const totalPages = Math.ceil(filteredDueItems.length / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
-  const paginatedItems = dueItems.slice(startIndex, startIndex + itemsPerPage)
+  const paginatedItems = filteredDueItems.slice(startIndex, startIndex + itemsPerPage)
 
   return (
     <Box sx={{ bgcolor: bgColor, color: textColor }}>
@@ -171,7 +167,7 @@ const DashboardDue: React.FC = () => {
         title="Due Date Monitoring"
         subtitle="Track impending delivery deadlines and case milestones"
         stats={[
-          { label: 'Total Due', value: dueItems.length },
+          { label: 'Total Due', value: filteredDueItems.length },
           { label: 'Page', value: `${currentPage} of ${totalPages || 1}` },
         ]}
       />
@@ -202,6 +198,11 @@ const DashboardDue: React.FC = () => {
           <input
             type="text"
             placeholder="Search..."
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value)
+              setCurrentPage(1)
+            }}
             disabled={isLoading}
             style={{
               flex: 1,
@@ -492,7 +493,15 @@ const DashboardDue: React.FC = () => {
                         }}
                       >
                         <button
-                          onClick={() => alert(`Marked item ${item.code} as delivered`)}
+                          onClick={async () => {
+                            if (!item.id) return
+                            try {
+                              await jobOrderService.update(item.id, { jobOrderStatus: 'completed' as any })
+                              loadDueItems()
+                            } catch {
+                              setError(`Failed to mark ${item.code} as delivered.`)
+                            }
+                          }}
                           style={{
                             padding: '4px 8px',
                             backgroundColor: '#39d98a',
@@ -531,7 +540,7 @@ const DashboardDue: React.FC = () => {
                 <Pagination
                   page={currentPage}
                   totalPages={totalPages}
-                  totalItems={dueItems.length}
+                  totalItems={filteredDueItems.length}
                   pageSize={itemsPerPage}
                   itemLabel="cases"
                   onPageChange={setCurrentPage}

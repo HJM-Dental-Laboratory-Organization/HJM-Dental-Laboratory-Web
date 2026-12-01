@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
+import { useEventStream } from '../hooks/useEventStream'
 import { useDesign } from '../theme/design'
 import { Card, Button, Field, Modal, ConfirmDialog, useToast, Pagination } from '../shared/ui'
 import { PlusCircle, Search, Edit3, Trash2, Users, Mail, MapPin, Building2, UserCheck } from 'lucide-react'
@@ -14,38 +15,11 @@ export interface Dentist {
   email: string
 }
 
-const sampleDentists: Dentist[] = [
-  {
-    fullName: 'Dr. John Doe',
-    clinicName: 'Smile Dental Clinic',
-    address: '123 Main Street, Suite 4',
-    phone: '123-4567',
-    mobile: '0917-123-4567',
-    email: 'john@smile.com',
-  },
-  {
-    fullName: 'Dr. Jane Smith',
-    clinicName: 'Perfect Teeth Clinic',
-    address: '456 Oak Avenue',
-    phone: '456-7890',
-    mobile: '0918-987-6543',
-    email: 'jane@perfectteeth.com',
-  },
-  {
-    fullName: 'Dr. Michael Johnson',
-    clinicName: 'Bright Smile Dental',
-    address: '789 Pine Road',
-    phone: '789-0123',
-    mobile: '0919-555-5555',
-    email: 'michael@brightsmile.com',
-  },
-]
-
 const DashboardOut: React.FC = () => {
   const { c } = useDesign()
   const { show, toast } = useToast()
 
-  const [dentists, setDentists] = useState<Dentist[]>(sampleDentists)
+  const [dentists, setDentists] = useState<Dentist[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedRow, setSelectedRow] = useState<number | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
@@ -66,32 +40,37 @@ const DashboardOut: React.FC = () => {
   })
 
   // Fetch real clients from database API
-  useEffect(() => {
-    const fetchDentists = async () => {
-      try {
-        const res = await api.get('/clients')
-        const clientData = res.data?.data || res.data || []
-        if (Array.isArray(clientData) && clientData.length > 0) {
-          const mapped: Dentist[] = clientData.map((client: any) => ({
-            fullName: client.clientName || 'Dr. Client',
-            clinicName: client.clinicName || `Clinic #${client.clinicID || 1}`,
-            address: client.clinicAddress || client.address || 'Dental Street',
-            phone: client.phone || 'N/A',
-            mobile: client.contactInfo || '0917-0000000',
-            email:
-              client.email ||
-              (client.contactInfo && client.contactInfo.includes('@')
-                ? client.contactInfo
-                : `dentist${client.clientID}@clinic.com`),
-          }))
-          setDentists(mapped)
-        }
-      } catch (err) {
-        console.warn('Could not load live dentists from API:', err)
+  const fetchDentists = useCallback(async () => {
+    try {
+      const res = await api.get('/clients')
+      const clientData = res.data?.data || res.data || []
+      if (Array.isArray(clientData)) {
+        const mapped: Dentist[] = clientData.map((client: any) => ({
+          fullName: client.clientName || 'Dr. Client',
+          clinicName: client.clinicName || `Clinic #${client.clinicID || 1}`,
+          address: client.clinicAddress || client.address || 'On file',
+          phone: client.phone || 'N/A',
+          mobile: client.contactInfo || 'On file',
+          email:
+            client.email ||
+            (client.contactInfo && client.contactInfo.includes('@')
+              ? client.contactInfo
+              : `client${client.clientID}@clinic.local`),
+        }))
+        setDentists(mapped)
       }
+    } catch {
+      // Handled by empty state / auth interceptor
     }
-    fetchDentists()
   }, [])
+
+  useEffect(() => {
+    fetchDentists()
+  }, [fetchDentists])
+
+  useEventStream(() => {
+    fetchDentists()
+  })
 
   // Filter dentists by search
   const filteredDentists = dentists.filter((d) => {
