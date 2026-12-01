@@ -376,7 +376,6 @@ export default function Layout() {
                 width: sidebarCollapsed ? 48 : 68,
                 height: sidebarCollapsed ? 48 : 68,
                 borderRadius: '50%',
-                p: '4px',
                 border: `2px solid ${c.primary}`,
                 bgcolor: '#FFFFFF',
                 display: 'flex',
@@ -394,7 +393,8 @@ export default function Layout() {
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'contain',
+                  objectFit: 'cover',
+                  transform: 'scale(1.18)',
                   display: 'block',
                 }}
               />
