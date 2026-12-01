@@ -393,8 +393,8 @@ export default function Layout() {
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
-                  transform: 'scale(1.18)',
+                  objectFit: 'contain',
+                  transform: 'translate(-2px, 2px) scale(1.25)',
                   display: 'block',
                 }}
               />
