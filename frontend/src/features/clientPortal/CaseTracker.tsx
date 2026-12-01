@@ -558,6 +558,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                     borderRadius: '12px',
                     border: `1px solid ${c.border}`,
                     overflowX: 'auto',
+                    flexShrink: 0,
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: '540px' }}>
