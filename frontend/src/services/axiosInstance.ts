@@ -38,7 +38,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+    const errText = String(
+      error.response?.data?.error || error.response?.data?.message || '',
+    ).toLowerCase()
+    const isAuthExpired =
+      status === 401 || (status === 403 && errText.includes('expired'))
+
+    if (isAuthExpired) {
       const url = error.config?.url || ''
       if (
         !url.includes('/auth/login') &&
