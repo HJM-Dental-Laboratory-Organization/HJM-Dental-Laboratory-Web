@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Box, CircularProgress } from '@mui/material'
 import {
-  CheckCircle2,
-  Clock,
   AlertCircle,
   ArrowRight,
 } from 'lucide-react'
@@ -182,12 +180,7 @@ const DashboardDB: React.FC = () => {
           ) : loadError ? (
             <EmptyState
               title="Unable to load recent orders"
-              message="Check your session or database connection, then retry."
-              action={
-                <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
-                  Retry
-                </Button>
-              }
+              message="Use the Retry button above once your session or connection is restored."
             />
           ) : recent.length === 0 ? (
             <EmptyState
@@ -288,32 +281,35 @@ const DashboardDB: React.FC = () => {
                 </Box>
               </Box>
 
-              {/* Status Counts (DRY mapped & aligned with KPI labels) */}
+              {/* Actionable Lab Queue Shortcuts (avoids repeating top KPI numbers) */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
                 {[
-                  { label: 'Accepted / Completed', count: summary.accepted, icon: <CheckCircle2 size={16} style={{ color: c.success }} /> },
-                  { label: 'Pending / In Queue', count: summary.pending, icon: <Clock size={16} style={{ color: c.warning }} /> },
-                  { label: 'Declined', count: summary.declined, icon: <AlertCircle size={16} style={{ color: c.danger }} /> },
+                  { label: 'Review Incoming Cases', to: '/in' },
+                  { label: 'Check Upcoming Due Dates', to: '/due' },
+                  { label: 'Monitor Pick-ups & Dispatch', to: '/pickup' },
                 ].map((item) => (
-                  <Box
-                    key={item.label}
-                    sx={{
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '11px 16px',
+                      padding: '12px 16px',
+                      minHeight: '44px',
                       borderRadius: '8px',
-                      bgcolor: c.surfaceAlt,
+                      backgroundColor: c.surfaceAlt,
                       border: `1px solid ${c.border}`,
-                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                      color: c.text,
+                      textDecoration: 'none',
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                      boxSizing: 'border-box',
                     }}
                   >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {item.icon}
-                      <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>{item.label}</span>
-                    </Box>
-                    <strong style={{ fontSize: '1rem', color: c.text }}>{item.count}</strong>
-                  </Box>
+                    <span>{item.label}</span>
+                    <ArrowRight size={15} style={{ color: c.primary }} />
+                  </Link>
                 ))}
               </Box>
             </Box>
