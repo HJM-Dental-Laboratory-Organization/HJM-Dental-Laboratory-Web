@@ -6,6 +6,12 @@ const {
   NotFoundError
 } = require('../../shared/utils/errors');
 
+const toMysqlDate = (val) => {
+  if (!val) return null;
+  const d = val instanceof Date ? val : new Date(val);
+  return isNaN(d.getTime()) ? null : d;
+};
+
 /**
  * Job order service for job order management business logic
  * Validates: Requirements 6.1-6.10, 26.1
@@ -35,11 +41,11 @@ class JobOrderService {
         caseID: jobOrderData.caseID || null,
         technicianID: jobOrderData.technicianID || null,
         patientName: jobOrderData.patientName || null,
-        dateAdded: jobOrderData.dateAdded || new Date(),
+        dateAdded: toMysqlDate(jobOrderData.dateAdded) || new Date(),
         jobOrderStatus: jobOrderData.jobOrderStatus || 'new',
         jobOrderDescription: jobOrderData.jobOrderDescription || null,
         jobOrderQuantity: jobOrderData.jobOrderQuantity || 1,
-        dueDate: jobOrderData.dueDate || null,
+        dueDate: toMysqlDate(jobOrderData.dueDate),
         note: jobOrderData.note || null,
         remarks: jobOrderData.remarks || null
       };
@@ -159,6 +165,12 @@ class JobOrderService {
       }
       if (updateData.remarks !== undefined) {
         updateData.remarks = updateData.remarks?.trim() || null;
+      }
+      if (updateData.dateAdded !== undefined) {
+        updateData.dateAdded = toMysqlDate(updateData.dateAdded);
+      }
+      if (updateData.dueDate !== undefined) {
+        updateData.dueDate = toMysqlDate(updateData.dueDate);
       }
 
       // Update job order
