@@ -4,14 +4,13 @@ import {
   FileText,
   User,
   Sparkles,
-  Calendar,
   Send,
   RotateCcw,
   Stethoscope,
-  Info,
 } from 'lucide-react'
 import { Button, Card, Field } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
+import { useAuth } from '../../context/AuthContext'
 import { clientService, jobOrderService } from '../../services'
 import { ToothChartSelector } from './ToothChartSelector'
 import { ShadeSelector, ShadeSpecs } from './ShadeSelector'
@@ -23,23 +22,31 @@ export interface DigitalRxFormProps {
 }
 
 const RESTORATION_TYPES = [
-  { id: 'zirconia_ml', name: 'Zirconia 3D Multi-Layer Crown', category: 'Fixed Prosthodontics' },
-  { id: 'zirconia_solid', name: 'Full Contour Solid Zirconia', category: 'Fixed Prosthodontics' },
-  { id: 'emax_press', name: 'IPS e.max Press Crown / Veneer', category: 'Fixed Prosthodontics' },
-  { id: 'pfm', name: 'Porcelain-Fused-to-Metal (PFM)', category: 'Fixed Prosthodontics' },
-  { id: 'implant_crown', name: 'Screw-Retained Implant Crown', category: 'Implantology' },
-  { id: 'acrylic_denture', name: 'Complete Acrylic Denture (Upper/Lower)', category: 'Removable Prosthetics' },
-  { id: 'valplast', name: 'Flexible Partial Denture (Valplast)', category: 'Removable Prosthetics' },
-  { id: 'cast_partial', name: 'Cast Partial Denture (Vitallium / Co-Cr)', category: 'Removable Prosthetics' },
-  { id: 'nightguard', name: 'Hard/Soft Dual Laminate Nightguard', category: 'Appliances & Ortho' },
-  { id: 'hawley', name: 'Orthodontic Retainer (Hawley / Essix)', category: 'Appliances & Ortho' },
+  { id: 'zirconia_ml', name: 'Zirconia 3D Multi-Layer Crown', category: 'Fixed Prosthodontics', days: 5 },
+  { id: 'zirconia_solid', name: 'Full Contour Solid Zirconia', category: 'Fixed Prosthodontics', days: 5 },
+  { id: 'emax_press', name: 'IPS e.max Press Crown / Veneer', category: 'Fixed Prosthodontics', days: 5 },
+  { id: 'pfm', name: 'Porcelain-Fused-to-Metal (PFM)', category: 'Fixed Prosthodontics', days: 5 },
+  { id: 'implant_crown', name: 'Screw-Retained Implant Crown', category: 'Implantology', days: 7 },
+  { id: 'acrylic_denture', name: 'Complete Acrylic Denture (Upper/Lower)', category: 'Removable Prosthetics', days: 7 },
+  { id: 'valplast', name: 'Flexible Partial Denture (Valplast)', category: 'Removable Prosthetics', days: 7 },
+  { id: 'cast_partial', name: 'Cast Partial Denture (Vitallium / Co-Cr)', category: 'Removable Prosthetics', days: 8 },
+  { id: 'nightguard', name: 'Hard/Soft Dual Laminate Nightguard', category: 'Appliances & Ortho', days: 3 },
+  { id: 'hawley', name: 'Orthodontic Retainer (Hawley / Essix)', category: 'Appliances & Ortho', days: 3 },
 ]
+
+const computeDueDate = (days: number): string => {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().split('T')[0]
+}
 
 export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCancel }) => {
   const { c } = useDesign()
+  const { user } = useAuth()
+  const lockedClientId = (user as any)?.clientID as number | undefined
   const [loading, setLoading] = useState(false)
   const [clients, setClients] = useState<any[]>([])
-  const [selectedClientId, setSelectedClientId] = useState<number | ''>('')
+  const [selectedClientId, setSelectedClientId] = useState<number | ''>(lockedClientId || '')
 
   // Form State
   const [patientName, setPatientName] = useState('')
@@ -48,11 +55,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const [restorationType, setRestorationType] = useState(RESTORATION_TYPES[0].name)
   const [selectedTeeth, setSelectedTeeth] = useState<number[]>([11])
   const [quantity, setQuantity] = useState(1)
-  const [dueDate, setDueDate] = useState(() => {
-    const d = new Date()
-    d.setDate(d.getDate() + 5)
-    return d.toISOString().split('T')[0]
-  })
+  const [dueDate, setDueDate] = useState(() => computeDueDate(RESTORATION_TYPES[0].days))
   const [shadeSpecs, setShadeSpecs] = useState<ShadeSpecs>({
     shadeGuide: 'VITA Classical',
     bodyShade: 'A2',
@@ -66,19 +69,27 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const [physicalItemsList, setPhysicalItemsList] = useState<string[]>([])
   const [errorMsg, setErrorMsg] = useState('')
 
-  // Load clients / dentists
+  // Load clients / dentists (lock to logged-in client when present)
   useEffect(() => {
     clientService
       .getAll()
       .then((res: any) => {
         const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
         setClients(list)
-        if (list.length > 0) {
+        if (lockedClientId) {
+          setSelectedClientId(lockedClientId)
+        } else if (list.length > 0) {
           setSelectedClientId(list[0].clientID)
         }
       })
       .catch(() => {})
-  }, [])
+  }, [lockedClientId])
+
+  const handleRestorationChange = (name: string) => {
+    setRestorationType(name)
+    const match = RESTORATION_TYPES.find((t) => t.name === name)
+    if (match) setDueDate(computeDueDate(match.days))
+  }
 
   // Auto-update quantity based on selected teeth
   useEffect(() => {
@@ -111,31 +122,33 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
     setLoading(true)
     try {
       const teethFormatted = selectedTeeth.map((t) => `#${t}`).join(', ')
+      const shadeLabel = `${quantity} Unit(s) - ${shadeSpecs.bodyShade} (${teethFormatted})`
+      const encoderName = (user as any)?.fullName || (user as any)?.username || 'Client Portal'
       const descParts = [
-        `Restoration: ${restorationType}`,
-        `Teeth: ${teethFormatted}`,
-        `Shade: ${shadeSpecs.bodyShade} (${shadeSpecs.translucency})`,
-        shadeSpecs.stumpShade !== 'None' ? `Stump: ${shadeSpecs.stumpShade}` : '',
-        `Texture: ${shadeSpecs.glazeTexture}`,
-        files.length > 0 ? `Files attached: ${files.length} (${files.map((f) => f.name).join(', ')})` : '',
-        hasPhysicalItems && physicalItemsList.length > 0 ? `Physical materials: ${physicalItemsList.join(', ')}` : '',
-        clinicalNotes.trim() ? `Instructions: ${clinicalNotes.trim()}` : '',
+        `Type: ${restorationType}`,
+        `Units/shade: ${shadeLabel}`,
+        hasPhysicalItems && physicalItemsList.length > 0
+          ? `Items: ${physicalItemsList.join(', ')}`
+          : '',
+        `Encoded by: ${encoderName}`,
+        files.length > 0 ? `Files: ${files.map((f) => f.name).join(', ')}` : '',
+        clinicalNotes.trim() ? `Remarks: ${clinicalNotes.trim()}` : '',
       ]
         .filter(Boolean)
         .join(' | ')
 
       const now = new Date()
       const payload: any = {
-        clientID: Number(selectedClientId) || (clients[0]?.clientID ?? 1),
+        clientID: Number(lockedClientId || selectedClientId || clients[0]?.clientID || 1),
         patientName: patientName.trim(),
-        dateAdded: now.toISOString().split('T')[0],
+        dateAdded: now.toISOString(),
         timeAdded: now.toTimeString().split(' ')[0],
-        dueDate: dueDate,
-        jobOrderStatus: 'new',
+        dueDate: new Date(`${dueDate}T17:00:00`).toISOString(),
+        jobOrderStatus: 'needs-review',
         jobOrderQuantity: quantity,
         jobOrderDescription: descParts,
         remarks: clinicalNotes.trim(),
-        note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${shadeSpecs.bodyShade}`,
+        note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${shadeSpecs.bodyShade} • ${shadeSpecs.translucency}`,
       }
 
       const res = await jobOrderService.create(payload)
@@ -187,7 +200,8 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
             <Field label="Dentist / Partner Clinic" required>
               <select
                 className="hjm-input"
-                value={selectedClientId}
+                value={lockedClientId || selectedClientId}
+                disabled={Boolean(lockedClientId)}
                 onChange={(e) => setSelectedClientId(e.target.value ? Number(e.target.value) : '')}
               >
                 {clients.map((cli) => (
@@ -256,7 +270,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 <select
                   className="hjm-input"
                   value={restorationType}
-                  onChange={(e) => setRestorationType(e.target.value)}
+                  onChange={(e) => handleRestorationChange(e.target.value)}
                 >
                   {RESTORATION_TYPES.map((type) => (
                     <option key={type.id} value={type.name}>
