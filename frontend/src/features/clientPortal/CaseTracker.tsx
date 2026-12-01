@@ -363,7 +363,9 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
                   <span>{jo.jobOrderDescription || 'Custom Dental Restoration'}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600, color: c.text }}>
                     <Calendar size={14} style={{ color: c.primary }} />
-                    Est. Due: {jo.dueDate || '3-5 Working Days'}
+                    Est. Due: {jo.dueDate
+                      ? new Date(jo.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+                      : '3-5 Working Days'}
                   </span>
                 </Box>
 
@@ -489,7 +491,11 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh }) =>
                   Case #{selectedCase.jobOrderID} • {selectedCase.patientName || 'Anonymous'}
                 </Box>
                 <Box sx={{ fontSize: '0.82rem', color: c.textSoft, marginTop: '2px' }}>
-                  Submitted on {selectedCase.dateAdded || 'N/A'} • Due Date: {selectedCase.dueDate || '3-5 days'}
+                  Submitted on {selectedCase.dateAdded
+                    ? new Date(selectedCase.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+                    : 'N/A'} • Due Date: {selectedCase.dueDate
+                    ? new Date(selectedCase.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+                    : '3-5 days'}
                 </Box>
               </Box>
               <button

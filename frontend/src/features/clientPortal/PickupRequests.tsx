@@ -30,38 +30,9 @@ export interface PickupRecordItem {
   riderPhone?: string
 }
 
-const DEFAULT_PICKUPS: PickupRecordItem[] = [
-  {
-    id: 'PU-801',
-    clinicName: 'Smile Dental Care - Makati',
-    address: 'Unit 402 Medical Plaza, Amorsolo St., Legaspi Village, Makati',
-    contactPhone: '+63 917 123 4567',
-    date: 'Today, Nov 4',
-    timeSlot: 'Morning (9:00 AM - 12:00 PM)',
-    items: ['2x Alginate Impressions', '1x Bite Wax Rim'],
-    boxCount: 2,
-    instructions: 'Please call reception upon arriving at lobby.',
-    status: 'rider_assigned',
-    riderName: 'Kuya Ronald (Motorcycle Rider)',
-    riderPhone: '+63 918 888 1234',
-  },
-  {
-    id: 'PU-798',
-    clinicName: 'Smile Dental Care - BGC',
-    address: '3F Bonifacio High Street South, Taguig',
-    contactPhone: '+63 917 999 8888',
-    date: 'Nov 3, 2026',
-    timeSlot: 'Afternoon (1:00 PM - 5:00 PM)',
-    items: ['1x Semi-Adjustable Articulator', 'Stone Upper/Lower Casts'],
-    boxCount: 1,
-    status: 'received_at_lab',
-    riderName: 'Kuya Jobert',
-  },
-]
-
 export const PickupRequests: React.FC = () => {
   const { c, fonts } = useDesign()
-  const [pickups, setPickups] = useState<PickupRecordItem[]>(DEFAULT_PICKUPS)
+  const [pickups, setPickups] = useState<PickupRecordItem[]>([])
   const [openModal, setOpenModal] = useState(false)
 
   // Modal Form State
