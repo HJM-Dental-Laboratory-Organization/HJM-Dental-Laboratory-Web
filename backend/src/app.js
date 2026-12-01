@@ -17,6 +17,7 @@ const {
 
 const { sendSuccess, sendError } = require('./shared/utils/response');
 const { getPoolStats } = require('./shared/database/connection');
+const { addSseClient } = require('./shared/utils/eventStream');
 
 // Feature routes
 const authRoutes = require('./features/auth/auth.routes');
@@ -75,6 +76,16 @@ app.use('/api/joborders', jobOrderRoutes);
 app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
 app.use('/api/payments', paymentRoutes);
 app.use('/api/users', userRoutes);
+
+// Real-time SSE stream for cross-side Admin <-> Client updates
+app.get('/api/events/stream', authenticateToken, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+  res.write('event: connected\ndata: {"ok":true}\n\n');
+  addSseClient(res, req.user);
+});
 
 // Notifications endpoint for dashboard alerts (live from recent job orders)
 app.get('/api/notifications', authenticateToken, async (req, res) => {

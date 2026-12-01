@@ -65,7 +65,9 @@ class AuthService {
       const token = this.generateToken({
         userID: user.userID,
         email: user.email,
-        role: user.role
+        role: user.role,
+        clientID: user.clientID || null,
+        clinicID: user.clinicID || null
       });
 
       logger.info('User logged in successfully', {

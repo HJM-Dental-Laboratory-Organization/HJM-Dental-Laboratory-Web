@@ -12,21 +12,20 @@ const logger = require('../utils/logger');
  */
 async function authenticateToken(req, res, next) {
   try {
-    // Extract token from Authorization header
+    // Extract token from Authorization header or query param (for SSE EventSource)
     const authHeader = req.headers.authorization;
-    
-    if (!authHeader) {
-      throw new AuthenticationError('Authentication token required');
+    let token = null;
+
+    if (authHeader) {
+      const parts = authHeader.split(' ');
+      if (parts.length !== 2 || parts[0] !== 'Bearer') {
+        throw new AuthenticationError('Invalid authorization header format. Use: Bearer <token>');
+      }
+      token = parts[1];
+    } else if (req.query && typeof req.query.token === 'string' && req.query.token.trim()) {
+      token = req.query.token.trim();
     }
-    
-    // Check if header follows "Bearer <token>" format
-    const parts = authHeader.split(' ');
-    if (parts.length !== 2 || parts[0] !== 'Bearer') {
-      throw new AuthenticationError('Invalid authorization header format. Use: Bearer <token>');
-    }
-    
-    const token = parts[1];
-    
+
     if (!token) {
       throw new AuthenticationError('Authentication token required');
     }
@@ -45,7 +44,9 @@ async function authenticateToken(req, res, next) {
       req.user = {
         userID: decoded.userID,
         email: decoded.email,
-        role: decoded.role
+        role: decoded.role,
+        clientID: decoded.clientID || null,
+        clinicID: decoded.clinicID || null
       };
       
       next();

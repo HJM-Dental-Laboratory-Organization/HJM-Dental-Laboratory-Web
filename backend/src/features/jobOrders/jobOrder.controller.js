@@ -1,6 +1,9 @@
 const JobOrderService = require('./jobOrder.service');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
+const { broadcastJobOrderEvent } = require('../../shared/utils/eventStream');
 const logger = require('../../shared/utils/logger');
+
+const isClientRole = (user) => ['client', 'dentist'].includes(String(user?.role || '').toLowerCase());
 
 /**
  * Job order controller for handling job order endpoints
@@ -17,10 +20,14 @@ class JobOrderController {
    */
   async createJobOrder(req, res) {
     try {
-      const jobOrderData = req.body;
-      
+      const jobOrderData = { ...req.body };
+      if (isClientRole(req.user) && req.user?.clientID) {
+        jobOrderData.clientID = Number(req.user.clientID);
+      }
+
       const jobOrder = await this.jobOrderService.createJobOrder(jobOrderData);
-      
+      broadcastJobOrderEvent('joborder:created', jobOrder);
+
       return sendSuccess(res, jobOrder, 201);
     } catch (error) {
       return sendError(res, error, req);
@@ -33,10 +40,13 @@ class JobOrderController {
    */
   async getJobOrders(req, res) {
     try {
-      const filters = req.query;
-      
+      const filters = { ...req.query };
+      if (isClientRole(req.user) && req.user?.clientID) {
+        filters.clientID = Number(req.user.clientID);
+      }
+
       const jobOrders = await this.jobOrderService.getJobOrders(filters);
-      
+
       return sendSuccess(res, jobOrders, 200);
     } catch (error) {
       return sendError(res, error, req);
@@ -94,6 +104,7 @@ class JobOrderController {
       const jobOrderId = parseInt(req.params.id, 10);
       const status = req.body.jobOrderStatus || req.body.status;
       const jobOrder = await this.jobOrderService.updateJobOrderStatus(jobOrderId, status);
+      broadcastJobOrderEvent('joborder:updated', jobOrder);
       return sendSuccess(res, jobOrder, 200);
     } catch (error) {
       return sendError(res, error, req);
@@ -126,7 +137,8 @@ class JobOrderController {
       const updateData = req.body;
       
       const jobOrder = await this.jobOrderService.updateJobOrder(jobOrderId, updateData);
-      
+      broadcastJobOrderEvent('joborder:updated', jobOrder);
+
       return sendSuccess(res, jobOrder, 200);
     } catch (error) {
       return sendError(res, error, req);
