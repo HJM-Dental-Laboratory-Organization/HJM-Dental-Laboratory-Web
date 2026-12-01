@@ -15,7 +15,7 @@ import {
   Typography,
   InputAdornment,
 } from '@mui/material'
-import { Search as SearchIcon, Add as AddIcon, Edit as EditIcon } from '@mui/icons-material'
+import { Search, Plus, Pencil } from 'lucide-react'
 import { clinicService } from '../services'
 import { Clinic } from '../types/api'
 import { ClinicForm } from './ClinicForm'
@@ -58,7 +58,7 @@ export function ClinicList() {
         <Typography variant="h4">Clinics</Typography>
         <Button
           variant="contained"
-          startIcon={<AddIcon />}
+          startIcon={<Plus size={18} />}
           onClick={() => {
             setSelectedClinic(null)
             setShowForm(true)
@@ -79,7 +79,7 @@ export function ClinicList() {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon />
+                  <Search size={18} />
                 </InputAdornment>
               ),
             }}
@@ -125,7 +125,7 @@ export function ClinicList() {
                           setShowForm(true)
                         }}
                       >
-                        <EditIcon />
+                        <Pencil size={18} />
                       </IconButton>
                     </TableCell>
                   </TableRow>

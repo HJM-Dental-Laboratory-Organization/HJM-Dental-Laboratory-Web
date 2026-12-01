@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react'
 import { Box, Button } from '@mui/material'
-import { Add as AddIcon } from '@mui/icons-material'
+import { Plus } from 'lucide-react'
 
 import { clientService } from '../services'
 import { useThemeColors, usePagination, useSnackbar } from '../hooks'
@@ -76,7 +76,7 @@ export const ClientListRefactored: React.FC = () => {
         }}
       >
         <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 600 }}>Clients</h1>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowForm(true)}>
+        <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setShowForm(true)}>
           Add Client
         </Button>
       </Box>

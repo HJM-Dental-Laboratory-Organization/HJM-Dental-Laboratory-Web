@@ -15,7 +15,7 @@ import {
   Typography,
   InputAdornment,
 } from '@mui/material'
-import { Search as SearchIcon, Edit as EditIcon } from '@mui/icons-material'
+import { Search, Pencil } from 'lucide-react'
 import { jobOrderService } from '../services'
 import { JobOrder } from '../types/api'
 
@@ -79,7 +79,7 @@ export function JobOrderList() {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon />
+                  <Search size={18} />
                 </InputAdornment>
               ),
             }}
@@ -136,7 +136,7 @@ export function JobOrderList() {
                           /* TODO: Open edit dialog */
                         }}
                       >
-                        <EditIcon />
+                        <Pencil size={18} />
                       </IconButton>
                     </TableCell>
                   </TableRow>

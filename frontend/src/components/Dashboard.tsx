@@ -12,12 +12,7 @@ import {
   Chip,
   Divider,
 } from '@mui/material'
-import {
-  People as PeopleIcon,
-  LocalHospital as ClinicIcon,
-  Assignment as JobOrderIcon,
-  Error as ErrorIcon,
-} from '@mui/icons-material'
+import { Users, Building2, ClipboardList, AlertCircle } from 'lucide-react'
 import { statsService, jobOrderService } from '../services'
 import type { DashboardStats, JobOrder } from '../types/api'
 
@@ -70,7 +65,7 @@ export function Dashboard() {
         textAlign="center"
         py={4}
       >
-        <ErrorIcon color="error" sx={{ fontSize: 48 }} />
+        <AlertCircle size={48} color="#ef4444" />
         <Typography color="error">{error}</Typography>
       </Box>
     )
@@ -96,7 +91,7 @@ export function Dashboard() {
           >
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <PeopleIcon sx={{ fontSize: 48 }} />
+                <Users size={48} />
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography variant="h3">{usersCount ?? '—'}</Typography>
                   <Typography>Users</Typography>
@@ -117,7 +112,7 @@ export function Dashboard() {
           >
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <PeopleIcon sx={{ fontSize: 48 }} />
+                <Users size={48} />
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography variant="h3">{stats?.totalClients || 0}</Typography>
                   <Typography>Total Clients</Typography>
@@ -139,7 +134,7 @@ export function Dashboard() {
           >
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <ClinicIcon sx={{ fontSize: 48 }} />
+                <Building2 size={48} />
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography variant="h3">{stats?.totalClinics || 0}</Typography>
                   <Typography>Active Clinics</Typography>
@@ -161,7 +156,7 @@ export function Dashboard() {
           >
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <JobOrderIcon sx={{ fontSize: 48 }} />
+                <ClipboardList size={48} />
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography variant="h3">{stats?.activeOrders || 0}</Typography>
                   <Typography>Active Orders</Typography>
@@ -188,7 +183,7 @@ export function Dashboard() {
                 {index > 0 && <Divider />}
                 <ListItem>
                   <ListItemIcon>
-                    <JobOrderIcon />
+                    <ClipboardList size={20} />
                   </ListItemIcon>
                   <ListItemText
                     primary={order.client_name}

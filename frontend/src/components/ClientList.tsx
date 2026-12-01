@@ -9,7 +9,7 @@ import Paper from '@mui/material/Paper'
 import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import AddIcon from '@mui/icons-material/Add'
+import { Plus } from 'lucide-react'
 import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
 import type { Client } from '../types/api'
@@ -78,7 +78,7 @@ export function ClientList() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowForm(true)}>
+          <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setShowForm(true)}>
             Add Client
           </Button>
         </Box>
