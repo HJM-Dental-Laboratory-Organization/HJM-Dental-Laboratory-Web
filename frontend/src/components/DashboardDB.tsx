@@ -8,6 +8,7 @@ import {
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Button, Card, EmptyState, StatusPill, getStatusMeta } from '../shared/ui'
 import { useDesign } from '../theme/design'
+import { useEventStream } from '../hooks/useEventStream'
 import { api } from '../services/axiosInstance'
 
 interface Summary {
@@ -101,6 +102,10 @@ const DashboardDB: React.FC = () => {
     const interval = setInterval(() => load(false), 60000)
     return () => clearInterval(interval)
   }, [load])
+
+  useEventStream(() => {
+    load(false)
+  })
 
   const value = (n: number) => (loading ? '…' : n)
   const maxDaily = Math.max(1, ...daily.map((d) => d.count))

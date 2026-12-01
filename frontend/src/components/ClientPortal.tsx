@@ -18,6 +18,7 @@ import {
 import { useDesign } from '../theme/design'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
+import { useEventStream } from '../hooks/useEventStream'
 import { jobOrderService } from '../services'
 import { JobOrder } from '../types/api'
 import { ConfirmDialog } from '../shared/ui'
@@ -78,10 +79,14 @@ export default function ClientPortal() {
     fetchCases()
   }, [])
 
+  useEventStream(() => {
+    fetchCases()
+  })
+
   // KPI computations
   const metrics = useMemo(() => {
     const total = cases.length
-    const pending = cases.filter((x) => x.jobOrderStatus === 'new').length
+    const pending = cases.filter((x) => ['new', 'needs-review'].includes(String(x.jobOrderStatus))).length
     const inProgress = cases.filter((x) => x.jobOrderStatus === 'in-progress').length
     const completed = cases.filter((x) => x.jobOrderStatus === 'completed').length
     return { total, pending, inProgress, completed }

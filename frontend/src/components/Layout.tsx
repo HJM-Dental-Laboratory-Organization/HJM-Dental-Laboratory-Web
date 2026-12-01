@@ -33,6 +33,7 @@ import {
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useDesign } from '../theme/design'
+import { useEventStream } from '../hooks/useEventStream'
 import { api } from '../services/axiosInstance'
 import { ConfirmDialog } from '../shared/ui'
 import GlobalSearch from './GlobalSearch'
@@ -157,22 +158,26 @@ export default function Layout() {
 
 
 
-  // Real notifications from API
-  useEffect(() => {
-    let active = true
+  const fetchAlerts = React.useCallback(() => {
     api
       .get('/notifications?limit=10')
       .then((res) => {
         const data = res.data?.data
-        if (active && Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setAlerts(enrichAlerts(data))
         }
       })
       .catch(() => {})
-    return () => {
-      active = false
-    }
   }, [])
+
+  // Real notifications from API + real-time SSE refresh
+  useEffect(() => {
+    fetchAlerts()
+  }, [fetchAlerts])
+
+  useEventStream(() => {
+    fetchAlerts()
+  })
 
   const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts])
 

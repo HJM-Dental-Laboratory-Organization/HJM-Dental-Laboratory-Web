@@ -29,6 +29,7 @@ import {
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Button, Card, EmptyState, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
 import { useDesign } from '../theme/design'
+import { useEventStream } from '../hooks/useEventStream'
 import { clientService, jobOrderService } from '../services'
 import { Client } from '../types/api'
 
@@ -401,6 +402,10 @@ const DashboardIn: React.FC = () => {
     loadClients()
     loadOrders()
   }, [loadClients, loadOrders])
+
+  useEventStream(() => {
+    loadOrders()
+  })
 
   const clientName = useCallback(
     (id: number) => clients.find((cl) => cl.clientID === id)?.clientName || `Client #${id}`,
