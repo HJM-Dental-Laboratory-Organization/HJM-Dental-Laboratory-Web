@@ -1145,7 +1145,7 @@ export default function Layout() {
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       {user?.role === 'admin' && (
                         <Link
-                          to="/admin/register"
+                          to="/admin/invite"
                           onClick={() => setSettingsOpen(false)}
                           style={{
                             display: 'flex',

@@ -67,7 +67,6 @@ function ThemedApp() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/admin/invite" element={<AdminRegister />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
 
         {/* Dedicated Standalone Client / Dentist Portal */}
@@ -100,6 +99,7 @@ function ThemedApp() {
           <Route path="external" element={<ExternalData />} />
           <Route path="settings" element={<Settings />} />
           <Route path="about" element={<About />} />
+          <Route path="admin/invite" element={<AdminRegister />} />
         </Route>
       </Routes>
     </ThemeProvider>

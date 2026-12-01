@@ -14,7 +14,6 @@ import {
   Search,
   RefreshCw,
   ShieldAlert,
-  ArrowLeft,
 } from 'lucide-react'
 
 interface InvitationRecord {
@@ -202,24 +201,12 @@ const AdminRegister: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {toast}
 
-      {/* Standardized Header with Exit Button */}
       <DashboardHeader
         title="Staff Management"
         subtitle="Invite new laboratory technicians and staff members, generate invite keys, and monitor onboarding status"
-        action={
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={() => navigate('/')}
-          >
-            <ArrowLeft size={16} />
-            <span>Exit</span>
-          </Button>
-        }
       />
 
       {/* Main 2-Column Grid */}
@@ -371,98 +358,6 @@ const AdminRegister: React.FC = () => {
                 </Button>
               </Box>
             </form>
-          </Card>
-
-          {/* Onboarding Flow Explanation Card */}
-          <Card
-            title="How Staff Onboarding Works"
-            subtitle="The 3-step credential setup process for new laboratory users"
-          >
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    bgcolor: c.primarySoft,
-                    color: c.primary,
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  1
-                </Box>
-                <Box>
-                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
-                    Generate & Share Key
-                  </Box>
-                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
-                    Generate the secure single-use invitation key above and share it with the staff member.
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    bgcolor: c.primarySoft,
-                    color: c.primary,
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  2
-                </Box>
-                <Box>
-                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
-                    Open Activation Portal
-                  </Box>
-                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
-                    Staff member visits the portal invitation redemption page (<code>/accept-invite</code>).
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'start' }}>
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    bgcolor: c.primarySoft,
-                    color: c.primary,
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  3
-                </Box>
-                <Box>
-                  <Box sx={{ fontSize: '0.88rem', fontWeight: 700, color: c.text }}>
-                    Set Password & Start
-                  </Box>
-                  <Box sx={{ fontSize: '0.8rem', color: c.textMute, mt: '2px' }}>
-                    They set their personal password and immediately gain authorized access to laboratory queues.
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
           </Card>
         </Box>
 
