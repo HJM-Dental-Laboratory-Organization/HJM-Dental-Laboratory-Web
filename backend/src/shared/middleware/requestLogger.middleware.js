@@ -105,11 +105,24 @@ function requestLogger(req, res, next) {
     }
 
     if (process.env.NODE_ENV !== 'test') {
+      const time = new Date().toTimeString().slice(0, 8);
+      const method = req.method.padEnd(6);
+      const status = res.statusCode;
+      const statusColor = status >= 500
+        ? '\x1b[31m'
+        : status >= 400
+          ? '\x1b[33m'
+          : status >= 300
+            ? '\x1b[36m'
+            : '\x1b[32m';
       const actor = req.user?.userID
         ? `user=${req.user.userID}(${req.user.role || 'user'})`
         : 'guest';
+      const ms = `${duration}ms`.padStart(6);
       console.log(
-        `[AUDIT] ${req.method} ${fullPath} -> ${res.statusCode} (${duration}ms) | ${actor}`,
+        `\x1b[2m${time}\x1b[0m [\x1b[36mAUDIT\x1b[0m] `
+        + `${method} ${fullPath.padEnd(36)} `
+        + `${statusColor}${status}\x1b[0m \x1b[2m${ms}\x1b[0m  ${actor}`,
       );
     }
     
