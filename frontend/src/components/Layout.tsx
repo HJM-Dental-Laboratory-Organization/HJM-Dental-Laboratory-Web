@@ -78,32 +78,51 @@ interface AlertItem {
   read?: boolean
 }
 
-const enrichAlerts = (items: any[]): AlertItem[] => {
-  const times = ['10m ago', '45m ago', '2h ago', '5h ago', '1d ago', '2d ago']
-  return items.map((a, i) => ({
-    id: a.id ?? `alert-${i + 1}`,
-    case_id: a.case_id || `JO-${100 + (Number(a.id) || i + 1)}`,
-    title:
-      a.title ||
-      (a.status === 'pending'
-        ? 'New Job Order'
-        : a.status === 'accepted'
-          ? 'Case Approved'
-          : a.status === 'ready'
-            ? 'Ready for Delivery'
-            : 'Laboratory Update'),
-    message: a.message || 'Notification update',
-    status: a.status || 'pending',
-    time: a.time || times[i % times.length],
-    read: Boolean(a.read),
-  }))
+const READ_ALERTS_KEY = 'hjm_read_alert_ids'
+const DISMISSED_ALERTS_KEY = 'hjm_dismissed_alert_ids'
+
+const readStoredIds = (key: string): Set<string> => {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? new Set<string>(JSON.parse(raw)) : new Set<string>()
+  } catch {
+    return new Set<string>()
+  }
 }
 
-const defaultAlerts: AlertItem[] = enrichAlerts([
-  { id: 1, case_id: 'JO-101', message: 'New Job Order received from Smile Dental', status: 'pending' },
-  { id: 2, case_id: 'JO-102', message: 'Crown & Bridge case approved by Dr. Doe', status: 'accepted' },
-  { id: 3, case_id: 'JO-103', message: 'Denture repair order ready for delivery', status: 'ready' },
-])
+const writeStoredIds = (key: string, ids: Set<string>) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(ids)))
+  } catch {
+    // Non-blocking
+  }
+}
+
+const enrichAlerts = (items: any[]): AlertItem[] => {
+  const readIds = readStoredIds(READ_ALERTS_KEY)
+  const dismissedIds = readStoredIds(DISMISSED_ALERTS_KEY)
+  return items
+    .filter((a) => !dismissedIds.has(String(a.id)))
+    .map((a, i) => ({
+      id: a.id ?? `alert-${i + 1}`,
+      case_id: a.case_id || `#${a.id || i + 1}`,
+      title:
+        a.title ||
+        (a.status === 'pending'
+          ? 'Needs Review'
+          : a.status === 'accepted'
+            ? 'In Production'
+            : a.status === 'ready'
+              ? 'Completed & Ready'
+              : 'Laboratory Update'),
+      message: a.message || 'Notification update',
+      status: a.status || 'pending',
+      time: a.dateAdded
+        ? new Date(a.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric' })
+        : '',
+      read: Boolean(a.read) || readIds.has(String(a.id)),
+    }))
+}
 
 export default function Layout() {
   const navigate = useNavigate()
@@ -122,7 +141,7 @@ export default function Layout() {
   const [alertFilter, setAlertFilter] = useState<'all' | 'unread'>('all')
   const [maxSearch, setMaxSearch] = useState('')
   const [maxStatusFilter, setMaxStatusFilter] = useState('all')
-  const [alerts, setAlerts] = useState<AlertItem[]>(defaultAlerts)
+  const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('hjm_sidebar_collapsed') === 'true'
@@ -158,19 +177,31 @@ export default function Layout() {
   const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts])
 
   const markAllRead = () => {
+    const nextRead = readStoredIds(READ_ALERTS_KEY)
+    alerts.forEach((a) => nextRead.add(String(a.id)))
+    writeStoredIds(READ_ALERTS_KEY, nextRead)
     setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))
   }
 
   const clearAllAlerts = () => {
+    const nextDismissed = readStoredIds(DISMISSED_ALERTS_KEY)
+    alerts.forEach((a) => nextDismissed.add(String(a.id)))
+    writeStoredIds(DISMISSED_ALERTS_KEY, nextDismissed)
     setAlerts([])
   }
 
   const dismissAlert = (id: number | string, e?: React.MouseEvent) => {
     e?.stopPropagation()
+    const nextDismissed = readStoredIds(DISMISSED_ALERTS_KEY)
+    nextDismissed.add(String(id))
+    writeStoredIds(DISMISSED_ALERTS_KEY, nextDismissed)
     setAlerts((prev) => prev.filter((a) => a.id !== id))
   }
 
   const handleAlertClick = (alert: AlertItem) => {
+    const nextRead = readStoredIds(READ_ALERTS_KEY)
+    nextRead.add(String(alert.id))
+    writeStoredIds(READ_ALERTS_KEY, nextRead)
     setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, read: true } : a)))
     setAlertsOpen(false)
     setAlertsMaximized(false)
