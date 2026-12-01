@@ -8,3 +8,5 @@ dist/
 .env
 GEMINI.md
 Persona.md
+
+LOCAL_DEV_CREDS.md
