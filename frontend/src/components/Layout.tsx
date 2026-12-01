@@ -112,7 +112,13 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const { c, fonts } = useDesign()
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [alertsMaximized, setAlertsMaximized] = useState(false)
+
+  useEffect(() => {
+    setSettingsOpen(false)
+    setAlertsOpen(false)
+  }, [location.pathname])
   const [alertFilter, setAlertFilter] = useState<'all' | 'unread'>('all')
   const [maxSearch, setMaxSearch] = useState('')
   const [maxStatusFilter, setMaxStatusFilter] = useState('all')
@@ -614,63 +620,15 @@ export default function Layout() {
                 boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
               }}
             >
-              {/* Option 1: Text Scale Buttons */}
-              <Box
-                role="group"
-                aria-label="Text size"
-                sx={{
-                  display: 'flex',
-                  gap: '2px',
-                  bgcolor: c.surfaceAlt,
-                  borderRadius: '9999px',
-                  padding: '2px 4px',
-                }}
-              >
-                {textSizes.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => setUiScale(s.value)}
-                    style={{
-                      padding: '3px 8px',
-                      borderRadius: '9999px',
-                      border: 'none',
-                      background: uiScale === s.value ? c.surface : 'transparent',
-                      color: uiScale === s.value ? c.primary : c.textMute,
-                      boxShadow: uiScale === s.value ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                    aria-label={s.aria}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </Box>
-
-              <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
-
-              {/* Option 2: Dark / Light Toggle */}
-              <button
-                type="button"
-                className="hjm-icon-pill-btn"
-                onClick={() => setDarkMode(!darkMode)}
-                aria-label="Toggle color mode"
-                title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              >
-                {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-              </button>
-
-              <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
-
-              {/* Option 3: Notifications Bell */}
+              {/* Option 1: Notifications Bell */}
               <Box sx={{ position: 'relative' }}>
                 <button
                   type="button"
                   className={`hjm-icon-pill-btn${alertsOpen ? ' is-active' : ''}`}
-                  onClick={() => setAlertsOpen((o) => !o)}
+                  onClick={() => {
+                    setSettingsOpen(false)
+                    setAlertsOpen((o) => !o)
+                  }}
                   aria-label="Notifications"
                   style={{ position: 'relative' }}
                   title="Notifications"
@@ -1046,15 +1004,157 @@ export default function Layout() {
 
             <Box sx={{ width: '1px', height: '18px', bgcolor: c.border, mx: '2px' }} />
 
-            {/* Option 4: Settings Icon Link */}
-            <Link
-              to="/settings"
-              className={`hjm-icon-pill-btn${location.pathname === '/settings' ? ' is-active' : ''}`}
-              aria-label="Settings"
-              title="Settings"
-            >
-              <SettingsIcon size={16} />
-            </Link>
+            {/* Option 2: Quick Settings Popover (auto-closes on outside click) */}
+            <Box sx={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`hjm-icon-pill-btn${settingsOpen ? ' is-active' : ''}`}
+                onClick={() => {
+                  setAlertsOpen(false)
+                  setSettingsOpen((o) => !o)
+                }}
+                aria-label="Quick Settings"
+                aria-expanded={settingsOpen}
+                title="Settings"
+              >
+                <SettingsIcon size={16} />
+              </button>
+
+              {settingsOpen && (
+                <>
+                  <Box
+                    onClick={() => setSettingsOpen(false)}
+                    sx={{ position: 'fixed', inset: 0, zIndex: 60 }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 8px)',
+                      zIndex: 70,
+                      width: 280,
+                      bgcolor: c.surface,
+                      color: c.text,
+                      border: `1px solid ${c.border}`,
+                      borderRadius: '14px',
+                      boxShadow: '0 14px 34px -4px rgba(0, 0, 0, 0.35)',
+                      p: '14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px',
+                    }}
+                  >
+                    <Box sx={{ fontSize: '0.78rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      Quick Settings
+                    </Box>
+
+                    {/* Theme Toggle */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Theme</span>
+                      <Box sx={{ display: 'flex', gap: '4px', bgcolor: c.surfaceAlt, p: '3px', borderRadius: '8px', border: `1px solid ${c.border}` }}>
+                        {[
+                          { label: 'Light', active: !darkMode, icon: <Sun size={13} />, onClick: () => setDarkMode(false) },
+                          { label: 'Dark', active: darkMode, icon: <Moon size={13} />, onClick: () => setDarkMode(true) },
+                        ].map((mode) => (
+                          <button
+                            key={mode.label}
+                            type="button"
+                            onClick={mode.onClick}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '5px 10px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              backgroundColor: mode.active ? c.surface : 'transparent',
+                              color: mode.active ? c.primary : c.textMute,
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {mode.icon}
+                            <span>{mode.label}</span>
+                          </button>
+                        ))}
+                      </Box>
+                    </Box>
+
+                    {/* Text Size */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Text Size</span>
+                      <Box sx={{ display: 'flex', gap: '4px', bgcolor: c.surfaceAlt, p: '3px', borderRadius: '8px', border: `1px solid ${c.border}` }}>
+                        {textSizes.map((s) => (
+                          <button
+                            key={s.value}
+                            type="button"
+                            onClick={() => setUiScale(s.value)}
+                            aria-label={s.aria}
+                            style={{
+                              padding: '5px 9px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              backgroundColor: uiScale === s.value ? c.surface : 'transparent',
+                              color: uiScale === s.value ? c.primary : c.textMute,
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ height: '1px', bgcolor: c.border }} />
+
+                    {/* System Shortcuts */}
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {user?.role === 'admin' && (
+                        <Link
+                          to="/admin/register"
+                          onClick={() => setSettingsOpen(false)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            color: c.textSoft,
+                            textDecoration: 'none',
+                            fontSize: '0.85rem',
+                            fontWeight: 600,
+                          }}
+                        >
+                          <Users size={15} />
+                          <span>Staff Management</span>
+                        </Link>
+                      )}
+                      <Link
+                        to="/about"
+                        onClick={() => setSettingsOpen(false)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          color: c.textSoft,
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <Info size={15} />
+                        <span>About System</span>
+                      </Link>
+                    </Box>
+                  </Box>
+                </>
+              )}
+            </Box>
           </Box>
         </Box>
       </Box>
