@@ -32,7 +32,7 @@ body {
 
 /* Accessible focus outlines */
 :focus-visible {
-  outline: 2px solid var(--c-primary, #0D9488) !important;
+  outline: 2px solid var(--c-primary, #0284C7) !important;
   outline-offset: 2px !important;
 }
 
@@ -41,7 +41,7 @@ body {
   position: absolute;
   top: -100px;
   left: 16px;
-  background: var(--c-primary, #0D9488);
+  background: var(--c-primary, #0284C7);
   color: #FFFFFF;
   padding: 8px 16px;
   border-radius: 6px;
@@ -80,7 +80,7 @@ body {
 .hjm-sidebar-link.active,
 .hjm-sidebar-link[aria-current="page"] {
   background-color: var(--c-sidebar-active-bg, #F0FDFA);
-  color: var(--c-sidebar-active-text, #0D9488);
+  color: var(--c-sidebar-active-text, #0284C7);
   font-weight: 600;
 }
 
@@ -92,7 +92,7 @@ body {
   bottom: 6px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background-color: var(--c-primary, #0D9488);
+  background-color: var(--c-primary, #0284C7);
 }
 
 .hjm-sidebar-section-title {
@@ -158,10 +158,10 @@ aside *::-webkit-scrollbar {
 
 .hjm-sidebar-pill-link.active,
 .hjm-sidebar-pill-link[aria-current="page"] {
-  background-color: var(--c-primary, #0D9488);
+  background-color: var(--c-primary, #0284C7);
   color: #FFFFFF !important;
   font-weight: 700;
-  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
 }
 
 .hjm-sidebar-pill-link.active svg {
@@ -178,9 +178,9 @@ aside *::-webkit-scrollbar {
 }
 
 .hjm-sidebar-pill-link.collapsed.active {
-  background-color: var(--c-primary, #0D9488);
+  background-color: var(--c-primary, #0284C7);
   color: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
 }
 
 /* ==========================================================================
@@ -219,13 +219,13 @@ aside *::-webkit-scrollbar {
 }
 
 .hjm-btn--primary {
-  background-color: var(--c-primary, #0D9488);
+  background-color: var(--c-primary, #0284C7);
   color: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.35), 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35), 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .hjm-btn--primary:hover:not(:disabled) {
-  background-color: var(--c-primary-hover, #0F766E);
-  box-shadow: 0 4px 10px rgba(13, 148, 136, 0.4);
+  background-color: var(--c-primary-hover, #0369A1);
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
 }
 
 .hjm-btn--secondary {
@@ -304,8 +304,8 @@ aside *::-webkit-scrollbar {
   box-sizing: border-box;
 }
 .hjm-input:focus {
-  border-color: var(--c-primary, #0D9488);
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18), 0 1px 2px rgba(15, 23, 42, 0.05);
+  border-color: var(--c-primary, #0284C7);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18), 0 1px 2px rgba(15, 23, 42, 0.05);
   outline: none;
 }
 
