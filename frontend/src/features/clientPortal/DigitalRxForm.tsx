@@ -20,6 +20,17 @@ export interface DigitalRxFormProps {
   onCancel?: () => void
 }
 
+const MAX_NOTE_WORDS = 100
+
+const countWords = (text: string) =>
+  text.trim() ? text.trim().split(/\s+/).length : 0
+
+const clampWords = (text: string, maxWords: number) => {
+  const words = text.trim().split(/\s+/)
+  if (!text.trim() || words.length <= maxWords) return text
+  return words.slice(0, maxWords).join(' ')
+}
+
 const VITA_SHADES = [
   'A1', 'A2', 'A3', 'A3.5', 'A4',
   'B1', 'B2', 'B3', 'B4',
@@ -408,13 +419,21 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
               </Box>
             </Field>
 
-            <Field label="Clinical Instructions / Technician Notes">
+            <Field
+              label="Clinical Instructions / Technician Notes"
+              hint={`${countWords(clinicalNotes)} / ${MAX_NOTE_WORDS} words max`}
+            >
               <textarea
                 className="hjm-input"
                 rows={3}
                 placeholder="e.g. Light proximal contacts; 0.5mm occlusal clearance..."
                 value={clinicalNotes}
-                onChange={(e) => setDraft((prev) => ({ ...prev, clinicalNotes: e.target.value }))}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    clinicalNotes: clampWords(e.target.value, MAX_NOTE_WORDS),
+                  }))
+                }
               />
             </Field>
           </Box>
