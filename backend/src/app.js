@@ -27,6 +27,7 @@ const dashboardRoutes = require('./features/dashboard/dashboard.routes');
 const invitationRoutes = require('./features/invitations/invitation.routes');
 const jobOrderRoutes = require('./features/jobOrders/jobOrder.routes');
 const paymentRoutes = require('./features/payments/payment.routes');
+const pickupRoutes = require('./features/pickups/pickup.routes');
 const userRoutes = require('./features/users/user.routes');
 
 // Services for composite endpoints (e.g., global search)
@@ -75,6 +76,7 @@ app.use('/api/invitations', invitationRoutes);
 app.use('/api/joborders', jobOrderRoutes);
 app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
 app.use('/api/payments', paymentRoutes);
+app.use('/api/pickups', pickupRoutes);
 app.use('/api/users', userRoutes);
 
 // Real-time SSE stream for cross-side Admin <-> Client updates

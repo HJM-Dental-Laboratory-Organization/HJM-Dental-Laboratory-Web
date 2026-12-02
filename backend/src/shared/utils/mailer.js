@@ -1,4 +1,6 @@
 const nodemailer = require('nodemailer');
+const net = require('net');
+const { spawn } = require('child_process');
 const logger = require('./logger');
 
 const SMTP_HOST = process.env.SMTP_HOST || '127.0.0.1';
@@ -7,6 +9,58 @@ const SMTP_FROM =
   process.env.SMTP_FROM || 'HJM Dental Lab <no-reply@hjmdental.local>';
 
 let transporter = null;
+let mailpitProc = null;
+
+function isPortOpen(host, port) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    socket.setTimeout(300);
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('timeout', () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('error', () => {
+      resolve(false);
+    });
+  });
+}
+
+async function startDevMailpit() {
+  if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') {
+    return;
+  }
+  if (await isPortOpen(SMTP_HOST, SMTP_PORT)) {
+    logger.info('Mailpit SMTP/UI ready at http://localhost:8025');
+    return;
+  }
+  const proc = spawn('mailpit', ['--quiet'], {
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  proc.once('error', (err) => {
+    if (err.code === 'ENOENT') {
+      logger.info('Mailpit not installed (optional): run "winget install axllent.mailpit"');
+    } else {
+      logger.warn('Could not auto-start Mailpit', { error: err.message });
+    }
+    mailpitProc = null;
+  });
+  proc.once('spawn', () => {
+    mailpitProc = proc;
+    logger.info('Mailpit auto-started -> UI: http://localhost:8025 | SMTP: 1025');
+  });
+}
+
+function stopDevMailpit() {
+  if (mailpitProc && !mailpitProc.killed) {
+    mailpitProc.kill();
+    mailpitProc = null;
+  }
+}
 
 function getTransporter() {
   if (transporter) return transporter;
@@ -87,4 +141,6 @@ async function sendPasswordResetEmail({ to, resetLink }) {
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
+  startDevMailpit,
+  stopDevMailpit,
 };

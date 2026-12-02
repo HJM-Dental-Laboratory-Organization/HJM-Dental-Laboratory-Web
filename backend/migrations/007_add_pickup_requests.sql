@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS pickup_requests (
+  pickupID INT AUTO_INCREMENT PRIMARY KEY,
+  clientID INT NOT NULL,
+  jobOrderID INT NULL,
+  clinicName VARCHAR(120) NOT NULL,
+  address VARCHAR(255) NOT NULL,
+  contactPhone VARCHAR(50) NULL,
+  pickupDate DATE NOT NULL,
+  timeSlot VARCHAR(80) NOT NULL,
+  boxCount INT NOT NULL DEFAULT 1,
+  items TEXT NULL,
+  instructions TEXT NULL,
+  status ENUM('requested', 'rider_assigned', 'in_transit', 'received_at_lab', 'cancelled') NOT NULL DEFAULT 'requested',
+  riderName VARCHAR(100) NULL,
+  riderPhone VARCHAR(50) NULL,
+  receivedBy VARCHAR(100) NULL,
+  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_pickup_client (clientID),
+  INDEX idx_pickup_joborder (jobOrderID),
+  INDEX idx_pickup_status (status)
+);

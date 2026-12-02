@@ -1,703 +1,369 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Box } from '@mui/material'
-import { jobOrderService } from '../services'
-import { useTheme } from '../context/ThemeContext'
+import {
+  Truck,
+  Calendar,
+  Clock,
+  MapPin,
+  Package,
+  CheckCircle2,
+  Trash2,
+  UserCheck,
+} from 'lucide-react'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { api } from '../services/axiosInstance'
+import { useEventStream } from '../hooks/useEventStream'
+import { useDesign } from '../theme/design'
+import { Button, Field, Modal, StatusPill, ConfirmDialog, useToast } from '../shared/ui'
 
-interface PickupRecord {
-  id: number
-  dentist: string
-  date: string
-  messenger: string
-  receivedBy: string
-  time: string
-  pickupStatus: string
-  note: string
+interface AdminPickupRecord {
+  pickupID: number
+  clientID: number
+  jobOrderID?: number | null
+  clinicName: string
+  address: string
+  contactPhone?: string | null
+  pickupDate: string
+  timeSlot: string
+  boxCount: number
+  items: string[]
+  instructions?: string | null
+  status: 'requested' | 'rider_assigned' | 'in_transit' | 'received_at_lab' | 'cancelled'
+  riderName?: string | null
+  riderPhone?: string | null
+  receivedBy?: string | null
+}
+
+const getStatusBadge = (status: string) => {
+  if (status === 'received_at_lab') return { label: 'RECEIVED AT LAB', tone: 'success' as const }
+  if (status === 'rider_assigned' || status === 'in_transit') {
+    return { label: status === 'rider_assigned' ? 'RIDER DISPATCHED' : 'IN TRANSIT', tone: 'primary' as const }
+  }
+  if (status === 'cancelled') return { label: 'CANCELLED', tone: 'danger' as const }
+  return { label: 'REQUESTED', tone: 'warning' as const }
 }
 
 const PickupMonitoring: React.FC = () => {
-  const { darkMode } = useTheme()
-  const [pickupData, setPickupData] = useState<PickupRecord[]>([])
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [formData, setFormData] = useState<PickupRecord | null>(null)
-  // Fetch pickup records from backend
-  useEffect(() => {
-    async function fetchPickupRecords() {
-      try {
-        const jobOrdersRes = await jobOrderService.getAll()
-        const jobOrders = jobOrdersRes.value || []
-        const mappedPickup: PickupRecord[] = jobOrders.slice(0, 20).map((j: any) => ({
-          id: j.jobOrderID,
-          dentist: j.dentistName || '',
-          date: j.pickupDate || j.dateAdded || '',
-          messenger: j.messengerName || '',
-          receivedBy: j.receivedBy || '',
-          time: j.pickupTime || '',
-          pickupStatus: j.pickupStatus || 'Pending',
-          note: j.note || '',
-        }))
-        setPickupData(mappedPickup)
-        if (mappedPickup.length > 0) {
-          setCurrentIndex(0)
-          setFormData(mappedPickup[0])
-        }
-      } catch (err) {
-        // Optionally handle error
-      }
+  const { c, fonts } = useDesign()
+  const { show, toast } = useToast()
+
+  const [pickups, setPickups] = useState<AdminPickupRecord[]>([])
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [editing, setEditing] = useState<AdminPickupRecord | null>(null)
+  const [riderName, setRiderName] = useState('')
+  const [riderPhone, setRiderPhone] = useState('')
+  const [receivedBy, setReceivedBy] = useState('')
+  const [nextStatus, setNextStatus] = useState<AdminPickupRecord['status']>('rider_assigned')
+  const [saving, setSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<AdminPickupRecord | null>(null)
+
+  const fetchPickups = useCallback(async () => {
+    try {
+      const res = await api.get('/pickups')
+      const rows = res.data?.data || res.data || []
+      if (Array.isArray(rows)) setPickups(rows)
+    } catch {
+      // Handled by auth interceptor
     }
-    fetchPickupRecords()
   }, [])
 
-  const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
-  const panelColor = darkMode ? '#171a21' : '#ffffff'
-  const panel2Color = darkMode ? '#1d222b' : '#f1f4f9'
-  const textColor = darkMode ? '#e7ecf3' : '#101319'
-  const borderColor = darkMode ? '#2a2f3a' : '#e5e7eb'
-  const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
-  const tableHeaderBg = darkMode ? '#1d222b' : '#f1f4f9'
-  const tableRowBg = darkMode ? '#171a21' : '#ffffff'
-  const tableRowAltBg = darkMode ? '#0f1115' : '#f1f4f9'
+  useEffect(() => {
+    fetchPickups()
+  }, [fetchPickups])
 
-  const handlePrevious = () => {
-    const newIndex = Math.max(0, currentIndex - 1)
-    setCurrentIndex(newIndex)
-    if (pickupData[newIndex]) setFormData(pickupData[newIndex])
+  useEventStream(() => {
+    fetchPickups()
+  })
+
+  const openManageModal = (p: AdminPickupRecord) => {
+    setEditing(p)
+    setRiderName(p.riderName || '')
+    setRiderPhone(p.riderPhone || '')
+    setReceivedBy(p.receivedBy || '')
+    setNextStatus(p.status === 'requested' ? 'rider_assigned' : p.status)
   }
 
-  const handleNext = () => {
-    const newIndex = Math.min(pickupData.length - 1, currentIndex + 1)
-    setCurrentIndex(newIndex)
-    if (pickupData[newIndex]) setFormData(pickupData[newIndex])
-  }
-
-  const handleAdd = () => {
-    const newRecord: PickupRecord = {
-      id: Math.max(...pickupData.map((p) => p.id), 0) + 1,
-      dentist: '',
-      date: new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
-      messenger: '',
-      receivedBy: '',
-      time: new Date().toLocaleTimeString('en-GB'),
-      pickupStatus: 'Pending',
-      note: '',
-    }
-    setPickupData([...pickupData, newRecord])
-    setCurrentIndex(pickupData.length)
-    setFormData(newRecord)
-  }
-
-  const handleSave = () => {
-    if (!formData) return
-    const updatedData = [...pickupData]
-    updatedData[currentIndex] = formData
-    setPickupData(updatedData)
-    alert('Pickup record saved successfully!')
-  }
-
-  const handleErase = () => {
-    if (pickupData.length === 0) {
-      alert('No records to erase')
-      return
-    }
-    if (
-      window.confirm(
-        `Are you sure you want to delete this pickup record for ${formData?.dentist || 'this entry'}?`,
-      )
-    ) {
-      const updatedData = pickupData.filter((_, index) => index !== currentIndex)
-      setPickupData(updatedData)
-      if (updatedData.length > 0) {
-        const newIndex = Math.min(currentIndex, updatedData.length - 1)
-        setCurrentIndex(newIndex)
-        setFormData(updatedData[newIndex])
-      } else {
-        setFormData(null)
-        setCurrentIndex(0)
-      }
-      alert('Record deleted successfully!')
+  const handleSaveUpdate = async () => {
+    if (!editing) return
+    setSaving(true)
+    try {
+      await api.patch(`/pickups/${editing.pickupID}`, {
+        status: nextStatus,
+        riderName: riderName.trim() || null,
+        riderPhone: riderPhone.trim() || null,
+        receivedBy: receivedBy.trim() || null,
+      })
+      show(`Pickup PU-${editing.pickupID} updated.`, 'success')
+      setEditing(null)
+      await fetchPickups()
+    } catch {
+      show('Failed to update pickup request.', 'error')
+    } finally {
+      setSaving(false)
     }
   }
 
-  const handleInputChange = (field: keyof PickupRecord, value: string) => {
-    if (!formData) return
-    setFormData((prev) => (prev ? { ...prev, [field]: value } : null))
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await api.delete(`/pickups/${deleteTarget.pickupID}`)
+      show(`Pickup PU-${deleteTarget.pickupID} removed.`, 'info')
+      setDeleteTarget(null)
+      await fetchPickups()
+    } catch {
+      show('Failed to delete pickup record.', 'error')
+    }
   }
 
-  const getStatusColor = (status: string) => {
-    if (status === 'Completed') return '#39d98a'
-    if (status === 'Pending') return '#ffb020'
-    return mutedColor
-  }
+  const filtered = pickups.filter(
+    (p) => statusFilter === 'all' || p.status === statusFilter
+  )
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor, padding: '24px' }}>
-      {/* Welcome Card */}
-      <Box
-        sx={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '24px',
-        }}
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <DashboardHeader
+        title="Pick-up Monitoring"
+        subtitle="Dispatch lab messengers for clinic impression pick-ups and confirm lab receipt"
+      />
+
+      {/* Filter Chips */}
+      <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'all', label: `All (${pickups.length})` },
+          { id: 'requested', label: 'Requested' },
+          { id: 'rider_assigned', label: 'Rider Dispatched' },
+          { id: 'received_at_lab', label: 'Received at Lab' },
+        ].map((tab) => {
+          const active = statusFilter === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              style={{
+                padding: '6px 14px',
+                minHeight: '36px',
+                borderRadius: '20px',
+                border: active ? `1px solid ${c.primary}` : `1px solid ${c.border}`,
+                backgroundColor: active ? c.primary : c.surface,
+                color: active ? '#FFFFFF' : c.textSoft,
+                fontSize: '0.82rem',
+                fontWeight: active ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </Box>
+
+      {/* Pickup List */}
+      {filtered.length === 0 ? (
         <Box
           sx={{
-            bgcolor: panel2Color,
-            border: `1px solid ${borderColor}`,
-            borderRadius: '14px',
-            padding: '18px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '24px',
-            flex: 1,
-            minWidth: 0,
+            textAlign: 'center',
+            p: '48px 24px',
+            bgcolor: c.surface,
+            borderRadius: '16px',
+            border: `1px solid ${c.border}`,
           }}
         >
-          <Box>
-            <p style={{ margin: '0 0 8px 0', fontSize: '15px', fontWeight: 500 }}>
-              Welcome to Pick-up Monitoring!
-            </p>
-            <Box sx={{ display: 'flex', gap: '24px', marginTop: '6px' }}>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>Total Records</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#2f7dff',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  {pickupData.length}
-                </b>
-              </Box>
-              <Box>
-                <div style={{ fontSize: '13px', color: mutedColor }}>Completed</div>
-                <b
-                  style={{
-                    fontSize: '18px',
-                    color: '#39d98a',
-                    fontWeight: 700,
-                    display: 'block',
-                    marginTop: '2px',
-                  }}
-                >
-                  {pickupData.filter((p) => p.pickupStatus === 'Completed').length}
-                </b>
-              </Box>
-            </Box>
+          <Truck size={40} style={{ color: c.textMute, margin: '0 auto 12px' }} />
+          <Box sx={{ fontSize: '1rem', fontWeight: 600, color: c.text }}>
+            No pick-up requests found
+          </Box>
+          <Box sx={{ fontSize: '0.84rem', color: c.textSoft, mt: '4px' }}>
+            Requests submitted by clinics from the Client Portal will appear here automatically.
           </Box>
         </Box>
-      </Box>
+      ) : (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {filtered.map((p) => {
+            const badge = getStatusBadge(p.status)
+            const dateStr = p.pickupDate
+              ? new Date(p.pickupDate).toLocaleDateString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })
+              : 'N/A'
 
-      {/* Form Section */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '24px',
-          marginBottom: '24px',
-        }}
+            return (
+              <Box
+                key={p.pickupID}
+                sx={{
+                  bgcolor: c.surface,
+                  border: `1px solid ${c.border}`,
+                  borderRadius: '16px',
+                  p: '18px 22px',
+                  boxShadow: c.shadow,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.05rem', color: c.primary }}>
+                      PU-{p.pickupID}
+                    </span>
+                    <span style={{ fontWeight: 600, color: c.text }}>{p.clinicName}</span>
+                    {p.jobOrderID && (
+                      <span
+                        style={{
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          color: c.primary,
+                          backgroundColor: `${c.primary}18`,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        Case #{p.jobOrderID}
+                      </span>
+                    )}
+                    <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                  </Box>
+
+                  <Box sx={{ display: 'flex', gap: '8px' }}>
+                    <Button
+                      variant="primary"
+                      size="md"
+                      icon={p.status === 'received_at_lab' ? <CheckCircle2 size={15} /> : <UserCheck size={15} />}
+                      onClick={() => openManageModal(p)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      {p.status === 'requested' ? 'Assign Rider' : 'Update Status'}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="md"
+                      icon={<Trash2 size={15} />}
+                      onClick={() => setDeleteTarget(p)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      Delete
+                    </Button>
+                  </Box>
+                </Box>
+
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' },
+                    gap: '12px',
+                    bgcolor: c.surfaceAlt,
+                    p: '12px 16px',
+                    borderRadius: '10px',
+                    border: `1px solid ${c.border}`,
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ color: c.text, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <MapPin size={14} style={{ color: c.primary }} /> {p.address}
+                    </div>
+                    <div style={{ color: c.textSoft, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Calendar size={13} /> {dateStr} • <Clock size={13} /> {p.timeSlot}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ color: c.text, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Package size={14} style={{ color: c.primary }} />
+                      <strong>{p.boxCount} Box(es):</strong> {p.items.join(', ')}
+                    </div>
+                    {p.riderName && (
+                      <div style={{ color: c.primary, marginTop: '4px', fontWeight: 600 }}>
+                        Rider: {p.riderName} {p.riderPhone ? `(${p.riderPhone})` : ''}
+                      </div>
+                    )}
+                    {p.receivedBy && (
+                      <div style={{ color: c.success, marginTop: '2px', fontWeight: 600 }}>
+                        Received by: {p.receivedBy}
+                      </div>
+                    )}
+                  </div>
+                </Box>
+              </Box>
+            )
+          })}
+        </Box>
+      )}
+
+      {/* Manage Pickup Modal */}
+      <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={`Manage Pick-up PU-${editing?.pickupID}`}
+        subtitle={editing?.clinicName}
+        footer={
+          <>
+            <Button variant="secondary" size="md" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="md" disabled={saving} onClick={handleSaveUpdate}>
+              {saving ? 'Saving...' : 'Save Update'}
+            </Button>
+          </>
+        }
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '20px',
-          }}
-        >
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>Pickup Record Details</h2>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={handlePrevious}
-              style={{
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                color: textColor,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: 500,
-              }}
-            >
-              ◀ Prev
-            </button>
-            <button
-              onClick={handleNext}
-              style={{
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                color: textColor,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: 500,
-              }}
-            >
-              Next ▶
-            </button>
-            <button
-              onClick={handleAdd}
-              style={{
-                padding: '8px 12px',
-                backgroundColor: '#2f7dff',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: 500,
-              }}
-            >
-              + Add
-            </button>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '16px',
-            marginBottom: '20px',
-          }}
-        >
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Date
-            </label>
-            <input
-              type="text"
-              value={formData ? formData.date : ''}
-              onChange={(e) => handleInputChange('date', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Time
-            </label>
-            <input
-              type="text"
-              value={formData ? formData.time : ''}
-              onChange={(e) => handleInputChange('time', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Messenger
-            </label>
-            <input
-              type="text"
-              value={formData ? formData.messenger : ''}
-              onChange={(e) => handleInputChange('messenger', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Dentist
-            </label>
-            <input
-              type="text"
-              value={formData ? formData.dentist : ''}
-              onChange={(e) => handleInputChange('dentist', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Received By
-            </label>
-            <input
-              type="text"
-              value={formData ? formData.receivedBy : ''}
-              onChange={(e) => handleInputChange('receivedBy', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Status
-            </label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Field label="Status">
             <select
-              value={formData ? formData.pickupStatus : 'Pending'}
-              onChange={(e) => handleInputChange('pickupStatus', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
+              className="hjm-input"
+              value={nextStatus}
+              onChange={(e) => setNextStatus(e.target.value as AdminPickupRecord['status'])}
             >
-              <option>Pending</option>
-              <option>Completed</option>
-              <option>Cancelled</option>
+              <option value="requested">Requested</option>
+              <option value="rider_assigned">Rider Dispatched</option>
+              <option value="in_transit">In Transit</option>
+              <option value="received_at_lab">Received at Lab</option>
+              <option value="cancelled">Cancelled</option>
             </select>
-          </div>
-          <div style={{ gridColumn: '1 / -1' }}>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                color: mutedColor,
-                marginBottom: '6px',
-                fontWeight: 500,
-              }}
-            >
-              Note
-            </label>
-            <textarea
-              value={formData ? formData.note : ''}
-              onChange={(e) => handleInputChange('note', e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                backgroundColor: panel2Color,
-                border: `1px solid ${borderColor}`,
-                borderRadius: '6px',
-                color: textColor,
-                fontFamily: 'inherit',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-                minHeight: '80px',
-                resize: 'vertical',
-              }}
+          </Field>
+          <Field label="Assigned Rider / Messenger">
+            <input
+              type="text"
+              className="hjm-input"
+              value={riderName}
+              onChange={(e) => setRiderName(e.target.value)}
+              placeholder="e.g. Kuya Ronald"
             />
-          </div>
+          </Field>
+          <Field label="Rider Contact #">
+            <input
+              type="text"
+              className="hjm-input"
+              value={riderPhone}
+              onChange={(e) => setRiderPhone(e.target.value)}
+              placeholder="e.g. +63 918 888 1234"
+            />
+          </Field>
+          <Field label="Received By (At Lab)">
+            <input
+              type="text"
+              className="hjm-input"
+              value={receivedBy}
+              onChange={(e) => setReceivedBy(e.target.value)}
+              placeholder="e.g. Tech Marco"
+            />
+          </Field>
         </div>
+      </Modal>
 
-        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-          <button
-            onClick={handleSave}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: '#39d98a',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 500,
-            }}
-          >
-            Save/Update
-          </button>
-          <button
-            onClick={handleErase}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: '#ff4d4f',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 500,
-            }}
-          >
-            Erase
-          </button>
-        </div>
-      </Box>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Pick-up Request?"
+        message={`Remove PU-${deleteTarget?.pickupID} (${deleteTarget?.clinicName})?`}
+        confirmLabel="Delete"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
 
-      {/* Table Section */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          overflow: 'hidden',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ backgroundColor: tableHeaderBg }}>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Dentist
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Date
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Messenger
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Received By
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Time
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Status
-              </th>
-              <th
-                style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: mutedColor,
-                  borderBottom: `1px solid ${borderColor}`,
-                }}
-              >
-                Note
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {pickupData.map((record, index) => (
-              <tr
-                key={record.id}
-                style={{
-                  backgroundColor: index % 2 === 0 ? tableRowBg : tableRowAltBg,
-                  borderBottom: `1px solid ${borderColor}`,
-                  cursor: 'pointer',
-                  transition: 'background-color 0.2s',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = tableRowAltBg
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor =
-                    index % 2 === 0 ? tableRowBg : tableRowAltBg
-                }}
-                onClick={() => {
-                  setCurrentIndex(index)
-                  setFormData(record)
-                }}
-              >
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    color: textColor,
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.dentist}
-                </td>
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    color: textColor,
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.date}
-                </td>
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    color: textColor,
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.messenger}
-                </td>
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    color: textColor,
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.receivedBy}
-                </td>
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    color: textColor,
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.time}
-                </td>
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: getStatusColor(record.pickupStatus),
-                    borderRight: `1px solid ${borderColor}`,
-                  }}
-                >
-                  {record.pickupStatus}
-                </td>
-                <td style={{ padding: '12px 16px', fontSize: '13px', color: textColor }}>
-                  {record.note}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Box>
-    </Box>
+      {toast}
+    </div>
   )
 }
 

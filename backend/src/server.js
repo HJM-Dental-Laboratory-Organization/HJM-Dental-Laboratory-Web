@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const app = require('./app');
 const logger = require('./shared/utils/logger');
+const { startDevMailpit, stopDevMailpit } = require('./shared/utils/mailer');
 const { createPool, testConnection, closePool } = require('./shared/database/connection');
 const {
   handleUnhandledRejection,
@@ -59,6 +60,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, () => {
+    startDevMailpit();
     logger.info(`HJM Dental Laboratory API listening on http://localhost:${PORT}`, {
       port: PORT,
       environment: process.env.NODE_ENV || 'development'
@@ -68,6 +70,7 @@ async function startServer() {
   // Graceful shutdown
   const shutdown = async (signal) => {
     logger.info(`${signal} received. Shutting down gracefully...`);
+    stopDevMailpit();
     server.close(async () => {
       try {
         await closePool();

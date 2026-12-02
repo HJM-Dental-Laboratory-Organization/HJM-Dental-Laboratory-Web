@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Box, Dialog, DialogContent } from '@mui/material'
 import {
   Truck,
@@ -7,33 +7,43 @@ import {
   Clock,
   MapPin,
   Package,
-  CheckCircle2,
-  AlertCircle,
   X,
   Phone,
 } from 'lucide-react'
-import { Button, Card, StatusPill, Field } from '../../shared/ui'
+import { Button, StatusPill, Field } from '../../shared/ui'
 import DraftBanner from '../../shared/components/DraftBanner'
 import { useFormDraft, useOnlineStatus } from '../../shared/hooks'
 import { useAuth } from '../../context/AuthContext'
 import { useDesign } from '../../theme/design'
+import { api } from '../../services/axiosInstance'
+import { useEventStream } from '../../hooks/useEventStream'
+import { JobOrder } from '../../types/api'
 
 export interface PickupRecordItem {
-  id: string
+  pickupID: number
+  clientID: number
+  jobOrderID?: number | null
   clinicName: string
   address: string
-  contactPhone: string
-  date: string
+  contactPhone?: string | null
+  pickupDate: string
   timeSlot: string
   items: string[]
   boxCount: number
-  instructions?: string
-  status: 'requested' | 'rider_assigned' | 'in_transit' | 'received_at_lab'
-  riderName?: string
-  riderPhone?: string
+  instructions?: string | null
+  status: 'requested' | 'rider_assigned' | 'in_transit' | 'received_at_lab' | 'cancelled'
+  riderName?: string | null
+  riderPhone?: string | null
+}
+
+export interface PickupRequestsProps {
+  cases?: JobOrder[]
+  initialCaseId?: number | null
+  onClearInitialCase?: () => void
 }
 
 interface PickupDraftState {
+  jobOrderID: number | ''
   clinicName: string
   address: string
   contactPhone: string
@@ -44,8 +54,9 @@ interface PickupDraftState {
   instructions: string
 }
 
-const createInitialPickup = (): PickupDraftState => ({
-  clinicName: 'Smile Dental Care',
+const createInitialPickup = (defaultClinic = ''): PickupDraftState => ({
+  jobOrderID: '',
+  clinicName: defaultClinic || 'Smile Dental Care',
   address: 'Unit 402 Medical Plaza, Makati',
   contactPhone: '+63 917 123 4567',
   date: new Date().toISOString().split('T')[0],
@@ -55,7 +66,11 @@ const createInitialPickup = (): PickupDraftState => ({
   instructions: '',
 })
 
-export const PickupRequests: React.FC = () => {
+export const PickupRequests: React.FC<PickupRequestsProps> = ({
+  cases = [],
+  initialCaseId = null,
+  onClearInitialCase,
+}) => {
   const { c, fonts } = useDesign()
   const { user } = useAuth()
   const isOnline = useOnlineStatus()
@@ -63,6 +78,7 @@ export const PickupRequests: React.FC = () => {
   const [pickups, setPickups] = useState<PickupRecordItem[]>([])
   const [openModal, setOpenModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const {
     value: draft,
@@ -70,9 +86,14 @@ export const PickupRequests: React.FC = () => {
     restoredFromDraft,
     lastSavedAt,
     clearDraft,
-  } = useFormDraft<PickupDraftState>('client_pickup_request', createInitialPickup, { userId })
+  } = useFormDraft<PickupDraftState>(
+    'client_pickup_request',
+    () => createInitialPickup((user as any)?.fullName || ''),
+    { userId }
+  )
 
   const {
+    jobOrderID,
     clinicName,
     address,
     contactPhone,
@@ -83,6 +104,32 @@ export const PickupRequests: React.FC = () => {
     instructions,
   } = draft
 
+  const fetchPickups = useCallback(async () => {
+    try {
+      const res = await api.get('/pickups')
+      const rows = res.data?.data || res.data || []
+      if (Array.isArray(rows)) setPickups(rows)
+    } catch {
+      // Handled by auth interceptor / empty state
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchPickups()
+  }, [fetchPickups])
+
+  useEventStream(() => {
+    fetchPickups()
+  })
+
+  useEffect(() => {
+    if (initialCaseId) {
+      setDraft((prev) => ({ ...prev, jobOrderID: initialCaseId }))
+      setOpenModal(true)
+      onClearInitialCase?.()
+    }
+  }, [initialCaseId, onClearInitialCase, setDraft])
+
   const toggleItem = (item: string) => {
     setDraft((prev) => ({
       ...prev,
@@ -92,29 +139,37 @@ export const PickupRequests: React.FC = () => {
     }))
   }
 
-  const handleCreatePickup = (e: React.FormEvent) => {
+  const handleCreatePickup = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMsg('')
     setSubmitting(true)
 
-    setTimeout(() => {
-      const newRecord: PickupRecordItem = {
-        id: `PU-${Math.floor(800 + Math.random() * 200)}`,
-        clinicName,
-        address,
-        contactPhone,
-        date,
+    try {
+      const res = await api.post('/pickups', {
+        jobOrderID: jobOrderID ? Number(jobOrderID) : null,
+        clinicName: clinicName.trim(),
+        address: address.trim(),
+        contactPhone: contactPhone.trim() || null,
+        pickupDate: date,
         timeSlot,
         items: selectedItems.length > 0 ? selectedItems : ['Dental Impression Package'],
         boxCount,
-        instructions: instructions.trim() || undefined,
-        status: 'requested',
-      }
+        instructions: instructions.trim() || null,
+      })
 
-      setPickups([newRecord, ...pickups])
-      setSubmitting(false)
+      const created = res.data?.data || res.data
+      if (created) setPickups((prev) => [created, ...prev])
       setOpenModal(false)
-      clearDraft(createInitialPickup())
-    }, 400)
+      clearDraft(createInitialPickup((user as any)?.fullName || ''))
+    } catch (err: any) {
+      setErrorMsg(
+        err?.response?.data?.error?.message ||
+          err?.response?.data?.message ||
+          'Failed to schedule pick-up. Please try again.'
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -153,59 +208,99 @@ export const PickupRequests: React.FC = () => {
       </Box>
 
       {/* Active Pickups List */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {pickups.map((p) => {
-          const isDone = p.status === 'received_at_lab'
-          const isInTransit = p.status === 'in_transit' || p.status === 'rider_assigned'
+      {pickups.length === 0 ? (
+        <Box
+          sx={{
+            textAlign: 'center',
+            p: '48px 24px',
+            bgcolor: c.surface,
+            borderRadius: '16px',
+            border: `1px solid ${c.border}`,
+          }}
+        >
+          <Truck size={38} style={{ color: c.textMute, margin: '0 auto 10px' }} />
+          <Box sx={{ fontSize: '1rem', fontWeight: 600, color: c.text }}>
+            No physical pick-ups scheduled yet
+          </Box>
+          <Box sx={{ fontSize: '0.84rem', color: c.textSoft, mt: '4px' }}>
+            Request a lab messenger whenever you have physical impressions or stone models for pick-up.
+          </Box>
+        </Box>
+      ) : (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {pickups.map((p) => {
+            const isDone = p.status === 'received_at_lab'
+            const isInTransit = p.status === 'in_transit' || p.status === 'rider_assigned'
+            const formattedDate = p.pickupDate
+              ? new Date(p.pickupDate).toLocaleDateString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })
+              : ''
 
-          return (
-            <Box
-              key={p.id}
-              sx={{
-                bgcolor: c.surface,
-                border: `1px solid ${c.border}`,
-                borderRadius: '16px',
-                p: '20px 24px',
-                boxShadow: c.shadow,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Box
-                    sx={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: '10px',
-                      bgcolor: isDone ? `${c.success}20` : `${c.primary}20`,
-                      color: isDone ? c.success : c.primary,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Truck size={20} />
-                  </Box>
-                  <Box>
-                    <Box sx={{ fontWeight: 700, fontSize: '1.02rem', color: c.text }}>
-                      {p.id} • {p.clinicName}
+            return (
+              <Box
+                key={p.pickupID}
+                sx={{
+                  bgcolor: c.surface,
+                  border: `1px solid ${c.border}`,
+                  borderRadius: '16px',
+                  p: '20px 24px',
+                  boxShadow: c.shadow,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Box
+                      sx={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: '10px',
+                        bgcolor: isDone ? `${c.success}20` : `${c.primary}20`,
+                        color: isDone ? c.success : c.primary,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Truck size={20} />
                     </Box>
-                    <Box sx={{ fontSize: '0.8rem', color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Calendar size={13} /> {p.date} • <Clock size={13} /> {p.timeSlot}
+                    <Box>
+                      <Box sx={{ fontWeight: 700, fontSize: '1.02rem', color: c.text, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span>PU-{p.pickupID} • {p.clinicName}</span>
+                        {p.jobOrderID && (
+                          <span
+                            style={{
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: c.primary,
+                              backgroundColor: `${c.primary}18`,
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            Case #{p.jobOrderID}
+                          </span>
+                        )}
+                      </Box>
+                      <Box sx={{ fontSize: '0.8rem', color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Calendar size={13} /> {formattedDate} • <Clock size={13} /> {p.timeSlot}
+                      </Box>
                     </Box>
                   </Box>
+
+                  <StatusPill tone={isDone ? 'success' : isInTransit ? 'info' : 'warning'}>
+                    {p.status === 'received_at_lab'
+                      ? 'RECEIVED AT LAB'
+                      : p.status === 'rider_assigned'
+                        ? 'RIDER DISPATCHED'
+                        : p.status.replace(/_/g, ' ').toUpperCase()}
+                  </StatusPill>
                 </Box>
-
-                <StatusPill tone={isDone ? 'success' : isInTransit ? 'info' : 'warning'}>
-                  {p.status === 'received_at_lab'
-                    ? 'RECEIVED AT LAB'
-                    : p.status === 'rider_assigned'
-                      ? 'RIDER DISPATCHED'
-                      : p.status.toUpperCase()}
-                </StatusPill>
-              </Box>
 
               {/* Items & Address details */}
               <Box
@@ -251,7 +346,8 @@ export const PickupRequests: React.FC = () => {
             </Box>
           )
         })}
-      </Box>
+        </Box>
+      )}
 
       {/* Request Modal */}
       <Dialog
@@ -290,8 +386,47 @@ export const PickupRequests: React.FC = () => {
                 isOnline={isOnline}
                 restoredFromDraft={restoredFromDraft}
                 lastSavedAt={lastSavedAt}
-                onDiscard={() => clearDraft(createInitialPickup())}
+                onDiscard={() => clearDraft(createInitialPickup((user as any)?.fullName || ''))}
               />
+
+              {errorMsg && (
+                <Box
+                  role="alert"
+                  sx={{
+                    p: '10px 14px',
+                    borderRadius: '8px',
+                    bgcolor: `${c.danger}18`,
+                    border: `1px solid ${c.danger}`,
+                    color: c.danger,
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {errorMsg}
+                </Box>
+              )}
+
+              {cases.length > 0 && (
+                <Field label="Link to Existing Case (Optional)">
+                  <select
+                    className="hjm-input"
+                    value={jobOrderID}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        jobOrderID: e.target.value ? Number(e.target.value) : '',
+                      }))
+                    }
+                  >
+                    <option value="">-- General Clinic Pick-up --</option>
+                    {cases.map((jo) => (
+                      <option key={jo.jobOrderID} value={jo.jobOrderID}>
+                        Case #{jo.jobOrderID} • {jo.patientName || 'Patient'}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
 
               <Field label="Clinic Branch Name" required>
                 <input

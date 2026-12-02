@@ -54,6 +54,8 @@ export default function ClientPortal() {
 
   const [cases, setCases] = useState<JobOrder[]>([])
   const [rxSuccessMsg, setRxSuccessMsg] = useState<string | null>(null)
+  const [lastSubmittedCaseId, setLastSubmittedCaseId] = useState<number | null>(null)
+  const [pickupCaseId, setPickupCaseId] = useState<number | null>(null)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -122,11 +124,18 @@ export default function ClientPortal() {
   }, [cases])
 
   const handleRxSuccess = (newOrder: any) => {
+    const id = newOrder?.jobOrderID ? Number(newOrder.jobOrderID) : null
+    setLastSubmittedCaseId(id)
     setRxSuccessMsg(
-      `Case #${newOrder?.jobOrderID || 'New'} submitted for lab review.`,
+      `Case #${id || 'New'} submitted for lab review.`,
     )
     fetchCases()
     changeTab('cases')
+  }
+
+  const handleRequestPickupForCase = (caseId: number) => {
+    setPickupCaseId(caseId)
+    changeTab('pickups')
   }
 
   const handleLogout = () => {
@@ -568,24 +577,51 @@ export default function ClientPortal() {
                 justifyContent: 'space-between',
               }}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <CheckCircle2 size={18} /> {rxSuccessMsg}
               </span>
-              <button
-                type="button"
-                onClick={() => setRxSuccessMsg(null)}
-                style={{ border: 'none', background: 'none', color: c.success, cursor: 'pointer', fontSize: '1.1rem' }}
-              >
-                ×
-              </button>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {lastSubmittedCaseId && (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={<Truck size={14} />}
+                    onClick={() => handleRequestPickupForCase(lastSubmittedCaseId)}
+                  >
+                    Schedule Pick-up
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRxSuccessMsg(null)
+                    setLastSubmittedCaseId(null)
+                  }}
+                  style={{ border: 'none', background: 'none', color: c.success, cursor: 'pointer', fontSize: '1.1rem' }}
+                >
+                  ×
+                </button>
+              </Box>
             </Box>
           )}
 
-          {activeTab === 'cases' && <CaseTracker cases={cases} onRefresh={fetchCases} />}
+          {activeTab === 'cases' && (
+            <CaseTracker
+              cases={cases}
+              onRefresh={fetchCases}
+              onRequestPickup={(jo) => handleRequestPickupForCase(jo.jobOrderID)}
+            />
+          )}
           {activeTab === 'new-rx' && (
             <DigitalRxForm onSuccess={handleRxSuccess} onCancel={() => changeTab('cases')} />
           )}
-          {activeTab === 'pickups' && <PickupRequests />}
+          {activeTab === 'pickups' && (
+            <PickupRequests
+              cases={cases}
+              initialCaseId={pickupCaseId}
+              onClearInitialCase={() => setPickupCaseId(null)}
+            />
+          )}
           {activeTab === 'prices' && <PriceCatalogView />}
         </Box>
       </Box>

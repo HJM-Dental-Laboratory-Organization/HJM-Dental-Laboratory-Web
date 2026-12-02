@@ -8,6 +8,7 @@ import {
   Calendar,
   X,
   ClipboardList,
+  Truck,
 } from 'lucide-react'
 import { Button, StatusPill, Pagination } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
@@ -16,6 +17,7 @@ import { JobOrder } from '../../types/api'
 export interface CaseTrackerProps {
   cases: JobOrder[]
   onRefresh?: () => void
+  onRequestPickup?: (jobOrder: JobOrder) => void
 }
 
 const GRID_COLS = {
@@ -106,7 +108,7 @@ const PIPELINE_STEPS = [
   { id: 7, key: 'completed', label: 'Delivered' },
 ]
 
-export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
+export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup }) => {
   const { c, fonts } = useDesign()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -673,6 +675,24 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases }) => {
                 {selectedCase.remarks || selectedParsed.remarks || 'No lab updates or delivery notes recorded yet.'}
               </Box>
             </Box>
+
+            {onRequestPickup && selectedCase.jobOrderStatus !== 'completed' && (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  icon={<Truck size={15} />}
+                  onClick={() => {
+                    const target = selectedCase
+                    setSelectedCase(null)
+                    onRequestPickup(target)
+                  }}
+                  style={{ minHeight: '44px' }}
+                >
+                  Schedule Pick-up for Case #{selectedCase.jobOrderID}
+                </Button>
+              </Box>
+            )}
           </DialogContent>
         )}
       </Dialog>
