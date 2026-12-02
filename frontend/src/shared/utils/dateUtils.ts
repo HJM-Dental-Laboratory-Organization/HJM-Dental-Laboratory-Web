@@ -366,3 +366,20 @@ export const isLeapYear = (year: number): boolean => {
 export const getDaysInMonth = (date: Date): number => {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
 }
+
+/**
+ * Format an ISO/date string as short locale date (e.g. "Dec 3, 2026")
+ */
+export const formatShortDate = (
+  value?: string | null,
+  fallback = 'N/A'
+): string => {
+  if (!value) return fallback
+  const d = new Date(value)
+  if (isNaN(d.getTime())) return fallback
+  return d.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}

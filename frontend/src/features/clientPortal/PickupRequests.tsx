@@ -18,6 +18,7 @@ import { useDesign } from '../../theme/design'
 import { api } from '../../services/axiosInstance'
 import { useEventStream } from '../../hooks/useEventStream'
 import { JobOrder } from '../../types/api'
+import { formatShortDate } from '../../shared/utils/dateUtils'
 
 export interface PickupRecordItem {
   pickupID: number
@@ -231,13 +232,7 @@ export const PickupRequests: React.FC<PickupRequestsProps> = ({
           {pickups.map((p) => {
             const isDone = p.status === 'received_at_lab'
             const isInTransit = p.status === 'in_transit' || p.status === 'rider_assigned'
-            const formattedDate = p.pickupDate
-              ? new Date(p.pickupDate).toLocaleDateString([], {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })
-              : ''
+            const formattedDate = formatShortDate(p.pickupDate, '')
 
             return (
               <Box

@@ -1,6 +1,5 @@
 import React from 'react'
 import { Box } from '@mui/material'
-import { useThemeColors } from '../../hooks'
 
 interface ErrorBoxProps {
   message: string
@@ -10,8 +9,6 @@ interface ErrorBoxProps {
  * Reusable error display component
  */
 export const ErrorBox: React.FC<ErrorBoxProps> = ({ message }) => {
-  const colors = useThemeColors()
-
   return (
     <Box
       sx={{

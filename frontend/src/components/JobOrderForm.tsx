@@ -11,7 +11,7 @@ import {
   InputLabel,
   Select,
 } from '@mui/material'
-import { Client, Clinic, JobOrder } from '../types/api'
+import { Client, Clinic } from '../types/api'
 import { jobOrderService } from '../services'
 
 interface Props {

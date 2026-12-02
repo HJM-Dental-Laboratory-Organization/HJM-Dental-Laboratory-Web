@@ -15,6 +15,7 @@ import { api } from '../services/axiosInstance'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign } from '../theme/design'
 import { Button, Field, Modal, StatusPill, ConfirmDialog, useToast } from '../shared/ui'
+import { formatShortDate } from '../shared/utils/dateUtils'
 
 interface AdminPickupRecord {
   pickupID: number
@@ -181,13 +182,7 @@ const PickupMonitoring: React.FC = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {filtered.map((p) => {
             const badge = getStatusBadge(p.status)
-            const dateStr = p.pickupDate
-              ? new Date(p.pickupDate).toLocaleDateString([], {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })
-              : 'N/A'
+            const dateStr = formatShortDate(p.pickupDate, 'N/A')
 
             return (
               <Box

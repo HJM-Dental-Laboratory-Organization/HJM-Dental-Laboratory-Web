@@ -5,7 +5,7 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
 } from 'axios'
-import { getEnv, envConfig } from '../utils/env'
+import { envConfig } from '../utils/env'
 import { logger } from './logger'
 import { errorHandler } from './errorHandler'
 import { tokenManager } from './tokenManager'

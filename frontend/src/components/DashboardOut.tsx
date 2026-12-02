@@ -21,6 +21,7 @@ import {
   Pagination,
 } from '../shared/ui'
 import { JobOrder } from '../types/api'
+import { formatShortDate } from '../shared/utils/dateUtils'
 
 type OutboundFilter = 'all' | 'ready' | 'in-progress' | 'completed'
 
@@ -37,14 +38,7 @@ const parseTitle = (desc?: string) => {
   return first.replace(/^Type:\s*/i, '') || 'Custom Dental Restoration'
 }
 
-const formatDate = (iso?: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString([], {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : 'N/A'
+const formatDate = (iso?: string | null) => formatShortDate(iso, 'N/A')
 
 const getOutboundBadge = (status?: string) => {
   const s = String(status || '').toLowerCase()

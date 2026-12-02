@@ -6,10 +6,6 @@ import {
   DialogActions,
   Button,
   TextField,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Select,
 } from '@mui/material'
 import { clinicService } from '../services'
 import type { Clinic } from '../types/api'

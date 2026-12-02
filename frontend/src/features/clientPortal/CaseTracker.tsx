@@ -15,6 +15,7 @@ import { Button, StatusPill, Pagination } from '../../shared/ui'
 import { useDesign } from '../../theme/design'
 import { JobOrder } from '../../types/api'
 import { printCaseReport } from '../../shared/utils/printCaseReport'
+import { formatShortDate } from '../../shared/utils/dateUtils'
 
 export interface CaseTrackerProps {
   cases: JobOrder[]
@@ -92,13 +93,7 @@ const getStatusTone = (status?: string) => {
 }
 
 const formatDueDate = (dueDate?: string | null) =>
-  dueDate
-    ? new Date(dueDate).toLocaleDateString([], {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : '3-5 Working Days'
+  formatShortDate(dueDate, '3-5 Working Days')
 
 const PIPELINE_STEPS = [
   { id: 1, key: 'new', label: 'Order Received' },
