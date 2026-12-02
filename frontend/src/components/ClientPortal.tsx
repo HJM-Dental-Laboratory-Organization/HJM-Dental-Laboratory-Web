@@ -142,20 +142,25 @@ export default function ClientPortal() {
     fetchAlerts()
 
     let msg = ''
+    let tone: 'success' | 'error' | 'info' | 'warning' = 'info'
     if (eventType === 'joborder:updated' && data?.jobOrderID) {
-      const st = String(data.jobOrderStatus || '').replace(/-/g, ' ').toUpperCase()
+      const raw = String(data.jobOrderStatus || '').toLowerCase()
+      const st = raw.replace(/-/g, ' ').toUpperCase()
       msg = `Case #${data.jobOrderID} status updated to ${st}.`
+      if (raw === 'declined' || raw === 'cancelled') tone = 'error'
+      else if (raw === 'completed') tone = 'success'
     } else if (eventType === 'joborder:created' && data?.jobOrderID) {
       msg = `Case #${data.jobOrderID} received by the lab.`
     } else if (eventType === 'pickup:updated' && data?.pickupID) {
       const st = String(data.status || '').replace(/_/g, ' ').toUpperCase()
       msg = `Pick-up PU-${data.pickupID} updated: ${st}.`
+      if (data.status === 'received_at_lab') tone = 'success'
     } else if (eventType === 'pickup:created' && data?.pickupID) {
       msg = `Pick-up PU-${data.pickupID} scheduled.`
     }
 
     if (msg) {
-      showToast(msg, 'info')
+      showToast(msg, tone)
       setAlerts((prev) => [
         {
           id: `live-${Date.now()}`,

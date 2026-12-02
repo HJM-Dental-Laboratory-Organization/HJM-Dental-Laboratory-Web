@@ -87,8 +87,10 @@ const parseOrderDetails = (desc?: string): ParsedOrder => {
 }
 
 const getStatusTone = (status?: string) => {
-  if (status === 'completed') return 'success' as const
-  if (status === 'in-progress') return 'warning' as const
+  const s = String(status || '').toLowerCase()
+  if (s === 'completed') return 'success' as const
+  if (s === 'in-progress') return 'warning' as const
+  if (s === 'declined' || s === 'cancelled') return 'danger' as const
   return 'primary' as const
 }
 
@@ -383,26 +385,40 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
 
                 {/* Col 3: Compact Stage + Thin Progress Bar */}
                 <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: c.text }}>
-                      {stepIdx + 1}/{PIPELINE_STEPS.length} • {currentStep?.label}
-                    </span>
-                    <Box sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
-                      <StatusPill tone={getStatusTone(jo.jobOrderStatus)}>
-                        {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
-                      </StatusPill>
-                    </Box>
-                  </Box>
-                  <Box sx={{ height: '4px', borderRadius: '2px', bgcolor: c.border, mt: '6px', overflow: 'hidden' }}>
-                    <Box
-                      sx={{
-                        width: `${pct}%`,
-                        height: '100%',
-                        bgcolor: jo.jobOrderStatus === 'completed' ? c.success : c.primary,
-                        borderRadius: '2px',
-                      }}
-                    />
-                  </Box>
+                  {(() => {
+                    const isDeclined = ['declined', 'cancelled'].includes(
+                      String(jo.jobOrderStatus || '').toLowerCase()
+                    )
+                    const barColor = isDeclined
+                      ? c.danger
+                      : jo.jobOrderStatus === 'completed'
+                        ? c.success
+                        : c.primary
+                    return (
+                      <>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: isDeclined ? c.danger : c.text }}>
+                            {isDeclined ? 'Declined / Closed' : `${stepIdx + 1}/${PIPELINE_STEPS.length} • ${currentStep?.label}`}
+                          </span>
+                          <Box sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+                            <StatusPill tone={getStatusTone(jo.jobOrderStatus)}>
+                              {jo.jobOrderStatus ? String(jo.jobOrderStatus).toUpperCase() : 'NEW'}
+                            </StatusPill>
+                          </Box>
+                        </Box>
+                        <Box sx={{ height: '4px', borderRadius: '2px', bgcolor: c.border, mt: '6px', overflow: 'hidden' }}>
+                          <Box
+                            sx={{
+                              width: `${isDeclined ? 100 : pct}%`,
+                              height: '100%',
+                              bgcolor: barColor,
+                              borderRadius: '2px',
+                            }}
+                          />
+                        </Box>
+                      </>
+                    )
+                  })()}
                 </Box>
 
                 {/* Col 4: Est. Due Date */}
