@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Box } from '@mui/material'
 import {
@@ -15,15 +15,19 @@ import {
   ChevronRight,
   Menu,
   X,
+  Bell,
+  CheckCheck,
 } from 'lucide-react'
 import { useDesign } from '../theme/design'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useEventStream } from '../hooks/useEventStream'
 import { useOfflineOutbox } from '../shared/hooks'
+import { api } from '../services/axiosInstance'
 import { jobOrderService } from '../services'
 import { JobOrder } from '../types/api'
-import { ConfirmDialog, Button } from '../shared/ui'
+import { ConfirmDialog, Button, useToast } from '../shared/ui'
+import { formatShortDate } from '../shared/utils/dateUtils'
 import {
   CaseTracker,
   DigitalRxForm,
@@ -43,6 +47,7 @@ export default function ClientPortal() {
   const { c, fonts } = useDesign()
   const { darkMode, setDarkMode, uiScale, setUiScale } = useTheme()
   const { user, logout } = useAuth()
+  const { show: showToast, toast } = useToast()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -58,6 +63,14 @@ export default function ClientPortal() {
   const [pickupCaseId, setPickupCaseId] = useState<number | null>(null)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [alerts, setAlerts] = useState<Array<{
+    id: string | number
+    title: string
+    message: string
+    time: string
+    read: boolean
+  }>>([])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('hjm_client_sidebar_collapsed') === 'true'
@@ -76,10 +89,34 @@ export default function ClientPortal() {
     setSearchParams({ tab })
     setMobileMenuOpen(false)
     setSettingsOpen(false)
+    setAlertsOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const fetchCases = async () => {
+  const fetchAlerts = useCallback(async () => {
+    try {
+      const res = await api.get('/notifications?limit=10')
+      const rows = res.data?.data
+      if (Array.isArray(rows)) {
+        const readSet = new Set<string>(
+          JSON.parse(localStorage.getItem('hjm_client_read_alerts') || '[]')
+        )
+        setAlerts(
+          rows.map((a: any) => ({
+            id: a.id,
+            title: a.title || 'Case Update',
+            message: `${a.case_id || ''} ${a.message || ''}`.trim(),
+            time: formatShortDate(a.dateAdded, 'Recent'),
+            read: readSet.has(String(a.id)),
+          }))
+        )
+      }
+    } catch {
+      // Ignore silent background notification errors
+    }
+  }, [])
+
+  const fetchCases = useCallback(async () => {
     try {
       const res = await jobOrderService.getAll()
       const list = Array.isArray(res?.data)
@@ -93,15 +130,55 @@ export default function ClientPortal() {
     } catch {
       // Handled by auth interceptor / empty state
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchCases()
-  }, [])
+    fetchAlerts()
+  }, [fetchCases, fetchAlerts])
 
-  useEventStream(() => {
+  useEventStream((eventType, data) => {
     fetchCases()
+    fetchAlerts()
+
+    let msg = ''
+    if (eventType === 'joborder:updated' && data?.jobOrderID) {
+      const st = String(data.jobOrderStatus || '').replace(/-/g, ' ').toUpperCase()
+      msg = `Case #${data.jobOrderID} status updated to ${st}.`
+    } else if (eventType === 'joborder:created' && data?.jobOrderID) {
+      msg = `Case #${data.jobOrderID} received by the lab.`
+    } else if (eventType === 'pickup:updated' && data?.pickupID) {
+      const st = String(data.status || '').replace(/_/g, ' ').toUpperCase()
+      msg = `Pick-up PU-${data.pickupID} updated: ${st}.`
+    } else if (eventType === 'pickup:created' && data?.pickupID) {
+      msg = `Pick-up PU-${data.pickupID} scheduled.`
+    }
+
+    if (msg) {
+      showToast(msg, 'info')
+      setAlerts((prev) => [
+        {
+          id: `live-${Date.now()}`,
+          title: 'Live Update',
+          message: msg,
+          time: 'Just now',
+          read: false,
+        },
+        ...prev.slice(0, 14),
+      ])
+    }
   })
+
+  const unreadAlertsCount = useMemo(
+    () => alerts.filter((a) => !a.read).length,
+    [alerts]
+  )
+
+  const markAllAlertsRead = () => {
+    const ids = alerts.map((a) => String(a.id))
+    localStorage.setItem('hjm_client_read_alerts', JSON.stringify(ids))
+    setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))
+  }
 
   const portalUserId = (user as any)?.userID || (user as any)?.id
   useOfflineOutbox(portalUserId, (count) => {
@@ -408,11 +485,12 @@ export default function ClientPortal() {
             </Box>
           </Box>
 
-          {/* Top-right Quick Settings Pill */}
+          {/* Top-right Notifications & Quick Settings Pill */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
+              gap: '2px',
               bgcolor: c.surface,
               border: `1px solid ${c.border}`,
               borderRadius: '9999px',
@@ -421,11 +499,139 @@ export default function ClientPortal() {
               boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
             }}
           >
+            {/* Notification Bell */}
+            <Box sx={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`hjm-icon-pill-btn${alertsOpen ? ' is-active' : ''}`}
+                onClick={() => {
+                  setAlertsOpen((o) => !o)
+                  setSettingsOpen(false)
+                }}
+                aria-label="Notifications"
+                aria-expanded={alertsOpen}
+                title="Notifications"
+                style={{ position: 'relative' }}
+              >
+                <Bell size={16} />
+                {unreadAlertsCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: 4,
+                      right: 4,
+                      minWidth: 16,
+                      height: 16,
+                      padding: '0 4px',
+                      borderRadius: 999,
+                      backgroundColor: c.danger,
+                      color: '#fff',
+                      fontSize: '0.65rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {unreadAlertsCount > 9 ? '9+' : unreadAlertsCount}
+                  </span>
+                )}
+              </button>
+
+              {alertsOpen && (
+                <>
+                  <Box onClick={() => setAlertsOpen(false)} sx={{ position: 'fixed', inset: 0, zIndex: 60 }} />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 8px)',
+                      zIndex: 70,
+                      width: { xs: 290, sm: 330 },
+                      bgcolor: c.surface,
+                      color: c.text,
+                      border: `1px solid ${c.border}`,
+                      borderRadius: '14px',
+                      boxShadow: '0 14px 34px -4px rgba(0, 0, 0, 0.35)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        px: 2,
+                        py: 1.5,
+                        borderBottom: `1px solid ${c.border}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Notifications</span>
+                      {unreadAlertsCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllAlertsRead}
+                          style={{
+                            border: 'none',
+                            background: 'none',
+                            color: c.primary,
+                            fontSize: '0.76rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <CheckCheck size={14} /> Mark all read
+                        </button>
+                      )}
+                    </Box>
+
+                    <Box sx={{ maxHeight: 320, overflowY: 'auto' }}>
+                      {alerts.length === 0 ? (
+                        <Box sx={{ p: 3, textAlign: 'center', fontSize: '0.84rem', color: c.textSoft }}>
+                          No notifications yet.
+                        </Box>
+                      ) : (
+                        alerts.map((a) => (
+                          <Box
+                            key={a.id}
+                            onClick={() => {
+                              setAlertsOpen(false)
+                              changeTab('cases')
+                            }}
+                            sx={{
+                              px: 2,
+                              py: 1.35,
+                              borderBottom: `1px solid ${c.border}`,
+                              bgcolor: a.read ? 'transparent' : `${c.primary}0d`,
+                              cursor: 'pointer',
+                              '&:hover': { bgcolor: c.surfaceAlt },
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                              <span style={{ fontWeight: 700, fontSize: '0.82rem', color: c.text }}>{a.title}</span>
+                              <span style={{ fontSize: '0.72rem', color: c.textMute }}>{a.time}</span>
+                            </Box>
+                            <Box sx={{ fontSize: '0.8rem', color: c.textSoft, mt: '2px' }}>{a.message}</Box>
+                          </Box>
+                        ))
+                      )}
+                    </Box>
+                  </Box>
+                </>
+              )}
+            </Box>
+
             <Box sx={{ position: 'relative' }}>
               <button
                 type="button"
                 className={`hjm-icon-pill-btn${settingsOpen ? ' is-active' : ''}`}
-                onClick={() => setSettingsOpen((o) => !o)}
+                onClick={() => {
+                  setSettingsOpen((o) => !o)
+                  setAlertsOpen(false)
+                }}
                 aria-label="Quick Settings"
                 aria-expanded={settingsOpen}
                 title="Settings"
@@ -635,6 +841,8 @@ export default function ClientPortal() {
         onConfirm={handleLogout}
         onCancel={() => setConfirmLogout(false)}
       />
+
+      {toast}
     </Box>
   )
 }

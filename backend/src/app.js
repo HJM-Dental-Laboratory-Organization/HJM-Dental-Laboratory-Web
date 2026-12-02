@@ -101,7 +101,13 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
   try {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
     const jobOrderService = new JobOrderService();
-    const jobOrders = await jobOrderService.getJobOrders();
+    const allOrders = await jobOrderService.getJobOrders();
+    const isClient =
+      ['client', 'dentist'].includes(String(req.user?.role || '').toLowerCase()) &&
+      req.user?.clientID;
+    const jobOrders = isClient
+      ? (allOrders || []).filter((j) => Number(j.clientID) === Number(req.user.clientID))
+      : allOrders;
     const nowMs = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
     const activeStatuses = new Set(['new', 'needs-review', 'in-progress', 'in progress', 'accepted']);
