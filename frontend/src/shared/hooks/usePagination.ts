@@ -56,8 +56,8 @@ export const usePagination = ({
   initialTotal = 0,
 }: UsePaginationConfig = {}): UsePaginationReturn => {
   const [page, setPage] = useState(initialPage)
-  const [limit, setLimit] = useState(initialLimit)
-  const [total, setTotal] = useState(initialTotal)
+  const [limit] = useState(initialLimit)
+  const [total] = useState(initialTotal)
 
   /**
    * Calculate total pages based on total items and limit

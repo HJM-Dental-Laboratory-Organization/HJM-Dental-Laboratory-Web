@@ -35,7 +35,7 @@ const StatementOfAccount: React.FC = () => {
       try {
         const clinicsRes = await clinicService.getAll()
         const clinics = clinicsRes.value || []
-        const mappedAccounts = clinics.map((c: any, idx: number) => ({
+        const mappedAccounts = clinics.map((c: any) => ({
           clinicID: c.clinicID,
           clinicName: c.clinicName,
           accountNumber: `ACC-${String(c.clinicID).padStart(3, '0')}`,
@@ -61,7 +61,7 @@ const StatementOfAccount: React.FC = () => {
         const jobOrders = jobOrdersRes.value || []
         const mappedTransactions: Transaction[] = jobOrders
           .filter((j: any) => j.clinicID === selectedClinic.clinicID)
-          .map((j: any, idx: number) => ({
+          .map((j: any) => ({
             id: j.jobOrderID,
             date: j.dateAdded || '',
             description: j.jobOrderDescription || '',

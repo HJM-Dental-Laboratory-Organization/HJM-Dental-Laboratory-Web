@@ -149,13 +149,13 @@ class Logger {
   /**
    * Send error to tracking service (e.g., Sentry, LogRocket)
    */
-  private sendToErrorTracking(entry: LogEntry): void {
+  private sendToErrorTracking(_entry: LogEntry): void {
     // This would integrate with error tracking service
     // For now, just a placeholder
     try {
       // Example: Sentry.captureException(entry);
       // Example: LogRocket.captureException(entry);
-    } catch (err) {
+    } catch {
       // Silently fail to avoid infinite loops
     }
   }

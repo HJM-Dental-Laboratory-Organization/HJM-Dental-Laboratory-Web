@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Link as RouterLink, LinkProps as RouterLinkProps } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/shared/utils/cn'
