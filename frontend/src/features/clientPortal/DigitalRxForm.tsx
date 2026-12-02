@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Box } from '@mui/material'
 import { User, Sparkles, Send, RotateCcw } from 'lucide-react'
-import { Button, Card, Field } from '../../shared/ui'
+import { Button, Card, Field, ConfirmDialog } from '../../shared/ui'
 import DraftBanner from '../../shared/components/DraftBanner'
 import {
   useFormDraft,
@@ -88,6 +88,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const userId = (user as any)?.userID || (user as any)?.id
 
   const [loading, setLoading] = useState(false)
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
   const [clients, setClients] = useState<any[]>([])
   const [errorMsg, setErrorMsg] = useState('')
   const [queuedMsg, setQueuedMsg] = useState('')
@@ -168,7 +169,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
     }))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
     setQueuedMsg('')
@@ -181,6 +182,11 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
       setErrorMsg('Please select at least one tooth on the odontogram.')
       return
     }
+    setConfirmSubmitOpen(true)
+  }
+
+  const executeSubmit = async () => {
+    setConfirmSubmitOpen(false)
 
     const teethFormatted = selectedTeeth.map((t) => `#${t}`).join(', ')
     const encoderName = (user as any)?.fullName || (user as any)?.username || 'Client Portal'
@@ -466,6 +472,15 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
           </Button>
         </Box>
       </Box>
+
+      <ConfirmDialog
+        open={confirmSubmitOpen}
+        title="Submit Digital Rx?"
+        message={`Send ${restorationType} (${quantity} unit${quantity === 1 ? '' : 's'}, Shade ${bodyShade}) for ${patientName || 'patient'} to the lab?`}
+        confirmLabel="Yes, Submit Rx"
+        onConfirm={executeSubmit}
+        onCancel={() => setConfirmSubmitOpen(false)}
+      />
     </form>
   )
 }

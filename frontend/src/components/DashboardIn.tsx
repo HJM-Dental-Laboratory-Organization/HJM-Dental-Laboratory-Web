@@ -886,17 +886,29 @@ const DashboardIn: React.FC = () => {
         )}
       </Card>
 
-      {/* Full-Screen Case Dossier & Review View (Inspired by consultation / student profile dossier design) */}
+      {/* Clean Single-Sheet Case Review Modal */}
       <Dialog
-        fullScreen
         open={Boolean(viewingCase)}
         onClose={() => setViewingCase(null)}
+        maxWidth="md"
+        fullWidth
+        sx={{
+          '& .MuiDialog-container': {
+            alignItems: { xs: 'flex-end', sm: 'center' },
+          },
+        }}
         PaperProps={{
           sx: {
-            bgcolor: c.bg,
+            bgcolor: c.surface,
             color: c.text,
+            m: { xs: 0, sm: 2 },
+            width: '100%',
+            maxHeight: { xs: '92dvh', sm: '90vh' },
+            borderRadius: { xs: '20px 20px 0 0', sm: '18px' },
+            border: `1px solid ${c.borderStrong}`,
             display: 'flex',
             flexDirection: 'column',
+            overflow: 'hidden',
             backgroundImage: 'none',
           },
         }}
@@ -907,829 +919,306 @@ const DashboardIn: React.FC = () => {
           const meta = getStatusMeta(wfStatus)
           const specsName = getCaseSpecs(viewingCase)
           const dentalCategory = getDentalCategory(specsName)
-          const physicalItems = getDentalPhysicalItems(parsed.items, specsName)
+          const physicalItems: string[] = Array.isArray(parsed.items)
+            ? parsed.items
+            : []
           const client = clients.find((cl) => cl.clientID === viewingCase.clientID)
           const clinicTitle = clientName(viewingCase.clientID)
-          const patientInitial = (viewingCase.patientName || 'P').charAt(0).toUpperCase()
-          const clinicAddress = (client as any)?.clinicAddress || (viewingCase as any)?.clinicAddress || 'Metro Manila Chairside Clinic'
+          const contactStr = parsed.contact || client?.contactInfo || ''
 
-          // Clean product title without repeated units or shade in parentheses
           const cleanProductTitle = (parsed.type && parsed.type.trim())
             ? parsed.type.trim()
-            : specsName.replace(/\s*\([^)]*\)\s*$/, '').trim()
+            : specsName.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Dental Restoration'
 
-          // Clean shade string without redundant "1 Unit - "
-          let cleanShade = (parsed.shade || '').trim()
-          cleanShade = cleanShade.replace(/^\d+\s*(units?|unit)?\s*[-–—:]*\s*/i, '').trim()
-          if (!cleanShade) cleanShade = 'A2'
+          const cleanShade = (parsed.shade || '')
+            .replace(/^\d+\s*(units?|unit)?\s*[-–—:]*\s*/i, '')
+            .trim()
 
-          // Extract genuine clinical instructions (never dump raw pipe-delimited text)
-          let cleanInstruction = ''
-          if (parsed.remarks && parsed.remarks.trim()) {
-            cleanInstruction = parsed.remarks.trim()
-          } else if (viewingCase.remarks && !viewingCase.remarks.includes('|')) {
-            cleanInstruction = viewingCase.remarks.trim()
-          } else if (viewingCase.note && !viewingCase.note.includes('|')) {
-            cleanInstruction = viewingCase.note.trim()
-          } else {
-            const raw = (viewingCase.jobOrderDescription || '').trim()
-            if (raw && !raw.includes('|')) {
-              cleanInstruction = raw
-            } else {
-              cleanInstruction = 'Standard anatomical contours, interproximal contacts, and occlusion clearance.'
-            }
-          }
-
-          // Distinct additional laboratory remarks (only if not already in cleanInstruction)
-          const extraRemarks = (() => {
-            const r = (viewingCase.remarks || viewingCase.note || '').trim()
-            if (!r || r.includes('|') || r.toLowerCase() === cleanInstruction.toLowerCase()) return null
-            return r
-          })()
-
-          // Calculate business turnaround days
-          let turnaroundDays = 7
-          if (viewingCase.dueDate && viewingCase.dateAdded) {
-            try {
-              const diff = Math.round(
-                (new Date(viewingCase.dueDate).getTime() - new Date(viewingCase.dateAdded).getTime()) /
-                  (1000 * 60 * 60 * 24)
-              )
-              if (!isNaN(diff) && diff > 0) turnaroundDays = diff
-            } catch {
-              // fallback
-            }
-          }
+          const notesText =
+            parsed.remarks?.trim() ||
+            (viewingCase.remarks && !viewingCase.remarks.includes('|')
+              ? viewingCase.remarks.trim()
+              : '') ||
+            (viewingCase.note && !viewingCase.note.includes('|')
+              ? viewingCase.note.trim()
+              : '') ||
+            'No special clinical instructions provided.'
 
           const formattedDueDate = viewingCase.dueDate
-            ? new Date(viewingCase.dueDate).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })
-            : 'Pending Scheduling'
+            ? new Date(viewingCase.dueDate).toLocaleDateString([], {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            : 'Not scheduled'
 
           const formattedIntakeDate = viewingCase.dateAdded
-            ? new Date(viewingCase.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+            ? new Date(viewingCase.dateAdded).toLocaleDateString([], {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })
             : 'Recorded'
 
+          const stagePct =
+            wfStatus === 'completed'
+              ? 100
+              : wfStatus === 'in progress'
+                ? 60
+                : wfStatus === 'declined'
+                  ? 100
+                  : 25
+
           return (
-            <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: c.bg }}>
-              {/* Sticky Top Header Bar - Clean and Uncluttered */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', maxHeight: 'inherit' }}>
+              {/* Sticky Header */}
               <Box
                 sx={{
-                  position: 'sticky',
-                  top: 0,
-                  zIndex: 30,
-                  bgcolor: c.surface,
+                  px: { xs: 2, sm: 3 },
+                  py: 2,
                   borderBottom: `1px solid ${c.border}`,
-                  px: { xs: 2, sm: 3, md: 4 },
-                  py: 1.5,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 2,
-                  boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+                  flexShrink: 0,
                 }}
               >
-                {/* Left: Back button + Case ID + Status */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => setViewingCase(null)}
-                    aria-label="Back to in-cases queue"
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Back to In-Cases</span>
-                  </Button>
-
-                  <Box sx={{ width: '1px', height: '24px', bgcolor: c.border, display: { xs: 'none', sm: 'block' } }} />
-
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <Box sx={{ fontSize: '1.25rem', fontWeight: 800, color: c.text, fontFamily: fonts.display }}>
-                      Case #{viewingCase.jobOrderID}
-                    </Box>
-                    <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
+                  <Box sx={{ fontSize: '1.15rem', fontWeight: 800, color: c.text, fontFamily: fonts.display }}>
+                    Case #{viewingCase.jobOrderID} • {viewingCase.patientName || 'Anonymous'}
                   </Box>
+                  <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
                 </Box>
 
-                {/* Right: Print Ticket + Close (Action buttons reside in the dedicated Action Station below) */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   <Button
                     variant="ghost"
                     size="md"
                     onClick={() => window.print()}
-                    aria-label="Print lab traveler ticket"
+                    aria-label="Print ticket"
                   >
-                    <Printer size={16} />
-                    <span>Print Ticket</span>
+                    <Printer size={15} />
+                    <span>Print</span>
                   </Button>
-
                   <button
                     type="button"
                     onClick={() => setViewingCase(null)}
-                    className="hjm-chrome-btn"
-                    style={{ width: 38, height: 38, padding: 0 }}
-                    aria-label="Close dossier"
+                    aria-label="Close case view"
+                    style={{
+                      border: 'none',
+                      background: 'none',
+                      color: c.textSoft,
+                      cursor: 'pointer',
+                      minWidth: '44px',
+                      minHeight: '44px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
-                    <X size={18} />
+                    <X size={20} />
                   </button>
                 </Box>
               </Box>
 
-              {/* Scrollable Workspace Container */}
-              <Box sx={{ flex: 1, overflowY: 'auto', p: { xs: 2, sm: 3, md: 4 } }}>
+              {/* Body */}
+              <Box sx={{ flex: 1, overflowY: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {/* 3-Item Info Strip */}
                 <Box
                   sx={{
-                    maxWidth: 1380,
-                    margin: '0 auto',
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', lg: '380px 1fr' },
-                    gap: '24px',
-                    alignItems: 'start',
+                    gridTemplateColumns: { xs: '1fr', sm: '1.4fr 1fr 1fr' },
+                    gap: '12px',
+                    p: '14px 16px',
+                    borderRadius: '12px',
+                    bgcolor: c.surfaceAlt,
+                    border: `1px solid ${c.border}`,
                   }}
                 >
-                  {/* ==================================================== */}
-                  {/* LEFT COLUMN: Prescriber Dossier & Laboratory Bench Controls */}
-                  {/* ==================================================== */}
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                    {/* CARD 1: PRESCRIBING CLINIC & PATIENT */}
-                    <Box
-                      sx={{
-                        bgcolor: c.surface,
-                        borderRadius: '18px',
-                        border: `1px solid ${c.border}`,
-                        p: { xs: '20px', md: '24px' },
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                      }}
-                    >
-                      {/* Section Title */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '18px' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Building2 size={16} style={{ color: c.primary }} />
-                          <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            Prescribing Clinic & Patient
-                          </Box>
-                        </Box>
-                        <Box
-                          sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            px: '8px',
-                            py: '2px',
-                            borderRadius: '6px',
-                            bgcolor: c.primarySoft,
-                            color: c.primary,
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                          }}
-                        >
-                          <ShieldCheck size={12} />
-                          <span>Authorized Account</span>
-                        </Box>
-                      </Box>
-
-                      {/* Patient Identifier Mini-Card */}
-                      <Box
-                        sx={{
-                          p: '14px',
-                          borderRadius: '14px',
-                          bgcolor: c.surfaceAlt,
-                          border: `1px solid ${c.border}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          mb: '18px',
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            width: 46,
-                            height: 46,
-                            borderRadius: '12px',
-                            bgcolor: c.primarySoft,
-                            color: c.primary,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.25rem',
-                            fontWeight: 800,
-                            fontFamily: fonts.display,
-                            flexShrink: 0,
-                            border: `1.5px solid ${c.primary}33`,
-                          }}
-                        >
-                          {patientInitial}
-                        </Box>
-                        <Box sx={{ minWidth: 0 }}>
-                          <Box sx={{ fontSize: '0.72rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
-                            Patient Name
-                          </Box>
-                          <Box sx={{ fontSize: '1.1rem', fontWeight: 800, color: c.text, lineHeight: 1.2, wordBreak: 'break-word', mt: '2px' }}>
-                            {viewingCase.patientName || 'Anonymous Patient'}
-                          </Box>
-                        </Box>
-                      </Box>
-
-                      {/* Clinic & Origin Details (Clean and Deduplicated) */}
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {/* Clinic Name */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', p: '10px 12px', borderRadius: '10px', bgcolor: c.surfaceAlt, border: `1px solid ${c.border}` }}>
-                          <Building2 size={14} style={{ color: c.textMute, flexShrink: 0 }} />
-                          <Box sx={{ minWidth: 0 }}>
-                            <Box sx={{ fontSize: '0.7rem', color: c.textMute, fontWeight: 700, textTransform: 'uppercase' }}>Prescribing Clinic</Box>
-                            <Box sx={{ fontSize: '0.86rem', fontWeight: 700, color: c.text, mt: '1px' }}>
-                              {clinicTitle}
-                            </Box>
-                          </Box>
-                        </Box>
-
-                        {/* Telephone / Contact */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', p: '10px 12px', borderRadius: '10px', bgcolor: c.surfaceAlt, border: `1px solid ${c.border}` }}>
-                          <Phone size={14} style={{ color: c.textMute, flexShrink: 0 }} />
-                          <Box sx={{ minWidth: 0 }}>
-                            <Box sx={{ fontSize: '0.7rem', color: c.textMute, fontWeight: 700, textTransform: 'uppercase' }}>Clinic Contact</Box>
-                            <Box sx={{ fontSize: '0.84rem', fontWeight: 600, color: c.text, mt: '1px' }}>
-                              {parsed.contact || client?.contactInfo || '(02) 8555-0192'}
-                            </Box>
-                          </Box>
-                        </Box>
-
-                        {/* Chairside Address */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', p: '10px 12px', borderRadius: '10px', bgcolor: c.surfaceAlt, border: `1px solid ${c.border}` }}>
-                          <MapPin size={14} style={{ color: c.textMute, flexShrink: 0 }} />
-                          <Box sx={{ minWidth: 0 }}>
-                            <Box sx={{ fontSize: '0.7rem', color: c.textMute, fontWeight: 700, textTransform: 'uppercase' }}>Delivery Location</Box>
-                            <Box sx={{ fontSize: '0.82rem', fontWeight: 600, color: c.text, mt: '1px', lineHeight: 1.3 }}>
-                              {clinicAddress}
-                            </Box>
-                          </Box>
-                        </Box>
-                      </Box>
-
-                      {/* Link to Clinic in Dentists Directory */}
-                      <Box sx={{ mt: '16px' }}>
-                        <Button
-                          variant="secondary"
-                          size="md"
-                          fullWidth
-                          onClick={() => navigate('/dentists')}
-                        >
-                          <ExternalLink size={14} />
-                          <span>View Clinic Profile</span>
-                        </Button>
-                      </Box>
+                  <Box>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+                      Clinic / Dentist
                     </Box>
-
-                    {/* CARD 2: LABORATORY BENCH CONTROLS (Single Source of Workflow Actions) */}
-                    <Box
-                      sx={{
-                        bgcolor: c.surface,
-                        borderRadius: '18px',
-                        border: `1px solid ${c.border}`,
-                        p: { xs: '20px', md: '24px' },
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                      }}
-                    >
-                      {/* Section Title */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '16px' }}>
-                        <ShieldCheck size={16} style={{ color: c.primary }} />
-                        <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                          Lab Bench Actions & Routing
-                        </Box>
+                    <Box sx={{ fontSize: '0.9rem', fontWeight: 700, color: c.text, mt: '2px' }}>
+                      {clinicTitle}
+                    </Box>
+                    {contactStr && (
+                      <Box sx={{ fontSize: '0.78rem', color: c.textSoft, mt: '1px' }}>
+                        {contactStr}
                       </Box>
+                    )}
+                  </Box>
 
-                      {/* Workstation & Active Status Block */}
-                      <Box
-                        sx={{
-                          p: '14px 16px',
-                          borderRadius: '14px',
-                          bgcolor: c.surfaceAlt,
-                          border: `1px solid ${c.border}`,
-                          mb: '18px',
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '6px' }}>
-                          <Box sx={{ fontSize: '0.72rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
-                            Workflow Status
-                          </Box>
-                          <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-                        </Box>
-                        <Box sx={{ fontSize: '0.82rem', color: c.textSoft }}>
-                          {wfStatus === 'needs review'
-                            ? 'Awaiting supervisor sign-off to schedule technician milling/waxing.'
-                            : wfStatus === 'in progress'
-                            ? 'Case active on technician bench #4.'
-                            : wfStatus === 'completed'
-                            ? 'Restoration finished, passed QC inspection.'
-                            : 'Case declined. Waiting for updated clinical specifications.'}
-                        </Box>
-                      </Box>
-
-                      {/* Primary Bench Action Button */}
-                      {wfStatus === 'needs review' ? (
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          fullWidth
-                          disabled={updatingStatus}
-                          onClick={() => handleApproveCase(viewingCase)}
-                        >
-                          <CheckCircle2 size={18} />
-                          <span>Approve Case (Start Production)</span>
-                        </Button>
-                      ) : wfStatus === 'in progress' ? (
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          fullWidth
-                          disabled={updatingStatus}
-                          onClick={() => handleMarkCompleted(viewingCase)}
-                        >
-                          <CheckCircle2 size={18} />
-                          <span>Mark Case Completed</span>
-                        </Button>
-                      ) : wfStatus === 'completed' ? (
-                        <Box
-                          sx={{
-                            p: '14px 16px',
-                            borderRadius: '12px',
-                            bgcolor: 'rgba(16, 185, 129, 0.1)',
-                            border: '1px solid rgba(16, 185, 129, 0.3)',
-                            color: '#059669',
-                            fontWeight: 700,
-                            textAlign: 'center',
-                            fontSize: '0.92rem',
-                          }}
-                        >
-                          ✓ Order Completed & Staged for Dispatch
-                        </Box>
-                      ) : (
-                        <Box
-                          sx={{
-                            p: '14px 16px',
-                            borderRadius: '12px',
-                            bgcolor: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            color: '#dc2626',
-                            fontWeight: 700,
-                            textAlign: 'center',
-                            fontSize: '0.92rem',
-                          }}
-                        >
-                          ✕ Case Marked as Declined
-                        </Box>
-                      )}
-
-                      {/* Secondary / Decline Actions */}
-                      <Box sx={{ mt: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {wfStatus !== 'declined' && (
-                          <Button
-                            variant="danger"
-                            size="md"
-                            fullWidth
-                            disabled={updatingStatus}
-                            onClick={() => handleDeclineCase(viewingCase)}
-                          >
-                            <XCircle size={15} />
-                            <span>Decline Prescription</span>
-                          </Button>
-                        )}
-
-                        {wfStatus === 'declined' && (
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            fullWidth
-                            disabled={updatingStatus}
-                            onClick={() => handleApproveCase(viewingCase)}
-                          >
-                            <CheckCircle2 size={15} />
-                            <span>Re-Open & Approve Prescription</span>
-                          </Button>
-                        )}
-                      </Box>
-
-                      {/* Micro Notice */}
-                      <Box sx={{ mt: '14px', fontSize: '0.74rem', color: c.textMute, lineHeight: 1.5, textAlign: 'center' }}>
-                        Status updates automatically synchronize with the Prescribing Dentist's portal.
-                      </Box>
+                  <Box>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+                      Date Received
+                    </Box>
+                    <Box sx={{ fontSize: '0.9rem', fontWeight: 600, color: c.text, mt: '2px' }}>
+                      {formattedIntakeDate}
                     </Box>
                   </Box>
 
-                  {/* ==================================================== */}
-                  {/* RIGHT COLUMN: Restoration Specs, Schedule & Fabrication Lifecycle */}
-                  {/* ==================================================== */}
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                    {/* CARD 3: DENTAL PROSTHETIC SPECIFICATIONS & PRESCRIPTION */}
-                    <Box
-                      sx={{
-                        bgcolor: c.surface,
-                        borderRadius: '18px',
-                        border: `1px solid ${c.border}`,
-                        p: { xs: '20px', md: '26px' },
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                      }}
-                    >
-                      {/* Section Header with Category Pill */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '20px', flexWrap: 'wrap', gap: '10px' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Layers size={16} style={{ color: c.primary }} />
-                          <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            Dental Restoration Specifications
-                          </Box>
-                        </Box>
-                        <Box
-                          sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            px: '10px',
-                            py: '3px',
-                            borderRadius: '8px',
-                            bgcolor: c.primarySoft,
-                            color: c.primary,
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {dentalCategory}
-                        </Box>
-                      </Box>
-
-                      {/* Product Specifications Hero Card (Clean Title + Non-redundant Badges) */}
-                      <Box
-                        sx={{
-                          p: { xs: '18px', md: '22px' },
-                          borderRadius: '14px',
-                          bgcolor: c.surfaceAlt,
-                          border: `1.5px solid ${c.primary}44`,
-                          mb: '22px',
-                        }}
-                      >
-                        <Box sx={{ fontSize: '0.72rem', fontWeight: 800, color: c.primary, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Prescribed Prosthesis
-                        </Box>
-                        <Box sx={{ fontSize: '1.4rem', fontWeight: 800, color: c.text, mt: '4px', fontFamily: fonts.display }}>
-                          {cleanProductTitle}
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', mt: '12px', flexWrap: 'wrap' }}>
-                          <Box sx={{ px: '10px', py: '4px', borderRadius: '8px', bgcolor: c.surface, border: `1px solid ${c.border}`, fontSize: '0.8rem', fontWeight: 700, color: c.text }}>
-                            Quantity: {viewingCase.jobOrderQuantity || 1} Unit(s)
-                          </Box>
-                          <Box sx={{ px: '10px', py: '4px', borderRadius: '8px', bgcolor: c.surface, border: `1px solid ${c.border}`, fontSize: '0.8rem', fontWeight: 700, color: c.text }}>
-                            Vita Shade: {cleanShade}
-                          </Box>
-                        </Box>
-                      </Box>
-
-                      {/* Clinical Preparation & Doctor's Instructions (ONLY Actual Instructions) */}
-                      <Box sx={{ mb: '22px' }}>
-                        <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em', mb: '8px' }}>
-                          Clinical Preparation & Instructions
-                        </Box>
-                        <Box
-                          sx={{
-                            p: '18px 22px',
-                            borderRadius: '12px',
-                            bgcolor: c.surfaceAlt,
-                            borderLeft: `4px solid ${c.primary}`,
-                            fontSize: '0.94rem',
-                            lineHeight: 1.6,
-                            color: c.text,
-                            fontStyle: 'italic',
-                          }}
-                        >
-                          "{cleanInstruction}"
-                        </Box>
-                      </Box>
-
-                      {/* Physical Items Checklist */}
-                      <Box sx={{ mb: extraRemarks ? '20px' : '0' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '8px', flexWrap: 'wrap', gap: '6px' }}>
-                          <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Physical Case Materials Received From Clinic
-                          </Box>
-                          <Box sx={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
-                            ✓ Disinfected at Receiving Station
-                          </Box>
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {physicalItems.map((item, idx) => (
-                            <Box
-                              key={idx}
-                              sx={{
-                                px: '10px',
-                                py: '5px',
-                                borderRadius: '8px',
-                                bgcolor: c.surfaceAlt,
-                                border: `1px solid ${c.border}`,
-                                fontSize: '0.82rem',
-                                fontWeight: 600,
-                                color: c.text,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                              }}
-                            >
-                              <Check size={13} style={{ color: c.primary }} />
-                              <span>{item}</span>
-                            </Box>
-                          ))}
-                        </Box>
-                      </Box>
-
-                      {/* Extra Remarks (Only if non-empty and non-redundant) */}
-                      {extraRemarks && (
-                        <Box
-                          sx={{
-                            p: '14px 18px',
-                            borderRadius: '12px',
-                            bgcolor: c.surfaceAlt,
-                            border: `1px solid ${c.border}`,
-                            display: 'flex',
-                            gap: '12px',
-                            alignItems: 'flex-start',
-                          }}
-                        >
-                          <AlertCircle size={18} style={{ color: c.primary, flexShrink: 0, marginTop: '2px' }} />
-                          <Box>
-                            <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em', mb: '2px' }}>
-                              Special Laboratory Remarks
-                            </Box>
-                            <Box sx={{ fontSize: '0.9rem', color: c.text, lineHeight: 1.5 }}>
-                              {extraRemarks}
-                            </Box>
-                          </Box>
-                        </Box>
-                      )}
+                  <Box>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+                      Target Due Date
                     </Box>
-
-                    {/* CARD 4: CONFIRMED PRODUCTION SCHEDULE & DEADLINES */}
-                    <Box
-                      sx={{
-                        bgcolor: c.surface,
-                        borderRadius: '18px',
-                        border: `1px solid ${c.border}`,
-                        p: { xs: '20px', md: '26px' },
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '18px' }}>
-                        <Calendar size={16} style={{ color: c.primary }} />
-                        <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                          Confirmed Production Schedule & Deadlines
-                        </Box>
-                      </Box>
-
-                      <Box
-                        sx={{
-                          display: 'grid',
-                          gridTemplateColumns: { xs: '1fr', sm: '1.3fr 1fr 1fr' },
-                          gap: '14px',
-                        }}
-                      >
-                        {/* Box 1: Primary Target Due Date (Featured Card with Red Status Dot) */}
-                        <Box
-                          sx={{
-                            p: '18px',
-                            borderRadius: '14px',
-                            bgcolor: c.surfaceAlt,
-                            border: `2px solid ${c.primary}`,
-                            position: 'relative',
-                          }}
-                        >
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '6px' }}>
-                            <Box sx={{ fontSize: '0.72rem', fontWeight: 800, color: c.primary, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                              Primary Due Date
-                            </Box>
-                            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#ef4444' }} />
-                          </Box>
-                          <Box sx={{ fontSize: '1.25rem', fontWeight: 800, color: c.text, fontFamily: fonts.display }}>
-                            {formattedDueDate}
-                          </Box>
-                          <Box sx={{ fontSize: '0.8rem', color: c.textMute, fontWeight: 600, mt: '3px' }}>
-                            Target: 5:00 PM · Chairside Delivery
-                          </Box>
-                        </Box>
-
-                        {/* Box 2: Date Received */}
-                        <Box
-                          sx={{
-                            p: '18px',
-                            borderRadius: '14px',
-                            bgcolor: c.surfaceAlt,
-                            border: `1px solid ${c.border}`,
-                          }}
-                        >
-                          <Box sx={{ fontSize: '0.72rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Date Received
-                          </Box>
-                          <Box sx={{ fontSize: '1.15rem', fontWeight: 700, color: c.text, mt: '2px' }}>
-                            {formattedIntakeDate}
-                          </Box>
-                          <Box sx={{ fontSize: '0.8rem', color: c.textMute, fontWeight: 600, mt: '3px' }}>
-                            {viewingCase.timeAdded ? `Time: ${viewingCase.timeAdded}` : 'Intake complete'}
-                          </Box>
-                        </Box>
-
-                        {/* Box 3: Turnaround Pace */}
-                        <Box
-                          sx={{
-                            p: '18px',
-                            borderRadius: '14px',
-                            bgcolor: c.surfaceAlt,
-                            border: `1px solid ${c.border}`,
-                          }}
-                        >
-                          <Box sx={{ fontSize: '0.72rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Turnaround Target
-                          </Box>
-                          <Box sx={{ fontSize: '1.15rem', fontWeight: 700, color: c.text, mt: '2px' }}>
-                            {turnaroundDays} Days
-                          </Box>
-                          <Box sx={{ fontSize: '0.8rem', color: c.textMute, fontWeight: 600, mt: '3px' }}>
-                            Standard Lab Pace
-                          </Box>
-                        </Box>
-                      </Box>
+                    <Box sx={{ fontSize: '0.9rem', fontWeight: 700, color: c.primary, mt: '2px' }}>
+                      {formattedDueDate}
                     </Box>
+                  </Box>
+                </Box>
 
-                    {/* CARD 5: DENTAL FABRICATION LIFECYCLE & AUDIT TRAIL */}
-                    <Box
-                      sx={{
-                        bgcolor: c.surface,
-                        borderRadius: '18px',
-                        border: `1px solid ${c.border}`,
-                        p: { xs: '20px', md: '26px' },
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '22px' }}>
-                        <History size={16} style={{ color: c.primary }} />
-                        <Box sx={{ fontSize: '0.74rem', fontWeight: 800, color: c.textMute, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                          Dental Fabrication Lifecycle & Audit Trail
-                        </Box>
+                {/* Structured Restoration Specs */}
+                <Box
+                  sx={{
+                    p: '16px',
+                    borderRadius: '12px',
+                    border: `1px solid ${c.border}`,
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                    gap: '14px 20px',
+                  }}
+                >
+                  <Box>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+                      Restoration
+                    </Box>
+                    <Box sx={{ fontSize: '0.95rem', fontWeight: 700, color: c.text, mt: '2px' }}>
+                      {cleanProductTitle}
+                    </Box>
+                  </Box>
+
+                  <Box>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
+                      Category & Shade
+                    </Box>
+                    <Box sx={{ fontSize: '0.9rem', fontWeight: 600, color: c.text, mt: '2px' }}>
+                      {dentalCategory} • {viewingCase.jobOrderQuantity || 1} Unit(s)
+                      {cleanShade ? ` • ${cleanShade}` : ''}
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                    <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase', mb: '4px' }}>
+                      Clinical Notes
+                    </Box>
+                    <Box sx={{ fontSize: '0.88rem', color: c.text, lineHeight: 1.5 }}>
+                      {notesText}
+                    </Box>
+                  </Box>
+
+                  {physicalItems.length > 0 && (
+                    <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                      <Box sx={{ fontSize: '0.7rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase', mb: '6px' }}>
+                        Physical Materials Included
                       </Box>
-
-                      {/* Stepper Timeline */}
-                      <Box sx={{ position: 'relative', pl: '28px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
-                        {/* Connecting Vertical Line */}
-                        <Box
-                          sx={{
-                            position: 'absolute',
-                            left: '7px',
-                            top: '8px',
-                            bottom: '8px',
-                            width: '2px',
-                            bgcolor: c.border,
-                          }}
-                        />
-
-                        {/* Milestone 1: Intake & Disinfection */}
-                        <Box sx={{ position: 'relative' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              left: '-28px',
-                              top: '2px',
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '50%',
-                              bgcolor: c.surface,
-                              border: `3px solid #10b981`,
-                            }}
-                          />
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px' }}>
-                            <Box sx={{ fontSize: '0.88rem', fontWeight: 800, color: c.text, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                              Prescription Intake & Impression Disinfection
-                            </Box>
-                            <Box sx={{ fontSize: '0.76rem', color: c.textMute }}>
-                              {formattedIntakeDate}
-                            </Box>
-                          </Box>
-                          <Box sx={{ fontSize: '0.82rem', color: c.textSoft, mt: '3px' }}>
-                            Job order was officially recorded by {parsed.encodedBy || 'intake desk'}. Master casts poured, trimmed, and registered.
-                          </Box>
-                        </Box>
-
-                        {/* Milestone 2: Technical Rx Review (Active Box) */}
-                        <Box sx={{ position: 'relative' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              left: '-28px',
-                              top: '2px',
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '50%',
-                              bgcolor: c.surface,
-                              border: `3px solid ${wfStatus === 'needs review' ? '#f59e0b' : wfStatus === 'declined' ? '#ef4444' : '#10b981'}`,
-                            }}
-                          />
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px' }}>
-                            <Box sx={{ fontSize: '0.88rem', fontWeight: 800, color: c.text, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                              {wfStatus === 'needs review'
-                                ? 'Technical & Clinical Rx Verification'
-                                : wfStatus === 'declined'
-                                ? 'Prescription Declined'
-                                : 'Prescription Verified & Approved'}
-                            </Box>
-                            <Box sx={{ fontSize: '0.74rem', color: c.textMute, fontWeight: 700 }}>
-                              {wfStatus === 'needs review' ? 'Action Required' : 'Stage Complete'}
-                            </Box>
-                          </Box>
-
-                          {/* Highlight Callout Box for current review note */}
-                          <Box
-                            sx={{
-                              mt: '8px',
-                              p: '12px 14px',
-                              borderRadius: '10px',
-                              bgcolor: c.surfaceAlt,
-                              border: `1px solid ${c.border}`,
-                              fontSize: '0.84rem',
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {physicalItems.map((item, idx) => (
+                          <span
+                            key={idx}
+                            style={{
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
                               color: c.text,
-                              lineHeight: 1.5,
+                              backgroundColor: c.surfaceAlt,
+                              border: `1px solid ${c.border}`,
+                              padding: '3px 9px',
+                              borderRadius: '6px',
                             }}
                           >
-                            {wfStatus === 'needs review'
-                              ? 'Awaiting laboratory supervisor approval to verify shade, occlusion, margin clearance, and technician bench assignment.'
-                              : wfStatus === 'declined'
-                              ? 'Case was reviewed and declined by laboratory administration. Clinic notified for prescription update.'
-                              : 'Supervisor verified prescription specifications. Bench fabrication stage initiated.'}
-                          </Box>
-                        </Box>
-
-                        {/* Milestone 3: CAD/CAM & Bench Fabrication */}
-                        <Box sx={{ position: 'relative' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              left: '-28px',
-                              top: '2px',
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '50%',
-                              bgcolor: c.surface,
-                              border: `3px solid ${wfStatus === 'completed' ? '#10b981' : wfStatus === 'in progress' ? c.primary : c.border}`,
-                            }}
-                          />
-                          <Box sx={{ fontSize: '0.88rem', fontWeight: 800, color: wfStatus === 'in progress' || wfStatus === 'completed' ? c.text : c.textMute, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                            CAD/CAM Design & Bench Work
-                          </Box>
-                          <Box sx={{ fontSize: '0.82rem', color: c.textSoft, mt: '3px' }}>
-                            {wfStatus === 'completed'
-                              ? 'Substructure fabrication, waxing, and acrylic injection finished.'
-                              : wfStatus === 'in progress'
-                              ? 'Dental technologist currently performing active bench fabrication.'
-                              : 'Scheduled after clinical approval.'}
-                          </Box>
-                        </Box>
-
-                        {/* Milestone 4: Ceramic Layering & High-Shine Polishing */}
-                        <Box sx={{ position: 'relative' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              left: '-28px',
-                              top: '2px',
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '50%',
-                              bgcolor: c.surface,
-                              border: `3px solid ${wfStatus === 'completed' ? '#10b981' : c.border}`,
-                            }}
-                          />
-                          <Box sx={{ fontSize: '0.88rem', fontWeight: 800, color: wfStatus === 'completed' ? c.text : c.textMute, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                            Anatomical Finishing & High-Shine Polish
-                          </Box>
-                          <Box sx={{ fontSize: '0.82rem', color: c.textSoft, mt: '3px' }}>
-                            Vita shade matching verified under 5500K daylight, contact adjustment, occlusion calibration, and pumice polish.
-                          </Box>
-                        </Box>
-
-                        {/* Milestone 5: Quality Check & Dispatch */}
-                        <Box sx={{ position: 'relative' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              left: '-28px',
-                              top: '2px',
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '50%',
-                              bgcolor: c.surface,
-                              border: `3px solid ${wfStatus === 'completed' ? '#10b981' : c.border}`,
-                            }}
-                          />
-                          <Box sx={{ fontSize: '0.88rem', fontWeight: 800, color: wfStatus === 'completed' ? c.text : c.textMute, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                            Quality Check & Clinic Delivery
-                          </Box>
-                          <Box sx={{ fontSize: '0.82rem', color: c.textSoft, mt: '3px' }}>
-                            Master die margin fit checked, final ultrasonic disinfection bath, packaged in protective case box, rider dispatched.
-                          </Box>
-                        </Box>
+                            {item}
+                          </span>
+                        ))}
                       </Box>
                     </Box>
+                  )}
+                </Box>
+
+                {/* Compact 1-Line Stage Progress */}
+                <Box sx={{ p: '12px 16px', borderRadius: '12px', bgcolor: c.surfaceAlt, border: `1px solid ${c.border}` }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', fontWeight: 600, color: c.text, mb: '6px' }}>
+                    <span>Workflow Stage: {meta.label}</span>
+                    <span style={{ color: c.textSoft }}>{stagePct}%</span>
                   </Box>
+                  <Box sx={{ height: 6, borderRadius: 3, bgcolor: c.border, overflow: 'hidden' }}>
+                    <Box
+                      sx={{
+                        width: `${stagePct}%`,
+                        height: '100%',
+                        bgcolor: wfStatus === 'declined' ? '#ef4444' : wfStatus === 'completed' ? '#10b981' : c.primary,
+                      }}
+                    />
+                  </Box>
+                </Box>
+              </Box>
+
+              {/* Sticky Bottom Action Bar */}
+              <Box
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: 1.75,
+                  borderTop: `1px solid ${c.border}`,
+                  bgcolor: c.surfaceAlt,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  flexShrink: 0,
+                }}
+              >
+                <Box sx={{ display: 'flex', gap: '8px' }}>
+                  {wfStatus !== 'declined' ? (
+                    <Button
+                      variant="danger"
+                      size="md"
+                      disabled={updatingStatus}
+                      onClick={() => handleDeclineCase(viewingCase)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      <XCircle size={15} />
+                      <span>Decline</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      disabled={updatingStatus}
+                      onClick={() => handleApproveCase(viewingCase)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      <CheckCircle2 size={15} />
+                      <span>Re-Open Case</span>
+                    </Button>
+                  )}
+                </Box>
+
+                <Box sx={{ display: 'flex', gap: '8px' }}>
+                  {wfStatus === 'needs review' && (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={updatingStatus}
+                      onClick={() => handleApproveCase(viewingCase)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      <CheckCircle2 size={16} />
+                      <span>Approve & Start Production</span>
+                    </Button>
+                  )}
+                  {wfStatus === 'in progress' && (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={updatingStatus}
+                      onClick={() => handleMarkCompleted(viewingCase)}
+                      style={{ minHeight: '44px' }}
+                    >
+                      <CheckCircle2 size={16} />
+                      <span>Mark Completed</span>
+                    </Button>
+                  )}
                 </Box>
               </Box>
             </Box>

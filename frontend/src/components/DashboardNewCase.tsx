@@ -13,7 +13,7 @@ import {
   ArrowRight,
   ArrowLeft,
 } from 'lucide-react'
-import { Button, Card, Field, useToast } from '../shared/ui'
+import { Button, Card, Field, ConfirmDialog, useToast } from '../shared/ui'
 import DraftBanner from '../shared/components/DraftBanner'
 import {
   useFormDraft,
@@ -129,6 +129,7 @@ export default function DashboardNewCase() {
   const { pendingCount, syncing, enqueue } = useOfflineOutbox(userId)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
 
   // Attachment
   const [attachment, setAttachment] = useState<{ file: File; name: string; url?: string } | null>(null)
@@ -242,10 +243,14 @@ export default function DashboardNewCase() {
     return true
   }
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
     if (!validate()) return
+    setConfirmSubmitOpen(true)
+  }
 
+  const executeSave = async () => {
+    setConfirmSubmitOpen(false)
     setSaving(true)
     const items = itemOptions.filter((o) => form[o.field]).map((o) => o.label)
     const parts = [
@@ -827,6 +832,15 @@ export default function DashboardNewCase() {
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmSubmitOpen}
+        title="Submit New Case?"
+        message={`Record case for ${form.patientName || 'patient'} (${form.caseType || 'Dental case'})?`}
+        confirmLabel="Yes, Submit Case"
+        onConfirm={executeSave}
+        onCancel={() => setConfirmSubmitOpen(false)}
+      />
 
       {toast}
     </Box>
