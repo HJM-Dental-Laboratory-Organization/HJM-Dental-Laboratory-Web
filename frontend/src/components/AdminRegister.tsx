@@ -391,130 +391,77 @@ const AdminRegister: React.FC = () => {
               />
             </Box>
 
-            {/* List of invitations */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {filteredHistory.length === 0 ? (
-                <Box
-                  sx={{
-                    padding: 4,
-                    textAlign: 'center',
-                    color: c.textMute,
-                    bgcolor: c.surfaceAlt,
-                    borderRadius: '12px',
-                    border: `1px dashed ${c.border}`,
-                  }}
-                >
-                  <p style={{ margin: 0, fontSize: '0.86rem' }}>
-                    {searchFilter ? 'No matching staff invitations found' : 'No staff invitations generated yet'}
-                  </p>
-                </Box>
-              ) : (
-                filteredHistory.map((invite) => {
+            {/* List of invitations (Clean Flat Rows) */}
+            {filteredHistory.length === 0 ? (
+              <Box
+                sx={{
+                  padding: 4,
+                  textAlign: 'center',
+                  color: c.textMute,
+                  bgcolor: c.surfaceAlt,
+                  borderRadius: '12px',
+                  border: `1px dashed ${c.border}`,
+                }}
+              >
+                <p style={{ margin: 0, fontSize: '0.86rem' }}>
+                  {searchFilter ? 'No matching staff invitations found' : 'No staff invitations generated yet'}
+                </p>
+              </Box>
+            ) : (
+              <Box
+                sx={{
+                  border: `1px solid ${c.border}`,
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                }}
+              >
+                {filteredHistory.map((invite, idx) => {
                   const isAccepted = invite.status === 'accepted'
+                  const isLast = idx === filteredHistory.length - 1
                   return (
                     <Box
                       key={invite.id}
                       sx={{
-                        padding: '16px',
-                        bgcolor: c.surfaceAlt,
-                        border: `1px solid ${c.border}`,
-                        borderRadius: '12px',
-                        transition: 'all 0.15s ease',
-                        '&:hover': {
-                          borderColor: c.primary,
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                        },
+                        px: '16px',
+                        py: '14px',
+                        borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '12px',
                       }}
                     >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: 1.5,
-                          mb: 1.5,
-                        }}
-                      >
-                        <Box sx={{ minWidth: 0 }}>
-                          <Box
-                            sx={{
-                              fontSize: '0.92rem',
-                              fontWeight: 700,
-                              color: c.text,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.92rem', fontWeight: 700, color: c.text }}>
                             {invite.name}
-                          </Box>
-                          <Box
-                            sx={{
-                              fontSize: '0.8rem',
-                              color: c.textMute,
-                              mt: '2px',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {invite.email}
-                          </Box>
+                          </span>
+                          <StatusPill tone={isAccepted ? 'success' : 'warning'}>
+                            {isAccepted ? 'Accepted' : 'Pending'}
+                          </StatusPill>
                         </Box>
-
-                        <StatusPill tone={isAccepted ? 'success' : 'warning'}>
-                          {isAccepted ? 'Accepted' : 'Pending'}
-                        </StatusPill>
+                        <Box sx={{ fontSize: '0.8rem', color: c.textSoft, mt: '2px' }}>
+                          {invite.email} • Issued {formatDate(invite.date)}
+                        </Box>
                       </Box>
 
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: '0.78rem',
-                          color: c.textMute,
-                          pt: 1.5,
-                          borderTop: `1px solid ${c.border}`,
-                          flexWrap: 'wrap',
-                          gap: 1,
-                        }}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        onClick={() => copyToClipboard(invite.code)}
+                        title="Copy invitation key"
+                        style={{ minHeight: 40 }}
                       >
-                        <span>Issued: {formatDate(invite.date)}</span>
-
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="md"
-                            onClick={() => copyToClipboard(invite.code)}
-                            title="Copy invitation key"
-                          >
-                            <Copy size={13} />
-                            <span>Copy Key</span>
-                          </Button>
-
-                          {!isAccepted && (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="md"
-                              onClick={() => {
-                                show(`Resent onboarding link for ${invite.email}`, 'info')
-                              }}
-                              title="Resend invitation"
-                            >
-                              <RefreshCw size={13} />
-                              <span>Resend</span>
-                            </Button>
-                          )}
-                        </Box>
-                      </Box>
+                        <Copy size={13} />
+                        <span>Copy Key</span>
+                      </Button>
                     </Box>
                   )
-                })
-              )}
-            </Box>
+                })}
+              </Box>
+            )}
           </Card>
         </Box>
       </Box>

@@ -65,15 +65,20 @@ const DashboardOut: React.FC = () => {
   const fetchOutboundCases = useCallback(async () => {
     try {
       const res = await api.get('/joborders')
-      const rows: JobOrder[] = res.data?.data || res.data || []
-      if (Array.isArray(rows)) {
-        const outbound = rows
-          .filter((jo) =>
-            OUTBOUND_STATUSES.has(String(jo.jobOrderStatus || '').toLowerCase())
-          )
-          .sort((a, b) => b.jobOrderID - a.jobOrderID)
-        setCases(outbound)
-      }
+      const payload = res.data
+      const rows: JobOrder[] = Array.isArray(payload?.value)
+        ? payload.value
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload)
+            ? payload
+            : []
+      const outbound = rows
+        .filter((jo) =>
+          OUTBOUND_STATUSES.has(String(jo.jobOrderStatus || '').toLowerCase())
+        )
+        .sort((a, b) => b.jobOrderID - a.jobOrderID)
+      setCases(outbound)
     } catch {
       // Handled by auth interceptor / empty state
     }
@@ -158,6 +163,9 @@ const DashboardOut: React.FC = () => {
       await api.put(`/joborders/${signOffCase.jobOrderID}`, {
         jobOrderStatus: nextStatus,
         remarks: mergedRemarks,
+        ...(nextStatus === 'completed'
+          ? { completionDate: new Date().toISOString() }
+          : {}),
       })
 
       show(

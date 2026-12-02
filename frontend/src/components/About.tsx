@@ -1,297 +1,158 @@
 import React from 'react'
 import { Box } from '@mui/material'
-import { useTheme } from '../context/ThemeContext'
+import { ShieldCheck, Layers, Truck, CreditCard } from 'lucide-react'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { useDesign } from '../theme/design'
+
+const CAPABILITIES = [
+  {
+    icon: Layers,
+    title: 'Case Intake & Tracking',
+    desc: 'Unified digital prescriptions, 4-step live production tracking, and printable A4 case work tickets.',
+  },
+  {
+    icon: Truck,
+    title: 'Pick-Up & Delivery Sign-Off',
+    desc: 'Clinic messenger scheduling, rider dispatch alerts, and outbound delivery sign-off logs.',
+  },
+  {
+    icon: CreditCard,
+    title: 'Billing & Statements',
+    desc: 'Per-clinic statement of account, multi-mode payment recording, and outstanding balance tracking.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Resilient & Role-Scoped',
+    desc: 'Separate Admin and Client portals with JWT auth, auto-saved drafts, and offline sync queue.',
+  },
+]
 
 const About: React.FC = () => {
-  const { darkMode } = useTheme()
-
-  const bgColor = darkMode ? '#0f1115' : '#f6f7fb'
-  const panelColor = darkMode ? '#171a21' : '#ffffff'
-  const panel2Color = darkMode ? '#1d222b' : '#f1f4f9'
-  const textColor = darkMode ? '#e7ecf3' : '#101319'
-  const borderColor = darkMode ? '#2a2f3a' : '#e5e7eb'
-  const mutedColor = darkMode ? '#a8b0bd' : '#4b5563'
+  const { c, fonts } = useDesign()
 
   return (
-    <Box sx={{ bgcolor: bgColor, color: textColor, padding: '24px' }}>
-      {/* Header with Logo */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <DashboardHeader
+        title="About HJM Dental Laboratory"
+        subtitle="Laboratory Management Information System & Partner Clinic Portal"
+      />
+
+      {/* Brand & Overview Card */}
       <Box
         sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '40px',
-          marginBottom: '24px',
-          textAlign: 'center',
+          bgcolor: c.surface,
+          border: `1px solid ${c.border}`,
+          borderRadius: '16px',
+          p: { xs: '20px', md: '28px' },
+          display: 'flex',
+          alignItems: 'center',
+          gap: '24px',
+          flexWrap: 'wrap',
         }}
       >
         <Box
           sx={{
-            width: 160,
-            height: 120,
-            margin: '0 auto 24px',
+            width: 84,
+            height: 84,
+            borderRadius: '16px',
+            bgcolor: '#FFFFFF',
+            border: `1px solid ${c.border}`,
+            p: '10px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexShrink: 0,
           }}
         >
           <img
             src="/hjm-logo.png"
-            alt="HJM Dental Laboratory Logo"
-            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+            alt="HJM Dental Laboratory"
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           />
         </Box>
-        <h1 style={{ margin: '0 0 12px 0', fontSize: '32px', fontWeight: 700 }}>
-          HJM Dental Laboratory
-        </h1>
-        <p style={{ margin: 0, fontSize: '16px', color: mutedColor, lineHeight: '1.6' }}>
-          Modern laboratory management system designed to optimize your dental laboratory operations
-        </p>
-      </Box>
 
-      {/* Main About Card */}
-      <Box
-        sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '32px',
-          marginBottom: '24px',
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '32px',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <h2 style={{ margin: '0 0 16px 0', fontSize: '20px', fontWeight: 600 }}>
-              Dental Laboratory Management System
-            </h2>
-            <p
-              style={{
-                margin: '0 0 16px 0',
-                fontSize: '14px',
-                color: mutedColor,
-                lineHeight: '1.6',
-              }}
-            >
-              A comprehensive solution for managing dental laboratory operations, including job
-              orders, case tracking, deliveries, and financial management.
-            </p>
-            <p
-              style={{
-                margin: '0 0 16px 0',
-                fontSize: '14px',
-                color: mutedColor,
-                lineHeight: '1.6',
-              }}
-            >
-              Our system is designed to streamline workflows, improve efficiency, and provide
-              real-time visibility into laboratory operations for dental professionals and
-              administrators.
-            </p>
-          </div>
-          <Box
-            sx={{
-              bgcolor: panel2Color,
-              border: `2px solid #2f7dff`,
-              borderRadius: '12px',
-              padding: '24px',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{ fontSize: '48px', fontWeight: 700, color: '#2f7dff', marginBottom: '12px' }}
-            >
-              DLS
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 600 }}>Version 1.0.0</div>
-            <div style={{ fontSize: '12px', color: mutedColor, marginTop: '8px' }}>
-              Dental Laboratory System
-            </div>
+        <Box sx={{ flex: 1, minWidth: 240 }}>
+          <Box sx={{ fontSize: '1.35rem', fontWeight: 800, fontFamily: fonts.display, color: c.text }}>
+            HJM Dental Laboratory MIS
           </Box>
-        </div>
+          <Box sx={{ fontSize: '0.9rem', color: c.textSoft, mt: '6px', lineHeight: 1.6, maxWidth: 680 }}>
+            Built to connect dental clinics and laboratory technicians—streamlining prescription
+            intake, production monitoring, courier pick-ups, and clinic billing in one workspace.
+          </Box>
+        </Box>
       </Box>
 
-      {/* Features */}
+      {/* Core Capabilities Grid */}
       <Box
         sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '24px',
-          marginBottom: '24px',
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+          gap: '16px',
         }}
       >
-        <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600 }}>Key Features</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #2f7dff',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Job Order Management
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Track and manage dental laboratory job orders with detailed descriptions and
-              deadlines.
-            </div>
-          </div>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #39d98a',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Case Tracking
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Monitor in-progress and completed cases with real-time status updates.
-            </div>
-          </div>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #ffb020',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Pickup Monitoring
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Manage pickups and deliveries with messenger tracking and status updates.
-            </div>
-          </div>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #2f7dff',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Financial Management
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Track clinic accounts, generate statements, and manage payments.
-            </div>
-          </div>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #39d98a',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Price Management
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Maintain and manage pricing for various dental laboratory services and procedures.
-            </div>
-          </div>
-          <div
-            style={{
-              padding: '16px',
-              backgroundColor: panel2Color,
-              borderRadius: '8px',
-              borderLeft: '4px solid #ffb020',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-              Multi-User Support
-            </div>
-            <div style={{ fontSize: '12px', color: mutedColor }}>
-              Collaborate with team members with role-based access and permissions.
-            </div>
-          </div>
-        </div>
+        {CAPABILITIES.map((item) => {
+          const Icon = item.icon
+          return (
+            <Box
+              key={item.title}
+              sx={{
+                bgcolor: c.surface,
+                border: `1px solid ${c.border}`,
+                borderRadius: '14px',
+                p: '18px 20px',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '14px',
+              }}
+            >
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '10px',
+                  bgcolor: c.primarySoft,
+                  color: c.primary,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Icon size={20} />
+              </Box>
+              <Box>
+                <Box sx={{ fontWeight: 700, fontSize: '0.96rem', color: c.text }}>
+                  {item.title}
+                </Box>
+                <Box sx={{ fontSize: '0.84rem', color: c.textSoft, mt: '4px', lineHeight: 1.5 }}>
+                  {item.desc}
+                </Box>
+              </Box>
+            </Box>
+          )
+        })}
       </Box>
 
-      {/* Team/Contact */}
+      {/* Footer Version Strip */}
       <Box
         sx={{
-          bgcolor: panelColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '24px',
-          marginBottom: '24px',
+          px: '18px',
+          py: '12px',
+          borderRadius: '12px',
+          bgcolor: c.surfaceAlt,
+          border: `1px solid ${c.border}`,
+          display: 'flex',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '8px',
+          fontSize: '0.8rem',
+          color: c.textMute,
         }}
       >
-        <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600 }}>
-          Contact Information
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <div>
-            <div
-              style={{ fontSize: '12px', color: mutedColor, marginBottom: '6px', fontWeight: 500 }}
-            >
-              Email
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 500 }}>support@dentallabs.com</div>
-          </div>
-          <div>
-            <div
-              style={{ fontSize: '12px', color: mutedColor, marginBottom: '6px', fontWeight: 500 }}
-            >
-              Phone
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 500 }}>(02) 555-0100</div>
-          </div>
-          <div>
-            <div
-              style={{ fontSize: '12px', color: mutedColor, marginBottom: '6px', fontWeight: 500 }}
-            >
-              Address
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 500 }}>
-              123 Laboratory Complex, Metro Manila
-            </div>
-          </div>
-          <div>
-            <div
-              style={{ fontSize: '12px', color: mutedColor, marginBottom: '6px', fontWeight: 500 }}
-            >
-              Website
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 500 }}>www.dentallabs.com</div>
-          </div>
-        </div>
+        <span>HJM Dental Laboratory Organization</span>
+        <span>Version 1.0 • Local &amp; Cloud-Ready Build</span>
       </Box>
-
-      {/* Footer */}
-      <Box
-        sx={{
-          bgcolor: panel2Color,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          padding: '24px',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ margin: '0 0 8px 0', fontSize: '13px', color: mutedColor }}>
-          © 2025 Dental Laboratory Management System. All rights reserved.
-        </p>
-        <p style={{ margin: 0, fontSize: '12px', color: mutedColor }}>
-          Version 1.0.0 | Last Updated: 2025
-        </p>
-      </Box>
-    </Box>
+    </div>
   )
 }
 

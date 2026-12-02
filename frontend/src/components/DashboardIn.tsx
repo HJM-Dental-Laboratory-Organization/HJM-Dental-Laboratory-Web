@@ -322,7 +322,10 @@ const DashboardIn: React.FC = () => {
   const handleMarkCompleted = async (order: OrderRow) => {
     setUpdatingStatus(true)
     try {
-      await jobOrderService.update(order.jobOrderID, { jobOrderStatus: 'completed' as any })
+      await jobOrderService.update(order.jobOrderID, {
+        jobOrderStatus: 'completed' as any,
+        completionDate: new Date().toISOString(),
+      })
       setOrders((prev) =>
         prev.map((o) => (o.jobOrderID === order.jobOrderID ? { ...o, jobOrderStatus: 'completed' } : o))
       )
@@ -965,32 +968,34 @@ const DashboardIn: React.FC = () => {
                 </Box>
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    onClick={() =>
-                      printCaseReport({
-                        jobOrderID: viewingCase.jobOrderID,
-                        patientName: viewingCase.patientName,
-                        clinicName: clinicTitle,
-                        contact: contactStr,
-                        statusLabel: meta.label,
-                        dateReceived: formattedIntakeDate,
-                        dueDate: formattedDueDate,
-                        restoration: cleanProductTitle,
-                        category: dentalCategory,
-                        quantity: viewingCase.jobOrderQuantity || 1,
-                        shade: cleanShade,
-                        physicalItems,
-                        clinicalNotes: notesText,
-                        encodedBy: parsed.encodedBy,
-                      })
-                    }
-                    aria-label="Print case report"
-                  >
-                    <Printer size={15} />
-                    <span>Print Report</span>
-                  </Button>
+                  {wfStatus === 'completed' && (
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      onClick={() =>
+                        printCaseReport({
+                          jobOrderID: viewingCase.jobOrderID,
+                          patientName: viewingCase.patientName,
+                          clinicName: clinicTitle,
+                          contact: contactStr,
+                          statusLabel: meta.label,
+                          dateReceived: formattedIntakeDate,
+                          dueDate: formattedDueDate,
+                          restoration: cleanProductTitle,
+                          category: dentalCategory,
+                          quantity: viewingCase.jobOrderQuantity || 1,
+                          shade: cleanShade,
+                          physicalItems,
+                          clinicalNotes: notesText,
+                          encodedBy: parsed.encodedBy,
+                        })
+                      }
+                      aria-label="Print case report"
+                    >
+                      <Printer size={15} />
+                      <span>Print Report</span>
+                    </Button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setViewingCase(null)}

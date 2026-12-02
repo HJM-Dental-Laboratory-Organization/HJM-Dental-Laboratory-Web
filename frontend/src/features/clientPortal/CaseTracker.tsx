@@ -689,45 +689,47 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
             </Box>
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
-              <Button
-                variant="secondary"
-                size="md"
-                icon={<Printer size={15} />}
-                onClick={() =>
-                  printCaseReport({
-                    jobOrderID: selectedCase.jobOrderID,
-                    patientName: selectedCase.patientName,
-                    clinicName:
-                      selectedCase.dentistName ||
-                      selectedCase.clientName ||
-                      `Client #${selectedCase.clientID}`,
-                    statusLabel: selectedCase.jobOrderStatus
-                      ? String(selectedCase.jobOrderStatus).toUpperCase()
-                      : 'NEW',
-                    dateReceived: selectedCase.dateAdded
-                      ? new Date(selectedCase.dateAdded).toLocaleDateString([], {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : 'N/A',
-                    dueDate: formatDueDate(selectedCase.dueDate),
-                    restoration: selectedParsed.title,
-                    quantity: selectedCase.jobOrderQuantity || 1,
-                    shade: selectedParsed.spec,
-                    teeth: selectedParsed.teeth,
-                    physicalItems: selectedParsed.items
-                      ? selectedParsed.items.split(',').map((s) => s.trim()).filter(Boolean)
-                      : [],
-                    clinicalNotes:
-                      selectedCase.remarks || selectedParsed.remarks || selectedParsed.rawFallback,
-                    encodedBy: selectedParsed.encodedBy,
-                  })
-                }
-                style={{ minHeight: '44px' }}
-              >
-                Print Report
-              </Button>
+              {String(selectedCase.jobOrderStatus || '').toLowerCase() === 'completed' && (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  icon={<Printer size={15} />}
+                  onClick={() =>
+                    printCaseReport({
+                      jobOrderID: selectedCase.jobOrderID,
+                      patientName: selectedCase.patientName,
+                      clinicName:
+                        selectedCase.dentistName ||
+                        selectedCase.clientName ||
+                        `Client #${selectedCase.clientID}`,
+                      statusLabel: selectedCase.jobOrderStatus
+                        ? String(selectedCase.jobOrderStatus).toUpperCase()
+                        : 'NEW',
+                      dateReceived: selectedCase.dateAdded
+                        ? new Date(selectedCase.dateAdded).toLocaleDateString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })
+                        : 'N/A',
+                      dueDate: formatDueDate(selectedCase.dueDate),
+                      restoration: selectedParsed.title,
+                      quantity: selectedCase.jobOrderQuantity || 1,
+                      shade: selectedParsed.spec,
+                      teeth: selectedParsed.teeth,
+                      physicalItems: selectedParsed.items
+                        ? selectedParsed.items.split(',').map((s) => s.trim()).filter(Boolean)
+                        : [],
+                      clinicalNotes:
+                        selectedCase.remarks || selectedParsed.remarks || selectedParsed.rawFallback,
+                      encodedBy: selectedParsed.encodedBy,
+                    })
+                  }
+                  style={{ minHeight: '44px' }}
+                >
+                  Print Report
+                </Button>
+              )}
               {onRequestPickup && selectedCase.jobOrderStatus !== 'completed' && (
                 <Button
                   variant="secondary"
