@@ -7,6 +7,7 @@ import { ThemeProvider as CustomThemeProvider, useTheme } from './context/ThemeC
 import { AuthProvider } from './context/AuthContext'
 import { darkColors, lightColors, fonts, applyCssVars } from './theme/design'
 import { ProtectedRoute } from './shared/components/Navigation'
+import NetworkStatusToast from './shared/components/NetworkStatusToast'
 import Layout from './components/Layout'
 import Login from './components/Login'
 import Register from './components/Register'
@@ -62,6 +63,7 @@ function ThemedApp() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <NetworkStatusToast />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
