@@ -33,6 +33,7 @@ function writeEvent(entry, eventName, payload) {
   try {
     entry.res.write(`event: ${eventName}\n`);
     entry.res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    entry.res.flush?.();
   } catch {
     clients.delete(entry);
   }

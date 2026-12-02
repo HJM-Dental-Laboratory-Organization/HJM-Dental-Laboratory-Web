@@ -40,7 +40,14 @@ const app = express();
 // 1. Security & Transport Middleware
 app.use(configureHelmet());
 app.use(configureCors());
-app.use(compression());
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.path.startsWith('/api/events/stream')) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 app.use(requestSizeLimit('10mb'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));

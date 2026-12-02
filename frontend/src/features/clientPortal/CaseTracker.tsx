@@ -106,7 +106,8 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
   const { c, fonts } = useDesign()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [selectedCase, setSelectedCase] = useState<JobOrder | null>(null)
+  const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null)
+  const selectedCase = cases.find((c) => c.jobOrderID === selectedCaseId) || null
   const [currentPage, setCurrentPage] = useState(1)
   const pageSize = 8
 
@@ -425,7 +426,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
                     variant="secondary"
                     size="md"
                     icon={<Eye size={15} />}
-                    onClick={() => setSelectedCase(jo)}
+                    onClick={() => setSelectedCaseId(jo.jobOrderID)}
                     style={{ minHeight: '44px', width: '100%' }}
                   >
                     Details
@@ -450,7 +451,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
       {/* Case Details Dialog */}
       <Dialog
         open={Boolean(selectedCase)}
-        onClose={() => setSelectedCase(null)}
+        onClose={() => setSelectedCaseId(null)}
         maxWidth="md"
         fullWidth
         sx={{
@@ -503,7 +504,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
               <button
                 type="button"
                 aria-label="Close case details"
-                onClick={() => setSelectedCase(null)}
+                onClick={() => setSelectedCaseId(null)}
                 style={{
                   border: 'none',
                   background: 'none',
@@ -718,7 +719,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
                   icon={<Truck size={15} />}
                   onClick={() => {
                     const target = selectedCase
-                    setSelectedCase(null)
+                    setSelectedCaseId(null)
                     onRequestPickup(target)
                   }}
                   style={{ minHeight: '44px' }}
