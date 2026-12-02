@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
 const net = require('net');
+const fs = require('fs');
+const path = require('path');
 const { spawn } = require('child_process');
 const logger = require('./logger');
 
@@ -29,6 +31,27 @@ function isPortOpen(host, port) {
   });
 }
 
+function resolveMailpitBinary() {
+  if (process.platform !== 'win32') return 'mailpit';
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) return 'mailpit';
+
+  const wingetLink = path.join(localAppData, 'Microsoft', 'WinGet', 'Links', 'mailpit.exe');
+  if (fs.existsSync(wingetLink)) return wingetLink;
+
+  const pkgRoot = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+  try {
+    const dir = fs.readdirSync(pkgRoot).find((d) => d.startsWith('axllent.mailpit'));
+    if (dir) {
+      const exe = path.join(pkgRoot, dir, 'mailpit.exe');
+      if (fs.existsSync(exe)) return exe;
+    }
+  } catch {
+    // Fallback to PATH
+  }
+  return 'mailpit';
+}
+
 async function startDevMailpit() {
   if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') {
     return;
@@ -37,7 +60,8 @@ async function startDevMailpit() {
     logger.info('Mailpit SMTP/UI ready at http://localhost:8025');
     return;
   }
-  const proc = spawn('mailpit', ['--quiet'], {
+  const binary = resolveMailpitBinary();
+  const proc = spawn(binary, ['--quiet'], {
     stdio: 'ignore',
     windowsHide: true,
   });
