@@ -13,24 +13,12 @@ import { useDesign } from '../../theme/design'
 import { useAuth } from '../../context/AuthContext'
 import { clientService, jobOrderService } from '../../services'
 import { ToothChartSelector } from './ToothChartSelector'
+import { LAB_SERVICES, PHYSICAL_CASE_ITEMS } from '../../shared/constants/labServices'
 
 export interface DigitalRxFormProps {
   onSuccess?: (newOrder: any) => void
   onCancel?: () => void
 }
-
-const RESTORATION_TYPES = [
-  { id: 'zirconia_ml', name: 'Zirconia 3D Multi-Layer Crown', category: 'Fixed Prosthodontics', days: 5 },
-  { id: 'zirconia_solid', name: 'Full Contour Solid Zirconia', category: 'Fixed Prosthodontics', days: 5 },
-  { id: 'emax_press', name: 'IPS e.max Press Crown / Veneer', category: 'Fixed Prosthodontics', days: 5 },
-  { id: 'pfm', name: 'Porcelain-Fused-to-Metal (PFM)', category: 'Fixed Prosthodontics', days: 5 },
-  { id: 'implant_crown', name: 'Screw-Retained Implant Crown', category: 'Implantology', days: 7 },
-  { id: 'acrylic_denture', name: 'Complete Acrylic Denture (Upper/Lower)', category: 'Removable Prosthetics', days: 7 },
-  { id: 'valplast', name: 'Flexible Partial Denture (Valplast)', category: 'Removable Prosthetics', days: 7 },
-  { id: 'cast_partial', name: 'Cast Partial Denture (Vitallium / Co-Cr)', category: 'Removable Prosthetics', days: 8 },
-  { id: 'nightguard', name: 'Hard/Soft Dual Laminate Nightguard', category: 'Appliances & Ortho', days: 3 },
-  { id: 'hawley', name: 'Orthodontic Retainer (Hawley / Essix)', category: 'Appliances & Ortho', days: 3 },
-]
 
 const VITA_SHADES = [
   'A1', 'A2', 'A3', 'A3.5', 'A4',
@@ -38,14 +26,6 @@ const VITA_SHADES = [
   'C1', 'C2', 'C3', 'C4',
   'D2', 'D3', 'D4',
   'BL1', 'BL2', 'BL3', 'BL4',
-]
-
-const PHYSICAL_ITEMS = [
-  'Alginate / Silicone Impression',
-  'Stone Model / Cast',
-  'Bite Wax Rim',
-  'Articulator',
-  'Shade Tab',
 ]
 
 const computeDueDate = (days: number): string => {
@@ -62,7 +42,6 @@ interface RxDraftState {
   quantity: number
   dueDate: string
   bodyShade: string
-  translucency: string
   physicalItemsList: string[]
   clinicalNotes: string
 }
@@ -70,12 +49,11 @@ interface RxDraftState {
 const createInitialRx = (lockedClientId?: number): RxDraftState => ({
   selectedClientId: lockedClientId || '',
   patientName: '',
-  restorationType: RESTORATION_TYPES[0].name,
+  restorationType: LAB_SERVICES[0].name,
   selectedTeeth: [11],
   quantity: 1,
-  dueDate: computeDueDate(RESTORATION_TYPES[0].days),
+  dueDate: computeDueDate(LAB_SERVICES[0].turnaroundDays),
   bodyShade: 'A2',
-  translucency: 'High Translucency (HT)',
   physicalItemsList: [],
   clinicalNotes: '',
 })
@@ -119,7 +97,6 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
     quantity,
     dueDate,
     bodyShade,
-    translucency,
     physicalItemsList,
     clinicalNotes,
   } = draft
@@ -152,11 +129,11 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   }
 
   const handleRestorationChange = (name: string) => {
-    const match = RESTORATION_TYPES.find((t) => t.name === name)
+    const match = LAB_SERVICES.find((t) => t.name === name)
     setDraft((prev) => ({
       ...prev,
       restorationType: name,
-      dueDate: match ? computeDueDate(match.days) : prev.dueDate,
+      dueDate: match ? computeDueDate(match.turnaroundDays) : prev.dueDate,
     }))
   }
 
@@ -211,7 +188,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
       jobOrderQuantity: quantity,
       jobOrderDescription: descParts,
       remarks: clinicalNotes.trim(),
-      note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${bodyShade} • ${translucency}`,
+      note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${bodyShade}`,
     }
 
     if (!isOnline) {
@@ -338,15 +315,15 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 />
               </Field>
 
-              <Field label="Restoration Type" required>
+              <Field label="Laboratory Service" required>
                 <select
                   className="hjm-input"
                   value={restorationType}
                   onChange={(e) => handleRestorationChange(e.target.value)}
                 >
-                  {RESTORATION_TYPES.map((type) => (
-                    <option key={type.id} value={type.name}>
-                      [{type.category}] {type.name}
+                  {LAB_SERVICES.map((svc) => (
+                    <option key={svc.id} value={svc.name}>
+                      [{svc.category}] {svc.name} (₱{svc.price.toLocaleString()})
                     </option>
                   ))}
                 </select>
@@ -388,37 +365,23 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
           icon={<Sparkles size={20} />}
         >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: '16px' }}>
-              <Field label="Vita Classical Shade">
-                <select
-                  className="hjm-input"
-                  value={bodyShade}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, bodyShade: e.target.value }))}
-                >
-                  {VITA_SHADES.map((shade) => (
-                    <option key={shade} value={shade}>
-                      Shade {shade}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Translucency">
-                <select
-                  className="hjm-input"
-                  value={translucency}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, translucency: e.target.value }))}
-                >
-                  <option value="High Translucency (HT)">High Translucency (HT)</option>
-                  <option value="Multi-Layer Gradation (ML)">Multi-Layer Gradation (ML)</option>
-                  <option value="Medium Opacity (MO)">Medium Opacity (MO)</option>
-                </select>
-              </Field>
-            </Box>
+            <Field label="Vita Classical Shade">
+              <select
+                className="hjm-input"
+                value={bodyShade}
+                onChange={(e) => setDraft((prev) => ({ ...prev, bodyShade: e.target.value }))}
+              >
+                {VITA_SHADES.map((shade) => (
+                  <option key={shade} value={shade}>
+                    Shade {shade}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
             <Field label="Physical Materials Included">
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', pt: '4px' }}>
-                {PHYSICAL_ITEMS.map((item) => {
+                {PHYSICAL_CASE_ITEMS.map((item) => {
                   const checked = physicalItemsList.includes(item)
                   return (
                     <button

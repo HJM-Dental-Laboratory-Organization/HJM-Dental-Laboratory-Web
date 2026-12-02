@@ -25,6 +25,7 @@ import { useDesign } from '../theme/design'
 import { useAuth } from '../context/AuthContext'
 import { clientService, jobOrderService } from '../services'
 import { Client } from '../types/api'
+import { LAB_SERVICES } from '../shared/constants/labServices'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const todayStr = () => {
@@ -584,14 +585,20 @@ export default function DashboardNewCase() {
               </Box>
 
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: '16px' }}>
-                <Field label="Type of case" htmlFor="caseType" hint="For example: flexible denture, retainer, crown">
-                  <input
+                <Field label="Type of case" htmlFor="caseType" hint="Select from the laboratory service catalog">
+                  <select
                     id="caseType"
                     className="hjm-input"
                     value={form.caseType}
                     onChange={setField('caseType')}
-                    placeholder="e.g. Flexible Denture"
-                  />
+                  >
+                    <option value="">-- Select Laboratory Service --</option>
+                    {LAB_SERVICES.map((svc) => (
+                      <option key={svc.id} value={svc.name}>
+                        [{svc.category}] {svc.name} (₱{svc.price.toLocaleString()})
+                      </option>
+                    ))}
+                  </select>
                 </Field>
                 <Field label="How many units?" htmlFor="field-quantity" required error={errors.quantity}>
                   <input

@@ -4,72 +4,27 @@ import { useDesign } from '../theme/design'
 import { Card, useToast } from '../shared/ui'
 import { Search, Tag, Sparkles } from 'lucide-react'
 
+import {
+  LAB_SERVICES,
+  LAB_SERVICE_CATEGORIES,
+  LabServiceCategory,
+} from '../shared/constants/labServices'
+
 export interface Product {
   product: string
   description: string
   unit: string
   price: string
-  category: 'Dentures' | 'Retainers' | 'Crowns' | 'Posts'
+  category: LabServiceCategory
 }
 
-const sampleProducts: Product[] = [
-  {
-    product: 'Flexible Denture',
-    description: 'Full flexible upper or lower denture (Shade A2/A3)',
-    unit: 'Per Piece',
-    price: '₱3,500',
-    category: 'Dentures',
-  },
-  {
-    product: 'Invisible Retainer',
-    description: 'Clear vacuum-formed orthodontic retainer (Upper/Lower)',
-    unit: 'Per Piece',
-    price: '₱1,200',
-    category: 'Retainers',
-  },
-  {
-    product: 'Plastic Jacket Crown',
-    description: 'Unit acrylic plastic jacket crown with natural finish',
-    unit: 'Per Unit',
-    price: '₱1,800',
-    category: 'Crowns',
-  },
-  {
-    product: 'Flexible Post',
-    description: 'Post flexible fiberglass core build-up (Shade A3.5)',
-    unit: 'Per Piece',
-    price: '₱900',
-    category: 'Posts',
-  },
-  {
-    product: 'Porcelain Fused to Metal (PFM)',
-    description: 'Standard high-strength metal ceramic crown',
-    unit: 'Per Unit',
-    price: '₱2,800',
-    category: 'Crowns',
-  },
-  {
-    product: 'Full Zirconia Crown',
-    description: 'Monolithic translucent zirconia crown with high durability',
-    unit: 'Per Unit',
-    price: '₱4,500',
-    category: 'Crowns',
-  },
-  {
-    product: 'Hawley Retainer',
-    description: 'Custom acrylic plate with stainless steel labial bow',
-    unit: 'Per Piece',
-    price: '₱1,600',
-    category: 'Retainers',
-  },
-  {
-    product: 'Denture Reline / Repair',
-    description: 'Hard or soft acrylic base relining and crack repair',
-    unit: 'Per Arch',
-    price: '₱1,100',
-    category: 'Dentures',
-  },
-]
+const sampleProducts: Product[] = LAB_SERVICES.map((s) => ({
+  product: s.name,
+  description: s.description,
+  unit: s.unit,
+  price: `₱${s.price.toLocaleString()}`,
+  category: s.category,
+}))
 
 const DashboardPrices: React.FC = () => {
   const { c } = useDesign()
@@ -79,7 +34,7 @@ const DashboardPrices: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
 
-  const categories = ['All', 'Dentures', 'Retainers', 'Crowns', 'Posts']
+  const categories = LAB_SERVICE_CATEGORIES
 
   const filteredProducts = products.filter((p) => {
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory
