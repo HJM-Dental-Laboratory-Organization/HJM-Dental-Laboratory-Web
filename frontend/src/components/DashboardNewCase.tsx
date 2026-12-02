@@ -225,12 +225,21 @@ export default function DashboardNewCase() {
       form.remarks ? `Remarks: ${form.remarks}` : null,
     ].filter(Boolean)
 
+    const dateAddedIso = new Date(
+      `${form.dateIn}T${form.timeIn ? `${form.timeIn}:00` : '00:00:00'}`
+    ).toISOString()
+    const dueDateIso = form.dueDate
+      ? new Date(
+          `${form.dueDate}T${form.dueTime ? `${form.dueTime}:00` : '17:00:00'}`
+        ).toISOString()
+      : undefined
+
     const payload = {
       clientID: Number(form.clientID),
       patientName: form.patientName.trim(),
-      dateAdded: form.dateIn,
+      dateAdded: dateAddedIso,
       timeAdded: form.timeIn ? `${form.timeIn}:00` : undefined,
-      dueDate: form.dueDate || undefined,
+      dueDate: dueDateIso,
       jobOrderDescription: parts.join(' | ') || 'Dental case',
       jobOrderQuantity: form.quantity || 1,
       jobOrderStatus: 'new' as const,
