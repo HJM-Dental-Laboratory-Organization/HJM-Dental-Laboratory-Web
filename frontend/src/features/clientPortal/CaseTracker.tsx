@@ -97,12 +97,9 @@ const formatDueDate = (dueDate?: string | null) =>
 
 const PIPELINE_STEPS = [
   { id: 1, key: 'new', label: 'Order Received' },
-  { id: 2, key: 'scan_qc', label: 'Prep & Scan QC' },
-  { id: 3, key: 'cad_design', label: 'CAD Design' },
-  { id: 4, key: 'production', label: 'Milling & Ceramic' },
-  { id: 5, key: 'qc_passed', label: 'Quality Inspection' },
-  { id: 6, key: 'dispatched', label: 'Out for Delivery' },
-  { id: 7, key: 'completed', label: 'Delivered' },
+  { id: 2, key: 'in-progress', label: 'In Production' },
+  { id: 3, key: 'accepted', label: 'Out for Delivery' },
+  { id: 4, key: 'completed', label: 'Delivered' },
 ]
 
 export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup }) => {
@@ -113,16 +110,17 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
   const [currentPage, setCurrentPage] = useState(1)
   const pageSize = 8
 
-  const getStepIndex = (status?: string, id?: number) => {
-    switch (status) {
+  const getStepIndex = (status?: string) => {
+    switch (String(status || '').toLowerCase()) {
       case 'completed':
-        return 6
+        return 3
       case 'accepted':
       case 'ready':
-        return 5
+        return 2
       case 'in-progress':
-        return (Number(id) % 3) + 2
+        return 1
       case 'new':
+      case 'needs-review':
       default:
         return 0
     }
@@ -288,7 +286,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
           </Box>
 
           {paginatedCases.map((jo, index) => {
-            const stepIdx = getStepIndex(jo.jobOrderStatus, jo.jobOrderID)
+            const stepIdx = getStepIndex(jo.jobOrderStatus)
             const currentStep = PIPELINE_STEPS[stepIdx]
             const pct = Math.round(((stepIdx + 1) / PIPELINE_STEPS.length) * 100)
             const { title, spec } = parseOrderDetails(jo.jobOrderDescription)
@@ -524,7 +522,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
 
             {/* 7-Step Lab Progress */}
             {(() => {
-              const stepIdx = getStepIndex(selectedCase.jobOrderStatus, selectedCase.jobOrderID)
+              const stepIdx = getStepIndex(selectedCase.jobOrderStatus)
               return (
                 <Box
                   sx={{
@@ -536,7 +534,7 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
                     flexShrink: 0,
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: '540px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: '360px' }}>
                     {PIPELINE_STEPS.map((step, idx) => {
                       const isPast = idx < stepIdx
                       const isCurrent = idx === stepIdx
