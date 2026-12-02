@@ -193,11 +193,43 @@ export default function DashboardNewCase() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const validate = (): boolean => {
+  const getStepErrors = (step: number): Errors => {
     const errs: Errors = {}
-    if (!form.clientID) errs.clientID = 'Please choose a dentist.'
-    if (!form.patientName.trim()) errs.patientName = 'Please enter the patient’s name.'
-    if (!form.quantity || form.quantity < 1) errs.quantity = 'Quantity must be at least 1.'
+    if (step === 1 && !form.clientID) {
+      errs.clientID = 'Please choose a dentist.'
+    }
+    if (step === 2 && !form.patientName.trim()) {
+      errs.patientName = 'Please enter the patient’s name.'
+    }
+    if (step === 3 && (!form.quantity || form.quantity < 1)) {
+      errs.quantity = 'Quantity must be at least 1.'
+    }
+    return errs
+  }
+
+  const goToTab = (targetTab: number) => {
+    if (targetTab <= activeTab) {
+      setActiveTab(targetTab)
+      return
+    }
+    for (let step = activeTab; step < targetTab; step += 1) {
+      const stepErrs = getStepErrors(step)
+      if (Object.keys(stepErrs).length > 0) {
+        setErrors((prev) => ({ ...prev, ...stepErrs }))
+        setActiveTab(step)
+        show('Please complete the required fields in this section first.', 'error')
+        return
+      }
+    }
+    setActiveTab(targetTab)
+  }
+
+  const validate = (): boolean => {
+    const errs: Errors = {
+      ...getStepErrors(1),
+      ...getStepErrors(2),
+      ...getStepErrors(3),
+    }
 
     setErrors(errs)
     if (Object.keys(errs).length > 0) {
@@ -367,7 +399,7 @@ export default function DashboardNewCase() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => goToTab(tab.id)}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -479,7 +511,7 @@ export default function DashboardNewCase() {
               )}
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                <Button variant="primary" size="md" onClick={() => setActiveTab(2)}>
+                <Button variant="primary" size="md" onClick={() => goToTab(2)}>
                   <span>Next: Patient Info</span>
                   <ArrowRight size={16} />
                 </Button>
@@ -527,7 +559,7 @@ export default function DashboardNewCase() {
                   <ArrowLeft size={16} />
                   <span>Back</span>
                 </Button>
-                <Button variant="primary" size="md" onClick={() => setActiveTab(3)}>
+                <Button variant="primary" size="md" onClick={() => goToTab(3)}>
                   <span>Next: Work Specifications</span>
                   <ArrowRight size={16} />
                 </Button>
@@ -630,7 +662,7 @@ export default function DashboardNewCase() {
                   <ArrowLeft size={16} />
                   <span>Back</span>
                 </Button>
-                <Button variant="primary" size="md" onClick={() => setActiveTab(4)}>
+                <Button variant="primary" size="md" onClick={() => goToTab(4)}>
                   <span>Next: Schedule & Photo</span>
                   <ArrowRight size={16} />
                 </Button>
