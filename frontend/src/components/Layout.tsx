@@ -34,6 +34,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useDesign } from '../theme/design'
 import { useEventStream } from '../hooks/useEventStream'
+import { useOfflineOutbox } from '../shared/hooks'
 import { api } from '../services/axiosInstance'
 import { ConfirmDialog } from '../shared/ui'
 import GlobalSearch from './GlobalSearch'
@@ -176,6 +177,11 @@ export default function Layout() {
   }, [fetchAlerts])
 
   useEventStream(() => {
+    fetchAlerts()
+  })
+
+  const adminUserId = (user as any)?.userID || (user as any)?.id
+  useOfflineOutbox(adminUserId, () => {
     fetchAlerts()
   })
 

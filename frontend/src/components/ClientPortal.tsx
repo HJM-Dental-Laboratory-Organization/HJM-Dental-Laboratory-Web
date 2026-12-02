@@ -20,6 +20,7 @@ import { useDesign } from '../theme/design'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useEventStream } from '../hooks/useEventStream'
+import { useOfflineOutbox } from '../shared/hooks'
 import { jobOrderService } from '../services'
 import { JobOrder } from '../types/api'
 import { ConfirmDialog, Button } from '../shared/ui'
@@ -97,6 +98,12 @@ export default function ClientPortal() {
   }, [])
 
   useEventStream(() => {
+    fetchCases()
+  })
+
+  const portalUserId = (user as any)?.userID || (user as any)?.id
+  useOfflineOutbox(portalUserId, (count) => {
+    setRxSuccessMsg(`${count} queued Rx order(s) synced to the lab!`)
     fetchCases()
   })
 

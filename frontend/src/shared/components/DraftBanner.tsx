@@ -7,6 +7,8 @@ export interface DraftBannerProps {
   isOnline: boolean
   restoredFromDraft: boolean
   lastSavedAt: string | null
+  pendingSyncCount?: number
+  syncing?: boolean
   onDiscard: () => void
 }
 
@@ -14,15 +16,31 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
   isOnline,
   restoredFromDraft,
   lastSavedAt,
+  pendingSyncCount = 0,
+  syncing = false,
   onDiscard,
 }) => {
   const { c } = useDesign()
 
-  if (isOnline && !restoredFromDraft && !lastSavedAt) return null
+  if (isOnline && !restoredFromDraft && !lastSavedAt && pendingSyncCount === 0) {
+    return null
+  }
 
   const isOffline = !isOnline
   const accent = isOffline ? c.warning : c.primary
   const bg = isOffline ? `${c.warning}18` : `${c.primary}12`
+
+  const message = syncing
+    ? `Syncing ${pendingSyncCount} queued case(s) to the server...`
+    : isOffline
+      ? pendingSyncCount > 0
+        ? `Offline — ${pendingSyncCount} case(s) queued and will auto-submit when reconnected.`
+        : 'Connection lost — your draft is saved locally. Keep editing and submit once reconnected.'
+      : pendingSyncCount > 0
+        ? `${pendingSyncCount} queued case(s) waiting to sync.`
+        : restoredFromDraft
+          ? `Draft restored from your previous session${lastSavedAt ? ` (${lastSavedAt})` : ''}.`
+          : `Draft auto-saved locally (${lastSavedAt}).`
 
   return (
     <Box
@@ -48,13 +66,7 @@ export const DraftBanner: React.FC<DraftBannerProps> = ({
         ) : (
           <Save size={16} style={{ color: c.primary, flexShrink: 0 }} />
         )}
-        <span>
-          {isOffline
-            ? 'Connection lost — your draft is saved locally. Keep editing and submit once reconnected.'
-            : restoredFromDraft
-              ? `Draft restored from your previous session${lastSavedAt ? ` (${lastSavedAt})` : ''}.`
-              : `Draft auto-saved locally (${lastSavedAt}).`}
-        </span>
+        <span>{message}</span>
       </Box>
 
       {(restoredFromDraft || lastSavedAt) && (

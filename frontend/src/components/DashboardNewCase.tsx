@@ -15,7 +15,12 @@ import {
 } from 'lucide-react'
 import { Button, Card, Field, useToast } from '../shared/ui'
 import DraftBanner from '../shared/components/DraftBanner'
-import { useFormDraft, useOnlineStatus } from '../shared/hooks'
+import {
+  useFormDraft,
+  useOnlineStatus,
+  useOfflineOutbox,
+  isNetworkError,
+} from '../shared/hooks'
 import { useDesign } from '../theme/design'
 import { useAuth } from '../context/AuthContext'
 import { clientService, jobOrderService } from '../services'
@@ -121,6 +126,7 @@ export default function DashboardNewCase() {
     lastSavedAt,
     clearDraft,
   } = useFormDraft<FormState>('admin_new_case', blankForm, { userId })
+  const { pendingCount, syncing, enqueue } = useOfflineOutbox(userId)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
 
@@ -230,6 +236,14 @@ export default function DashboardNewCase() {
       jobOrderStatus: 'new' as const,
     }
 
+    if (!isOnline) {
+      enqueue(payload, form.patientName.trim())
+      clearDraft(blankForm())
+      show('No internet — Case queued locally and will auto-submit once online.', 'warning')
+      setSaving(false)
+      return
+    }
+
     try {
       const created = await jobOrderService.create(payload)
       const caseId = created?.jobOrderID || created?.id || 'New'
@@ -237,6 +251,12 @@ export default function DashboardNewCase() {
       show(`Case #${caseId} recorded successfully!`, 'success')
       navigate('/in')
     } catch (err: any) {
+      if (isNetworkError(err)) {
+        enqueue(payload, form.patientName.trim())
+        clearDraft(blankForm())
+        show('Connection lost — Case queued locally and will auto-submit once online.', 'warning')
+        return
+      }
       show(errorMessage(err, 'Could not save the case. Your draft is saved locally.'), 'error')
     } finally {
       setSaving(false)
@@ -307,6 +327,8 @@ export default function DashboardNewCase() {
         isOnline={isOnline}
         restoredFromDraft={restoredFromDraft}
         lastSavedAt={lastSavedAt}
+        pendingSyncCount={pendingCount}
+        syncing={syncing}
         onDiscard={handleClear}
       />
 

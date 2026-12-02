@@ -3,7 +3,12 @@ import { Box } from '@mui/material'
 import { User, Sparkles, Send, RotateCcw } from 'lucide-react'
 import { Button, Card, Field } from '../../shared/ui'
 import DraftBanner from '../../shared/components/DraftBanner'
-import { useFormDraft, useOnlineStatus } from '../../shared/hooks'
+import {
+  useFormDraft,
+  useOnlineStatus,
+  useOfflineOutbox,
+  isNetworkError,
+} from '../../shared/hooks'
 import { useDesign } from '../../theme/design'
 import { useAuth } from '../../context/AuthContext'
 import { clientService, jobOrderService } from '../../services'
@@ -85,6 +90,13 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const [loading, setLoading] = useState(false)
   const [clients, setClients] = useState<any[]>([])
   const [errorMsg, setErrorMsg] = useState('')
+  const [queuedMsg, setQueuedMsg] = useState('')
+
+  const {
+    pendingCount,
+    syncing,
+    enqueue,
+  } = useOfflineOutbox(userId)
 
   const {
     value: draft,
@@ -159,6 +171,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
+    setQueuedMsg('')
 
     if (!patientName.trim()) {
       setErrorMsg('Please enter the patient name or code.')
@@ -169,40 +182,57 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
       return
     }
 
+    const teethFormatted = selectedTeeth.map((t) => `#${t}`).join(', ')
+    const encoderName = (user as any)?.fullName || (user as any)?.username || 'Client Portal'
+    const descParts = [
+      `Type: ${restorationType}`,
+      `Units/shade: ${quantity} Unit(s) - ${bodyShade} (${teethFormatted})`,
+      physicalItemsList.length > 0 ? `Items: ${physicalItemsList.join(', ')}` : '',
+      `Encoded by: ${encoderName}`,
+      clinicalNotes.trim() ? `Remarks: ${clinicalNotes.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ')
+
+    const now = new Date()
+    const payload: any = {
+      clientID: Number(lockedClientId || selectedClientId || clients[0]?.clientID || 1),
+      patientName: patientName.trim(),
+      dateAdded: now.toISOString(),
+      timeAdded: now.toTimeString().split(' ')[0],
+      dueDate: new Date(`${dueDate}T17:00:00`).toISOString(),
+      jobOrderStatus: 'needs-review',
+      jobOrderQuantity: quantity,
+      jobOrderDescription: descParts,
+      remarks: clinicalNotes.trim(),
+      note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${bodyShade} • ${translucency}`,
+    }
+
+    if (!isOnline) {
+      enqueue(payload, patientName.trim())
+      clearDraft(createInitialRx(lockedClientId))
+      setQueuedMsg(
+        `No internet — Case for "${patientName.trim()}" queued locally and will auto-submit when back online.`
+      )
+      return
+    }
+
     setLoading(true)
     try {
-      const teethFormatted = selectedTeeth.map((t) => `#${t}`).join(', ')
-      const encoderName = (user as any)?.fullName || (user as any)?.username || 'Client Portal'
-      const descParts = [
-        `Type: ${restorationType}`,
-        `Units/shade: ${quantity} Unit(s) - ${bodyShade} (${teethFormatted})`,
-        physicalItemsList.length > 0 ? `Items: ${physicalItemsList.join(', ')}` : '',
-        `Encoded by: ${encoderName}`,
-        clinicalNotes.trim() ? `Remarks: ${clinicalNotes.trim()}` : '',
-      ]
-        .filter(Boolean)
-        .join(' | ')
-
-      const now = new Date()
-      const payload: any = {
-        clientID: Number(lockedClientId || selectedClientId || clients[0]?.clientID || 1),
-        patientName: patientName.trim(),
-        dateAdded: now.toISOString(),
-        timeAdded: now.toTimeString().split(' ')[0],
-        dueDate: new Date(`${dueDate}T17:00:00`).toISOString(),
-        jobOrderStatus: 'needs-review',
-        jobOrderQuantity: quantity,
-        jobOrderDescription: descParts,
-        remarks: clinicalNotes.trim(),
-        note: `Digital Rx • Teeth: ${teethFormatted} • Shade: ${bodyShade} • ${translucency}`,
-      }
-
       const res = await jobOrderService.create(payload)
       setLoading(false)
       clearDraft(createInitialRx(lockedClientId))
       if (onSuccess) onSuccess(res?.data || res)
     } catch (err: any) {
       setLoading(false)
+      if (isNetworkError(err)) {
+        enqueue(payload, patientName.trim())
+        clearDraft(createInitialRx(lockedClientId))
+        setQueuedMsg(
+          `Connection lost — Case for "${patientName.trim()}" queued locally and will auto-submit when back online.`
+        )
+        return
+      }
       setErrorMsg(
         err.response?.data?.error?.message ||
           err.response?.data?.message ||
@@ -224,8 +254,27 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
           isOnline={isOnline}
           restoredFromDraft={restoredFromDraft}
           lastSavedAt={lastSavedAt}
+          pendingSyncCount={pendingCount}
+          syncing={syncing}
           onDiscard={handleReset}
         />
+
+        {queuedMsg && (
+          <Box
+            role="status"
+            sx={{
+              padding: '12px 16px',
+              borderRadius: '10px',
+              bgcolor: `${c.warning}18`,
+              border: `1px solid ${c.warning}`,
+              color: c.text,
+              fontSize: '0.88rem',
+              fontWeight: 600,
+            }}
+          >
+            {queuedMsg}
+          </Box>
+        )}
 
         {errorMsg && (
           <Box
