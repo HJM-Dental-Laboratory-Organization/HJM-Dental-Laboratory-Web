@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const AuthRepository = require('./auth.repository');
 const logger = require('../../shared/utils/logger');
+const { sendPasswordResetEmail } = require('../../shared/utils/mailer');
 const {
   AuthenticationError,
   ValidationError,
@@ -239,7 +240,12 @@ class AuthService {
       );
 
       // Generate reset link (frontend URL would be configured)
-      const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
+      const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
+
+      await sendPasswordResetEmail({
+        to: user.email,
+        resetLink
+      });
 
       logger.info('Password reset initiated', {
         userId: user.userID,
