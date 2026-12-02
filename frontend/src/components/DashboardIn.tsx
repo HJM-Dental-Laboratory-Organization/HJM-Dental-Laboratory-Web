@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Box, CircularProgress, Dialog } from '@mui/material'
+import { printCaseReport } from '../shared/utils/printCaseReport'
 import {
   ClipboardList,
   Search,
@@ -995,11 +996,28 @@ const DashboardIn: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="md"
-                    onClick={() => window.print()}
-                    aria-label="Print ticket"
+                    onClick={() =>
+                      printCaseReport({
+                        jobOrderID: viewingCase.jobOrderID,
+                        patientName: viewingCase.patientName,
+                        clinicName: clinicTitle,
+                        contact: contactStr,
+                        statusLabel: meta.label,
+                        dateReceived: formattedIntakeDate,
+                        dueDate: formattedDueDate,
+                        restoration: cleanProductTitle,
+                        category: dentalCategory,
+                        quantity: viewingCase.jobOrderQuantity || 1,
+                        shade: cleanShade,
+                        physicalItems,
+                        clinicalNotes: notesText,
+                        encodedBy: parsed.encodedBy,
+                      })
+                    }
+                    aria-label="Print case report"
                   >
                     <Printer size={15} />
-                    <span>Print</span>
+                    <span>Print Report</span>
                   </Button>
                   <button
                     type="button"
