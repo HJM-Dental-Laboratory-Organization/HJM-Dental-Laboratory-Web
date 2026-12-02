@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Box, Dialog, DialogContent } from '@mui/material'
 import {
-  Camera,
   Image as ImageIcon,
   Save,
   X,
@@ -140,20 +139,16 @@ export default function DashboardNewCase() {
 
   // Clients
   const [clients, setClients] = useState<Client[]>([])
-  const [clientsLoading, setClientsLoading] = useState(true)
   const [clientsFailed, setClientsFailed] = useState(false)
   const [dentistFilter, setDentistFilter] = useState('')
 
   const loadClients = useCallback(async () => {
-    setClientsLoading(true)
     setClientsFailed(false)
     try {
       const res = await clientService.getAll()
       setClients(toList(res))
     } catch {
       setClientsFailed(true)
-    } finally {
-      setClientsLoading(false)
     }
   }, [])
 

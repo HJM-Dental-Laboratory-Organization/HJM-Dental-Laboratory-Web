@@ -15,17 +15,7 @@ import {
   X,
   CheckCircle2,
   XCircle,
-  ArrowLeft,
   Printer,
-  ShieldCheck,
-  History,
-  Phone,
-  Calendar,
-  Building2,
-  AlertCircle,
-  ExternalLink,
-  MapPin,
-  Check,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { Button, Card, EmptyState, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
@@ -209,24 +199,6 @@ function getDentalCategory(specs: string): string {
     return 'Implantology Prosthetics'
   }
   return 'Restorative Prosthetics'
-}
-
-/**
- * Resolves realistic physical materials received with the dental case box
- */
-function getDentalPhysicalItems(parsedItems: string[], specs: string): string[] {
-  if (parsedItems && parsedItems.length > 0) return parsedItems
-  const lower = (specs || '').toLowerCase()
-  if (lower.includes('denture')) {
-    return ['Master Stone Cast', 'Wax Rim / Bite Block', 'Opposing Arch Cast', 'Articulator Mounted']
-  }
-  if (lower.includes('crown') || lower.includes('bridge') || lower.includes('veneer')) {
-    return ['Master PVS Impression', 'Working Die Model', 'Opposing Arch Cast', 'Bite Registration']
-  }
-  if (lower.includes('retainer') || lower.includes('ortho')) {
-    return ['Working Stone Cast', 'Opposing Model', 'Bite Record']
-  }
-  return ['Master Cast', 'Opposing Model', 'Bite Registration']
 }
 
 /* ------------------------------------------------------------------ */
