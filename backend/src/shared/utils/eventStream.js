@@ -39,17 +39,14 @@ function writeEvent(entry, eventName, payload) {
 }
 
 /**
- * Broadcasts job order lifecycle events to Lab staff and the owning client.
+ * Broadcasts an event to Lab staff and (when clientID is present) the owning client.
  */
-function broadcastJobOrderEvent(eventName, jobOrder) {
-  if (!jobOrder) return;
-  const targetClientId = jobOrder.clientID ? Number(jobOrder.clientID) : null;
-  const payload = {
-    jobOrderID: jobOrder.jobOrderID,
-    clientID: targetClientId,
-    jobOrderStatus: jobOrder.jobOrderStatus,
-    patientName: jobOrder.patientName || null,
-    timestamp: new Date().toISOString(),
+function broadcastEvent(eventName, payload) {
+  if (!payload) return;
+  const targetClientId = payload.clientID ? Number(payload.clientID) : null;
+  const enriched = {
+    ...payload,
+    timestamp: payload.timestamp || new Date().toISOString(),
   };
 
   for (const entry of clients) {
@@ -60,12 +57,27 @@ function broadcastJobOrderEvent(eventName, jobOrder) {
       entry.clientID === targetClientId;
 
     if (isLabStaff || isOwningClient) {
-      writeEvent(entry, eventName, payload);
+      writeEvent(entry, eventName, enriched);
     }
   }
 }
 
+/**
+ * Broadcasts job order lifecycle events to Lab staff and the owning client.
+ */
+function broadcastJobOrderEvent(eventName, jobOrder) {
+  if (!jobOrder) return;
+  const targetClientId = jobOrder.clientID ? Number(jobOrder.clientID) : null;
+  broadcastEvent(eventName, {
+    jobOrderID: jobOrder.jobOrderID,
+    clientID: targetClientId,
+    jobOrderStatus: jobOrder.jobOrderStatus,
+    patientName: jobOrder.patientName || null,
+  });
+}
+
 module.exports = {
   addSseClient,
+  broadcastEvent,
   broadcastJobOrderEvent,
 };

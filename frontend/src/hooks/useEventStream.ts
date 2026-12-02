@@ -28,15 +28,22 @@ export function useEventStream(onJobOrderEvent: (eventType: string, data: any) =
       }
     }
 
-    const onCreated = handleEvent('joborder:created')
-    const onUpdated = handleEvent('joborder:updated')
+    const STREAM_EVENTS = [
+      'joborder:created',
+      'joborder:updated',
+      'pickup:created',
+      'pickup:updated',
+      'pickup:deleted',
+    ]
 
-    es.addEventListener('joborder:created', onCreated as EventListener)
-    es.addEventListener('joborder:updated', onUpdated as EventListener)
+    const listeners = STREAM_EVENTS.map((evt) => {
+      const fn = handleEvent(evt) as EventListener
+      es.addEventListener(evt, fn)
+      return { evt, fn }
+    })
 
     return () => {
-      es.removeEventListener('joborder:created', onCreated as EventListener)
-      es.removeEventListener('joborder:updated', onUpdated as EventListener)
+      listeners.forEach(({ evt, fn }) => es.removeEventListener(evt, fn))
       es.close()
     }
   }, [])
