@@ -95,12 +95,39 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
     const jobOrderService = new JobOrderService();
     const jobOrders = await jobOrderService.getJobOrders();
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const activeStatuses = new Set(['new', 'needs-review', 'in-progress', 'in progress', 'accepted']);
+
+    const dueAlerts = (jobOrders || [])
+      .filter((job) => {
+        const raw = String(job.jobOrderStatus || '').toLowerCase().trim();
+        if (!activeStatuses.has(raw) || !job.dueDate) return false;
+        const dueMs = new Date(job.dueDate).getTime();
+        return !isNaN(dueMs) && dueMs - nowMs <= dayMs;
+      })
+      .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+      .map((job) => {
+        const dueMs = new Date(job.dueDate).getTime();
+        const isOverdue = dueMs < nowMs;
+        const who = job.patientName || 'Unnamed Patient';
+        const clinic = job.client_name || job.clinic_name || `Client #${job.clientID}`;
+        return {
+          id: `due-${job.jobOrderID}`,
+          case_id: `#${job.jobOrderID}`,
+          title: isOverdue ? 'Overdue Case' : 'Due Within 24h',
+          message: `${who} · ${clinic}`,
+          status: isOverdue ? 'declined' : 'pending',
+          dateAdded: job.dueDate,
+        };
+      });
+
     const sorted = (jobOrders || [])
       .slice()
       .sort((a, b) => (b.jobOrderID || 0) - (a.jobOrderID || 0))
       .slice(0, limit);
 
-    const alerts = sorted.map((job) => {
+    const recentAlerts = sorted.map((job) => {
       const raw = String(job.jobOrderStatus || '').toLowerCase().trim();
       let status = 'pending';
       let title = 'Needs Review';
@@ -125,6 +152,8 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
         dateAdded: job.dateAdded || null,
       };
     });
+
+    const alerts = [...dueAlerts, ...recentAlerts].slice(0, limit);
 
     return sendSuccess(res, alerts, 200);
   } catch (err) {

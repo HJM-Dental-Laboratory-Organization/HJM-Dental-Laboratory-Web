@@ -1,6 +1,11 @@
 const JobOrderRepository = require('./jobOrder.repository');
 const ClientRepository = require('../clients/client.repository');
 const logger = require('../../shared/utils/logger');
+const { getPool } = require('../../shared/database/connection');
+const {
+  sendCaseStatusEmail,
+  resolveClientEmail,
+} = require('../../shared/utils/mailer');
 const {
   ValidationError,
   NotFoundError
@@ -175,6 +180,26 @@ class JobOrderService {
 
       // Update job order
       const updatedJobOrder = await this.jobOrderRepository.update(jobOrderId, updateData);
+
+      const nextStatus = String(updateData.jobOrderStatus || '').toLowerCase();
+      if (
+        nextStatus &&
+        nextStatus !== String(jobOrder.jobOrderStatus || '').toLowerCase() &&
+        ['in-progress', 'accepted', 'completed'].includes(nextStatus)
+      ) {
+        resolveClientEmail(getPool(), updatedJobOrder.clientID)
+          .then((to) =>
+            sendCaseStatusEmail({
+              to,
+              jobOrderID: updatedJobOrder.jobOrderID,
+              patientName: updatedJobOrder.patientName,
+              status: nextStatus,
+              dueDate: updatedJobOrder.dueDate,
+              remarks: updatedJobOrder.remarks,
+            })
+          )
+          .catch(() => {});
+      }
 
       logger.info('Job order updated', {
         jobOrderId,

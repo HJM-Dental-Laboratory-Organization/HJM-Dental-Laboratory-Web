@@ -139,6 +139,149 @@ async function sendEmail({ to, subject, text, html }) {
   }
 }
 
+async function resolveClientEmail(pool, clientID) {
+  if (!pool || !clientID) return null;
+  try {
+    const [users] = await pool.query(
+      'SELECT email FROM users WHERE clientID = ? AND email IS NOT NULL LIMIT 1',
+      [Number(clientID)]
+    );
+    if (users.length > 0 && users[0].email) return users[0].email;
+
+    const [clients] = await pool.query(
+      'SELECT contactInfo FROM client WHERE clientID = ? LIMIT 1',
+      [Number(clientID)]
+    );
+    const contact = clients[0]?.contactInfo || '';
+    return contact.includes('@') ? contact.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+const escapeHtml = (val) =>
+  String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = [], footerNote }) {
+  const rowsHtml = rows
+    .map(
+      ([label, value]) => `
+        <tr>
+          <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:600;width:38%;">
+            ${escapeHtml(label)}
+          </td>
+          <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;font-weight:600;">
+            ${escapeHtml(value)}
+          </td>
+        </tr>`
+    )
+    .join('');
+
+  return `
+    <div style="background:#f8fafc;padding:24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+        <div style="background:#0f172a;color:#ffffff;padding:18px 24px;">
+          <div style="font-size:16px;font-weight:700;">HJM Dental Laboratory</div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Automated Laboratory Notification</div>
+        </div>
+        <div style="padding:24px;">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${badgeColor}1a;color:${badgeColor};font-size:11px;font-weight:700;text-transform:uppercase;">
+            ${escapeHtml(badge)}
+          </span>
+          <h2 style="margin:12px 0 8px;font-size:18px;color:#0f172a;">${escapeHtml(heading)}</h2>
+          <p style="margin:0 0 18px;font-size:14px;color:#475569;line-height:1.5;">${escapeHtml(intro)}</p>
+          <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;">
+            ${rowsHtml}
+          </table>
+          ${footerNote ? `<p style="margin:16px 0 0;font-size:12px;color:#64748b;">${escapeHtml(footerNote)}</p>` : ''}
+        </div>
+        <div style="padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;">
+          HJM Dental Laboratory Management Information System
+        </div>
+      </div>
+    </div>`;
+}
+
+async function sendCaseStatusEmail({ to, jobOrderID, patientName, status, dueDate, remarks }) {
+  if (!to) return { skipped: true };
+  const normalized = String(status || '').toLowerCase();
+  const isReady = normalized === 'completed' || normalized === 'accepted';
+  const badge = normalized === 'completed'
+    ? 'Completed & Ready'
+    : normalized === 'accepted'
+      ? 'Out for Delivery'
+      : 'In Production';
+  const badgeColor = normalized === 'completed' ? '#059669' : '#0072B2';
+  const dueText = dueDate
+    ? new Date(dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'Standard Turnaround';
+
+  const heading = isReady
+    ? `Case #${jobOrderID} is ${badge}`
+    : `Case #${jobOrderID} Approved & In Production`;
+  const intro = isReady
+    ? `Your laboratory case for ${patientName || 'your patient'} has finished processing and is ready for release.`
+    : `Your prescription for ${patientName || 'your patient'} has been verified and started on the lab bench.`;
+
+  return sendEmail({
+    to,
+    subject: `HJM Dental Lab — ${heading}`,
+    text: `${heading}. Patient: ${patientName || 'Patient'}. Target Due: ${dueText}.`,
+    html: renderLabEmail({
+      heading,
+      badge,
+      badgeColor,
+      intro,
+      rows: [
+        ['Case ID', `#${jobOrderID}`],
+        ['Patient', patientName || 'Anonymous Patient'],
+        ['Current Status', badge],
+        ['Target Due Date', dueText],
+        ...(remarks ? [['Lab Notes', remarks]] : []),
+      ],
+      footerNote: 'Track full case progress anytime in your Client Portal.',
+    }),
+  });
+}
+
+async function sendPickupDispatchedEmail({
+  to,
+  pickupID,
+  clinicName,
+  riderName,
+  riderPhone,
+  pickupDate,
+  timeSlot,
+}) {
+  if (!to) return { skipped: true };
+  const dateText = pickupDate
+    ? new Date(pickupDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'Scheduled';
+
+  return sendEmail({
+    to,
+    subject: `HJM Dental Lab — Rider Dispatched for Pick-up PU-${pickupID}`,
+    text: `Rider ${riderName || 'Lab Messenger'} (${riderPhone || 'N/A'}) has been dispatched for PU-${pickupID} (${dateText} ${timeSlot}).`,
+    html: renderLabEmail({
+      heading: `Rider Dispatched (PU-${pickupID})`,
+      badge: 'Rider Dispatched',
+      badgeColor: '#0072B2',
+      intro: `A lab messenger has been assigned to pick up your physical impressions/models for ${clinicName}.`,
+      rows: [
+        ['Pick-up ID', `PU-${pickupID}`],
+        ['Clinic', clinicName],
+        ['Assigned Rider', riderName || 'HJM Lab Messenger'],
+        ['Rider Contact', riderPhone || 'On file'],
+        ['Schedule', `${dateText} • ${timeSlot}`],
+      ],
+      footerNote: 'Please keep the impression box ready at your clinic reception.',
+    }),
+  });
+}
+
 async function sendPasswordResetEmail({ to, resetLink }) {
   return sendEmail({
     to,
@@ -165,6 +308,9 @@ async function sendPasswordResetEmail({ to, resetLink }) {
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
+  sendCaseStatusEmail,
+  sendPickupDispatchedEmail,
+  resolveClientEmail,
   startDevMailpit,
   stopDevMailpit,
 };

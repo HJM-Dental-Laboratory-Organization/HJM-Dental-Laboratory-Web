@@ -3,6 +3,10 @@ const { getPool } = require('../../shared/database/connection');
 const { authenticateToken } = require('../../shared/middleware/auth.middleware');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
 const { broadcastEvent } = require('../../shared/utils/eventStream');
+const {
+  sendPickupDispatchedEmail,
+  resolveClientEmail,
+} = require('../../shared/utils/mailer');
 const logger = require('../../shared/utils/logger');
 
 const router = express.Router();
@@ -142,6 +146,23 @@ router.patch('/:id', authenticateToken, async (req, res) => {
 
     const formatted = formatRow(updated);
     broadcastEvent('pickup:updated', formatted);
+
+    if (req.body.status === 'rider_assigned') {
+      resolveClientEmail(pool, updated.clientID)
+        .then((to) =>
+          sendPickupDispatchedEmail({
+            to,
+            pickupID: updated.pickupID,
+            clinicName: updated.clinicName,
+            riderName: updated.riderName,
+            riderPhone: updated.riderPhone,
+            pickupDate: updated.pickupDate,
+            timeSlot: updated.timeSlot,
+          })
+        )
+        .catch(() => {});
+    }
+
     return sendSuccess(res, formatted, 200);
   } catch (err) {
     logger.error('Failed to update pickup request', { error: err.message });

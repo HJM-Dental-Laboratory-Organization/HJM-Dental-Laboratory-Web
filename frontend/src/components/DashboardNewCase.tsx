@@ -585,12 +585,22 @@ export default function DashboardNewCase() {
               </Box>
 
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, gap: '16px' }}>
-                <Field label="Type of case" htmlFor="caseType" hint="Select from the laboratory service catalog">
+                <Field label="Type of case" htmlFor="caseType" hint="Select from the laboratory service catalog (auto-sets target due date)">
                   <select
                     id="caseType"
                     className="hjm-input"
                     value={form.caseType}
-                    onChange={setField('caseType')}
+                    onChange={(e) => {
+                      const name = e.target.value
+                      const svc = LAB_SERVICES.find((s) => s.name === name)
+                      let nextDue = form.dueDate
+                      if (svc) {
+                        const d = new Date()
+                        d.setDate(d.getDate() + svc.turnaroundDays)
+                        nextDue = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+                      }
+                      setForm((f) => ({ ...f, caseType: name, dueDate: nextDue }))
+                    }}
                   >
                     <option value="">-- Select Laboratory Service --</option>
                     {LAB_SERVICES.map((svc) => (
