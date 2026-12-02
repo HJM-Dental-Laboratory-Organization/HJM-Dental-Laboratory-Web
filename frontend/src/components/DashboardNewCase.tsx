@@ -14,6 +14,8 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 import { Button, Card, Field, useToast } from '../shared/ui'
+import DraftBanner from '../shared/components/DraftBanner'
+import { useFormDraft, useOnlineStatus } from '../shared/hooks'
 import { useDesign } from '../theme/design'
 import { useAuth } from '../context/AuthContext'
 import { clientService, jobOrderService } from '../services'
@@ -80,6 +82,8 @@ export default function DashboardNewCase() {
   const { c, fonts } = useDesign()
   const { user } = useAuth()
   const { show, toast } = useToast()
+  const isOnline = useOnlineStatus()
+  const userId = (user as any)?.userID || (user as any)?.id
 
   const [activeTab, setActiveTab] = useState(1)
 
@@ -110,7 +114,13 @@ export default function DashboardNewCase() {
     [staffName]
   )
 
-  const [form, setForm] = useState<FormState>(blankForm)
+  const {
+    value: form,
+    setValue: setForm,
+    restoredFromDraft,
+    lastSavedAt,
+    clearDraft,
+  } = useFormDraft<FormState>('admin_new_case', blankForm, { userId })
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
 
@@ -223,10 +233,11 @@ export default function DashboardNewCase() {
     try {
       const created = await jobOrderService.create(payload)
       const caseId = created?.jobOrderID || created?.id || 'New'
+      clearDraft(blankForm())
       show(`Case #${caseId} recorded successfully!`, 'success')
       navigate('/in')
     } catch (err: any) {
-      show(errorMessage(err, 'Could not save the case. Please try again.'), 'error')
+      show(errorMessage(err, 'Could not save the case. Your draft is saved locally.'), 'error')
     } finally {
       setSaving(false)
     }
@@ -234,7 +245,7 @@ export default function DashboardNewCase() {
 
   const handleClear = () => {
     removeAttachment()
-    setForm(blankForm())
+    clearDraft(blankForm())
     setErrors({})
     setDentistFilter('')
   }
@@ -290,6 +301,14 @@ export default function DashboardNewCase() {
           </Button>
         </Box>
       </Box>
+
+      {/* Draft / Connection Banner */}
+      <DraftBanner
+        isOnline={isOnline}
+        restoredFromDraft={restoredFromDraft}
+        lastSavedAt={lastSavedAt}
+        onDiscard={handleClear}
+      />
 
       {/* Main Tabbed Form Card */}
       <form onSubmit={handleSave} noValidate>

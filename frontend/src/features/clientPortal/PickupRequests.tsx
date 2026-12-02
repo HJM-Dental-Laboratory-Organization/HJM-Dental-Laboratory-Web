@@ -13,6 +13,9 @@ import {
   Phone,
 } from 'lucide-react'
 import { Button, Card, StatusPill, Field } from '../../shared/ui'
+import DraftBanner from '../../shared/components/DraftBanner'
+import { useFormDraft, useOnlineStatus } from '../../shared/hooks'
+import { useAuth } from '../../context/AuthContext'
 import { useDesign } from '../../theme/design'
 
 export interface PickupRecordItem {
@@ -30,28 +33,63 @@ export interface PickupRecordItem {
   riderPhone?: string
 }
 
+interface PickupDraftState {
+  clinicName: string
+  address: string
+  contactPhone: string
+  date: string
+  timeSlot: string
+  boxCount: number
+  selectedItems: string[]
+  instructions: string
+}
+
+const createInitialPickup = (): PickupDraftState => ({
+  clinicName: 'Smile Dental Care',
+  address: 'Unit 402 Medical Plaza, Makati',
+  contactPhone: '+63 917 123 4567',
+  date: new Date().toISOString().split('T')[0],
+  timeSlot: 'Morning (9:00 AM - 12:00 PM)',
+  boxCount: 1,
+  selectedItems: ['Silicone / Alginate Impressions'],
+  instructions: '',
+})
+
 export const PickupRequests: React.FC = () => {
   const { c, fonts } = useDesign()
+  const { user } = useAuth()
+  const isOnline = useOnlineStatus()
+  const userId = (user as any)?.userID || (user as any)?.id
   const [pickups, setPickups] = useState<PickupRecordItem[]>([])
   const [openModal, setOpenModal] = useState(false)
-
-  // Modal Form State
-  const [clinicName, setClinicName] = useState('Smile Dental Care')
-  const [address, setAddress] = useState('Unit 402 Medical Plaza, Makati')
-  const [contactPhone, setContactPhone] = useState('+63 917 123 4567')
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [timeSlot, setTimeSlot] = useState('Morning (9:00 AM - 12:00 PM)')
-  const [boxCount, setBoxCount] = useState(1)
-  const [selectedItems, setSelectedItems] = useState<string[]>(['Silicone / Alginate Impressions'])
-  const [instructions, setInstructions] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const {
+    value: draft,
+    setValue: setDraft,
+    restoredFromDraft,
+    lastSavedAt,
+    clearDraft,
+  } = useFormDraft<PickupDraftState>('client_pickup_request', createInitialPickup, { userId })
+
+  const {
+    clinicName,
+    address,
+    contactPhone,
+    date,
+    timeSlot,
+    boxCount,
+    selectedItems,
+    instructions,
+  } = draft
+
   const toggleItem = (item: string) => {
-    if (selectedItems.includes(item)) {
-      setSelectedItems(selectedItems.filter((i) => i !== item))
-    } else {
-      setSelectedItems([...selectedItems, item])
-    }
+    setDraft((prev) => ({
+      ...prev,
+      selectedItems: prev.selectedItems.includes(item)
+        ? prev.selectedItems.filter((i) => i !== item)
+        : [...prev.selectedItems, item],
+    }))
   }
 
   const handleCreatePickup = (e: React.FormEvent) => {
@@ -75,7 +113,7 @@ export const PickupRequests: React.FC = () => {
       setPickups([newRecord, ...pickups])
       setSubmitting(false)
       setOpenModal(false)
-      setInstructions('')
+      clearDraft(createInitialPickup())
     }, 400)
   }
 
@@ -248,12 +286,19 @@ export const PickupRequests: React.FC = () => {
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <DraftBanner
+                isOnline={isOnline}
+                restoredFromDraft={restoredFromDraft}
+                lastSavedAt={lastSavedAt}
+                onDiscard={() => clearDraft(createInitialPickup())}
+              />
+
               <Field label="Clinic Branch Name" required>
                 <input
                   type="text"
                   className="hjm-input"
                   value={clinicName}
-                  onChange={(e) => setClinicName(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, clinicName: e.target.value }))}
                   required
                 />
               </Field>
@@ -263,7 +308,7 @@ export const PickupRequests: React.FC = () => {
                   type="text"
                   className="hjm-input"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, address: e.target.value }))}
                   required
                 />
               </Field>
@@ -274,7 +319,7 @@ export const PickupRequests: React.FC = () => {
                     type="date"
                     className="hjm-input"
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, date: e.target.value }))}
                     required
                   />
                 </Field>
@@ -283,7 +328,7 @@ export const PickupRequests: React.FC = () => {
                   <select
                     className="hjm-input"
                     value={timeSlot}
-                    onChange={(e) => setTimeSlot(e.target.value)}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, timeSlot: e.target.value }))}
                   >
                     <option value="Morning (9:00 AM - 12:00 PM)">Morning (9AM - 12PM)</option>
                     <option value="Afternoon (1:00 PM - 5:00 PM)">Afternoon (1PM - 5PM)</option>
@@ -300,7 +345,9 @@ export const PickupRequests: React.FC = () => {
                     max="20"
                     className="hjm-input"
                     value={boxCount}
-                    onChange={(e) => setBoxCount(Number(e.target.value) || 1)}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, boxCount: Number(e.target.value) || 1 }))
+                    }
                   />
                 </Field>
 
@@ -309,7 +356,7 @@ export const PickupRequests: React.FC = () => {
                     type="tel"
                     className="hjm-input"
                     value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, contactPhone: e.target.value }))}
                   />
                 </Field>
               </Box>
@@ -356,7 +403,7 @@ export const PickupRequests: React.FC = () => {
                   className="hjm-input"
                   placeholder="e.g. Look for Nurse Bea; ring doorbell at 2nd flr"
                   value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, instructions: e.target.value }))}
                 />
               </Field>
 

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { Box } from '@mui/material'
 import { User, Sparkles, Send, RotateCcw } from 'lucide-react'
 import { Button, Card, Field } from '../../shared/ui'
+import DraftBanner from '../../shared/components/DraftBanner'
+import { useFormDraft, useOnlineStatus } from '../../shared/hooks'
 import { useDesign } from '../../theme/design'
 import { useAuth } from '../../context/AuthContext'
 import { clientService, jobOrderService } from '../../services'
@@ -47,24 +49,67 @@ const computeDueDate = (days: number): string => {
   return d.toISOString().split('T')[0]
 }
 
+interface RxDraftState {
+  selectedClientId: number | ''
+  patientName: string
+  restorationType: string
+  selectedTeeth: number[]
+  quantity: number
+  dueDate: string
+  bodyShade: string
+  translucency: string
+  physicalItemsList: string[]
+  clinicalNotes: string
+}
+
+const createInitialRx = (lockedClientId?: number): RxDraftState => ({
+  selectedClientId: lockedClientId || '',
+  patientName: '',
+  restorationType: RESTORATION_TYPES[0].name,
+  selectedTeeth: [11],
+  quantity: 1,
+  dueDate: computeDueDate(RESTORATION_TYPES[0].days),
+  bodyShade: 'A2',
+  translucency: 'High Translucency (HT)',
+  physicalItemsList: [],
+  clinicalNotes: '',
+})
+
 export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCancel }) => {
   const { c } = useDesign()
   const { user } = useAuth()
+  const isOnline = useOnlineStatus()
   const lockedClientId = (user as any)?.clientID as number | undefined
+  const userId = (user as any)?.userID || (user as any)?.id
 
   const [loading, setLoading] = useState(false)
   const [clients, setClients] = useState<any[]>([])
-  const [selectedClientId, setSelectedClientId] = useState<number | ''>(lockedClientId || '')
-  const [patientName, setPatientName] = useState('')
-  const [restorationType, setRestorationType] = useState(RESTORATION_TYPES[0].name)
-  const [selectedTeeth, setSelectedTeeth] = useState<number[]>([11])
-  const [quantity, setQuantity] = useState(1)
-  const [dueDate, setDueDate] = useState(() => computeDueDate(RESTORATION_TYPES[0].days))
-  const [bodyShade, setBodyShade] = useState('A2')
-  const [translucency, setTranslucency] = useState('High Translucency (HT)')
-  const [physicalItemsList, setPhysicalItemsList] = useState<string[]>([])
-  const [clinicalNotes, setClinicalNotes] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+
+  const {
+    value: draft,
+    setValue: setDraft,
+    restoredFromDraft,
+    lastSavedAt,
+    clearDraft,
+  } = useFormDraft<RxDraftState>(
+    'client_digital_rx',
+    () => createInitialRx(lockedClientId),
+    { userId }
+  )
+
+  const {
+    selectedClientId,
+    patientName,
+    restorationType,
+    selectedTeeth,
+    quantity,
+    dueDate,
+    bodyShade,
+    translucency,
+    physicalItemsList,
+    clinicalNotes,
+  } = draft
 
   useEffect(() => {
     clientService
@@ -73,30 +118,42 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
         const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
         setClients(list)
         if (lockedClientId) {
-          setSelectedClientId(lockedClientId)
-        } else if (list.length > 0) {
-          setSelectedClientId(list[0].clientID)
+          setDraft((prev) =>
+            prev.selectedClientId === lockedClientId
+              ? prev
+              : { ...prev, selectedClientId: lockedClientId }
+          )
+        } else if (list.length > 0 && !selectedClientId) {
+          setDraft((prev) => ({ ...prev, selectedClientId: list[0].clientID }))
         }
       })
       .catch(() => {})
-  }, [lockedClientId])
+  }, [lockedClientId, selectedClientId, setDraft])
 
-  useEffect(() => {
-    if (selectedTeeth.length > 0) {
-      setQuantity(selectedTeeth.length)
-    }
-  }, [selectedTeeth])
+  const handleTeethChange = (teeth: number[]) => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedTeeth: teeth,
+      quantity: teeth.length > 0 ? teeth.length : prev.quantity,
+    }))
+  }
 
   const handleRestorationChange = (name: string) => {
-    setRestorationType(name)
     const match = RESTORATION_TYPES.find((t) => t.name === name)
-    if (match) setDueDate(computeDueDate(match.days))
+    setDraft((prev) => ({
+      ...prev,
+      restorationType: name,
+      dueDate: match ? computeDueDate(match.days) : prev.dueDate,
+    }))
   }
 
   const togglePhysicalItem = (item: string) => {
-    setPhysicalItemsList((prev) =>
-      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item],
-    )
+    setDraft((prev) => ({
+      ...prev,
+      physicalItemsList: prev.physicalItemsList.includes(item)
+        ? prev.physicalItemsList.filter((i) => i !== item)
+        : [...prev.physicalItemsList, item],
+    }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -142,6 +199,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
 
       const res = await jobOrderService.create(payload)
       setLoading(false)
+      clearDraft(createInitialRx(lockedClientId))
       if (onSuccess) onSuccess(res?.data || res)
     } catch (err: any) {
       setLoading(false)
@@ -149,23 +207,26 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
         err.response?.data?.error?.message ||
           err.response?.data?.message ||
           err.message ||
-          'Failed to submit Job Order.',
+          'Failed to submit Job Order. Your draft is saved locally.',
       )
     }
   }
 
   const handleReset = () => {
-    setPatientName('')
-    setSelectedTeeth([11])
-    setBodyShade('A2')
-    setPhysicalItemsList([])
-    setClinicalNotes('')
+    clearDraft(createInitialRx(lockedClientId))
     setErrorMsg('')
   }
 
   return (
     <form onSubmit={handleSubmit}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: 1080 }}>
+        <DraftBanner
+          isOnline={isOnline}
+          restoredFromDraft={restoredFromDraft}
+          lastSavedAt={lastSavedAt}
+          onDiscard={handleReset}
+        />
+
         {errorMsg && (
           <Box
             role="alert"
@@ -196,7 +257,12 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                   className="hjm-input"
                   value={lockedClientId || selectedClientId}
                   disabled={Boolean(lockedClientId)}
-                  onChange={(e) => setSelectedClientId(e.target.value ? Number(e.target.value) : '')}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      selectedClientId: e.target.value ? Number(e.target.value) : '',
+                    }))
+                  }
                 >
                   {clients.map((cli) => (
                     <option key={cli.clientID} value={cli.clientID}>
@@ -212,7 +278,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                   className="hjm-input"
                   placeholder="e.g. Maria Santos"
                   value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, patientName: e.target.value }))}
                   required
                 />
               </Field>
@@ -237,7 +303,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                     type="date"
                     className="hjm-input"
                     value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, dueDate: e.target.value }))}
                     required
                   />
                 </Field>
@@ -248,13 +314,15 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                     max="32"
                     className="hjm-input"
                     value={quantity}
-                    onChange={(e) => setQuantity(Number(e.target.value) || 1)}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, quantity: Number(e.target.value) || 1 }))
+                    }
                   />
                 </Field>
               </Box>
             </Box>
 
-            <ToothChartSelector selectedTeeth={selectedTeeth} onChange={setSelectedTeeth} />
+            <ToothChartSelector selectedTeeth={selectedTeeth} onChange={handleTeethChange} />
           </Box>
         </Card>
 
@@ -270,7 +338,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 <select
                   className="hjm-input"
                   value={bodyShade}
-                  onChange={(e) => setBodyShade(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, bodyShade: e.target.value }))}
                 >
                   {VITA_SHADES.map((shade) => (
                     <option key={shade} value={shade}>
@@ -284,7 +352,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 <select
                   className="hjm-input"
                   value={translucency}
-                  onChange={(e) => setTranslucency(e.target.value)}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, translucency: e.target.value }))}
                 >
                   <option value="High Translucency (HT)">High Translucency (HT)</option>
                   <option value="Multi-Layer Gradation (ML)">Multi-Layer Gradation (ML)</option>
@@ -328,7 +396,7 @@ export const DigitalRxForm: React.FC<DigitalRxFormProps> = ({ onSuccess, onCance
                 rows={3}
                 placeholder="e.g. Light proximal contacts; 0.5mm occlusal clearance..."
                 value={clinicalNotes}
-                onChange={(e) => setClinicalNotes(e.target.value)}
+                onChange={(e) => setDraft((prev) => ({ ...prev, clinicalNotes: e.target.value }))}
               />
             </Field>
           </Box>
