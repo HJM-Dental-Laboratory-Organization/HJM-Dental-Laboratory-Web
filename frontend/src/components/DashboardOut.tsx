@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Box } from '@mui/material'
 import {
   Search,
@@ -7,9 +8,12 @@ import {
   PackageCheck,
   Calendar,
   ClipboardCheck,
+  Send,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
+import PickupMonitoring from './PickupMonitoring'
 import { api } from '../services/axiosInstance'
+import { clientService } from '../services'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign } from '../theme/design'
 import {
@@ -50,8 +54,11 @@ const getOutboundBadge = (status?: string) => {
 const DashboardOut: React.FC = () => {
   const { c, fonts } = useDesign()
   const { show, toast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') === 'pickups' ? 'pickups' : 'outbound'
 
   const [cases, setCases] = useState<JobOrder[]>([])
+  const [clientsMap, setClientsMap] = useState<Record<number, string>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<OutboundFilter>('all')
   const [currentPage, setCurrentPage] = useState(1)
@@ -64,8 +71,11 @@ const DashboardOut: React.FC = () => {
 
   const fetchOutboundCases = useCallback(async () => {
     try {
-      const res = await api.get('/joborders')
-      const payload = res.data
+      const [ordRes, cliRes] = await Promise.all([
+        api.get('/joborders'),
+        clientService.getAll().catch(() => null),
+      ])
+      const payload = ordRes.data
       const rows: JobOrder[] = Array.isArray(payload?.value)
         ? payload.value
         : Array.isArray(payload?.data)
@@ -79,6 +89,19 @@ const DashboardOut: React.FC = () => {
         )
         .sort((a, b) => b.jobOrderID - a.jobOrderID)
       setCases(outbound)
+
+      const cliRows = Array.isArray(cliRes?.data)
+        ? cliRes.data
+        : Array.isArray(cliRes?.value)
+          ? cliRes.value
+          : Array.isArray(cliRes)
+            ? cliRes
+            : []
+      const map: Record<number, string> = {}
+      cliRows.forEach((cl: any) => {
+        if (cl.clientID) map[Number(cl.clientID)] = cl.clientName || `Client #${cl.clientID}`
+      })
+      setClientsMap(map)
     } catch {
       // Handled by auth interceptor / empty state
     }
@@ -92,25 +115,36 @@ const DashboardOut: React.FC = () => {
     fetchOutboundCases()
   })
 
-  const filteredCases = cases.filter((jo) => {
-    const status = String(jo.jobOrderStatus || '').toLowerCase()
-    const matchesStatus =
-      statusFilter === 'all' ||
-      (statusFilter === 'ready' && status === 'accepted') ||
-      (statusFilter === 'in-progress' && status === 'in-progress') ||
-      (statusFilter === 'completed' && status === 'completed')
+  const getClinicLabel = useCallback(
+    (jo: JobOrder) =>
+      jo.clientName ||
+      jo.dentistName ||
+      clientsMap[Number(jo.clientID)] ||
+      `Client #${jo.clientID}`,
+    [clientsMap]
+  )
 
-    if (!matchesStatus) return false
-    if (!searchQuery.trim()) return true
+  const filteredCases = useMemo(() => {
+    return cases.filter((jo) => {
+      const status = String(jo.jobOrderStatus || '').toLowerCase()
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'ready' && status === 'accepted') ||
+        (statusFilter === 'in-progress' && status === 'in-progress') ||
+        (statusFilter === 'completed' && status === 'completed')
 
-    const q = searchQuery.toLowerCase().trim()
-    return (
-      String(jo.jobOrderID).includes(q) ||
-      (jo.patientName || '').toLowerCase().includes(q) ||
-      (jo.clientName || jo.dentistName || '').toLowerCase().includes(q) ||
-      (jo.jobOrderDescription || '').toLowerCase().includes(q)
-    )
-  })
+      if (!matchesStatus) return false
+      if (!searchQuery.trim()) return true
+
+      const q = searchQuery.toLowerCase().trim()
+      return (
+        String(jo.jobOrderID).includes(q) ||
+        (jo.patientName || '').toLowerCase().includes(q) ||
+        getClinicLabel(jo).toLowerCase().includes(q) ||
+        (jo.jobOrderDescription || '').toLowerCase().includes(q)
+      )
+    })
+  }, [cases, statusFilter, searchQuery, getClinicLabel])
 
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize))
@@ -193,9 +227,61 @@ const DashboardOut: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <DashboardHeader
-        title="Out-Cases & Delivery Sign-Off"
-        subtitle="Dispatch finished restorations, assign couriers, and record clinic sign-offs"
+        title="Dispatch & Logistics"
+        subtitle="Manage outbound case deliveries, clinic sign-offs, and inbound impression pick-ups"
       />
+
+      {/* Unified Logistics Tabs */}
+      <Box
+        sx={{
+          display: 'inline-flex',
+          gap: '8px',
+          p: '4px',
+          bgcolor: c.surface,
+          borderRadius: '12px',
+          border: `1px solid ${c.border}`,
+          alignSelf: 'flex-start',
+        }}
+      >
+        {[
+          { id: 'outbound', label: 'Outbound Deliveries', icon: Send },
+          { id: 'pickups', label: 'Inbound Pick-ups', icon: Truck },
+        ].map((tab) => {
+          const active = activeTab === tab.id
+          const Icon = tab.icon
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() =>
+                setSearchParams(tab.id === 'pickups' ? { tab: 'pickups' } : {})
+              }
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 16px',
+                minHeight: '40px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: active ? c.primary : 'transparent',
+                color: active ? '#FFFFFF' : c.textSoft,
+                fontWeight: active ? 700 : 600,
+                fontSize: '0.86rem',
+                cursor: 'pointer',
+              }}
+            >
+              <Icon size={15} />
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
+      </Box>
+
+      {activeTab === 'pickups' ? (
+        <PickupMonitoring embedded />
+      ) : (
+        <>
 
       {/* Search & Filter Bar */}
       <Box
@@ -368,7 +454,7 @@ const DashboardOut: React.FC = () => {
 
                 {/* Clinic / Dentist */}
                 <Box sx={{ fontSize: '0.85rem', color: c.textSoft }}>
-                  {jo.clientName || jo.dentistName || `Client #${jo.clientID}`}
+                  {getClinicLabel(jo)}
                 </Box>
 
                 {/* Restoration + Sign-off note */}
@@ -538,6 +624,8 @@ const DashboardOut: React.FC = () => {
           </Field>
         </div>
       </Modal>
+        </>
+      )}
 
       {toast}
     </div>

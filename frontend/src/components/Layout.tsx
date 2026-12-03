@@ -8,7 +8,6 @@ import {
   FileText,
   Calendar,
   BarChart3,
-  CheckSquare,
   Database,
   Settings as SettingsIcon,
   Info,
@@ -48,11 +47,10 @@ interface NavItem {
 const mainNav: NavItem[] = [
   { text: 'Home', path: '/', icon: Home },
   { text: 'In-Cases', path: '/in', icon: Inbox },
-  { text: 'Out-Cases', path: '/out', icon: Send },
+  { text: 'Dispatch & Logistics', path: '/out', icon: Truck },
   { text: 'Price List', path: '/prices', icon: FileText },
   { text: 'Due Date', path: '/due', icon: Calendar },
   { text: 'Statement of Account', path: '/statement', icon: BarChart3 },
-  { text: 'Pick-up Monitoring', path: '/pickup', icon: CheckSquare },
   { text: 'Dentists', path: '/external', icon: Database },
 ]
 

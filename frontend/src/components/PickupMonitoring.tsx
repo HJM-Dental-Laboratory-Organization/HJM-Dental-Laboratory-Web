@@ -44,7 +44,11 @@ const getStatusBadge = (status: string) => {
   return { label: 'REQUESTED', tone: 'warning' as const }
 }
 
-const PickupMonitoring: React.FC = () => {
+interface PickupMonitoringProps {
+  embedded?: boolean
+}
+
+const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false }) => {
   const { c, fonts } = useDesign()
   const { show, toast } = useToast()
 
@@ -122,10 +126,12 @@ const PickupMonitoring: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <DashboardHeader
-        title="Pick-up Monitoring"
-        subtitle="Dispatch lab messengers for clinic impression pick-ups and confirm lab receipt"
-      />
+      {!embedded && (
+        <DashboardHeader
+          title="Pick-up Monitoring"
+          subtitle="Dispatch lab messengers for clinic impression pick-ups and confirm lab receipt"
+        />
+      )}
 
       {/* Filter Chips */}
       <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
