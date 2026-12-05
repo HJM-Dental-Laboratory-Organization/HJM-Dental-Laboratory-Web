@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Box, CircularProgress, Dialog } from '@mui/material'
 import { printCaseReport } from '../shared/utils/printCaseReport'
+import { parseOrderSpecs } from '../shared/utils/labPrint'
 import {
   ClipboardList,
   Search,
@@ -209,7 +210,7 @@ const DashboardIn: React.FC = () => {
   const { c, fonts } = useDesign()
   const navigate = useNavigate()
   const { show, toast } = useToast()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   // Auto-redirect if accessed with legacy ?new=1 or ?action=new
   useEffect(() => {
@@ -378,6 +379,20 @@ const DashboardIn: React.FC = () => {
     loadClients()
     loadOrders()
   }, [loadClients, loadOrders])
+
+  // Auto-open case modal when navigated from Due Date Monitoring (?caseId=...)
+  useEffect(() => {
+    const rawId = searchParams.get('caseId')
+    if (!rawId || orders.length === 0) return
+    const targetId = Number(rawId)
+    const match = orders.find((o) => o.jobOrderID === targetId)
+    if (match) {
+      handleViewCase(match)
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('caseId')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, orders, handleViewCase, setSearchParams])
 
   useEventStream(() => {
     loadOrders()
@@ -972,7 +987,8 @@ const DashboardIn: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="md"
-                      onClick={() =>
+                      onClick={() => {
+                        const specs = parseOrderSpecs(viewingCase.jobOrderDescription)
                         printCaseReport({
                           jobOrderID: viewingCase.jobOrderID,
                           patientName: viewingCase.patientName,
@@ -988,8 +1004,12 @@ const DashboardIn: React.FC = () => {
                           physicalItems,
                           clinicalNotes: notesText,
                           encodedBy: parsed.encodedBy,
+                          facialForm: specs.facialForm,
+                          gender: specs.gender,
+                          age: specs.age,
+                          workMode: specs.workMode,
                         })
-                      }
+                      }}
                       aria-label="Print case report"
                     >
                       <Printer size={15} />

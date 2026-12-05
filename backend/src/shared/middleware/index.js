@@ -5,7 +5,12 @@
 
 const {
   authenticateToken,
+  authenticateStreamTicket,
+  issueStreamTicket,
   requireAdmin,
+  requireSysAdmin,
+  requireLabRead,
+  requireCaseWrite,
   requireRole
 } = require('./auth.middleware');
 
@@ -41,7 +46,12 @@ const {
 module.exports = {
   // Authentication middleware
   authenticateToken,
+  authenticateStreamTicket,
+  issueStreamTicket,
   requireAdmin,
+  requireSysAdmin,
+  requireLabRead,
+  requireCaseWrite,
   requireRole,
   
   // Rate limiting middleware

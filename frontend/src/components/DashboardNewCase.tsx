@@ -51,7 +51,11 @@ interface FormState {
   clientID: number | ''
   patientName: string
   contactNumber: string
+  gender: string
+  age: string
+  facialForm: string
   caseType: string
+  workMode: 'Direct' | 'Trial'
   unitsShade: string
   quantity: number
   dateIn: string
@@ -62,6 +66,10 @@ interface FormState {
   biteWax: boolean
   shadeGuide: boolean
   articulator: boolean
+  tray: boolean
+  modelCast: boolean
+  opposingCast: boolean
+  oldDenture: boolean
   remarks: string
   encodedBy: string
 }
@@ -69,10 +77,14 @@ interface FormState {
 type Errors = Partial<Record<'clientID' | 'patientName' | 'dueDate' | 'quantity', string>>
 
 const itemOptions = [
-  { field: 'porcelain', label: 'Porcelain' },
-  { field: 'biteWax', label: 'Bite wax' },
+  { field: 'tray', label: 'Tray' },
   { field: 'shadeGuide', label: 'Shade guide' },
+  { field: 'biteWax', label: 'Bite wax' },
+  { field: 'modelCast', label: 'Model cast' },
+  { field: 'opposingCast', label: 'Opposing cast' },
   { field: 'articulator', label: 'Articulator' },
+  { field: 'oldDenture', label: 'Old denture' },
+  { field: 'porcelain', label: 'Porcelain' },
 ] as const
 
 const formTabs = [
@@ -102,7 +114,11 @@ export default function DashboardNewCase() {
       clientID: '',
       patientName: '',
       contactNumber: '',
+      gender: '',
+      age: '',
+      facialForm: '',
       caseType: '',
+      workMode: 'Direct',
       unitsShade: '',
       quantity: 1,
       dateIn: todayStr(),
@@ -113,6 +129,10 @@ export default function DashboardNewCase() {
       biteWax: false,
       shadeGuide: false,
       articulator: false,
+      tray: false,
+      modelCast: false,
+      opposingCast: false,
+      oldDenture: false,
       remarks: '',
       encodedBy: staffName,
     }),
@@ -251,7 +271,11 @@ export default function DashboardNewCase() {
     const items = itemOptions.filter((o) => form[o.field]).map((o) => o.label)
     const parts = [
       form.caseType ? `Type: ${form.caseType}` : null,
+      form.workMode ? `Mode: ${form.workMode}` : null,
       form.unitsShade ? `Units/shade: ${form.unitsShade}` : null,
+      form.gender ? `Gender: ${form.gender}` : null,
+      form.age ? `Age: ${form.age}` : null,
+      form.facialForm ? `Facial Form: ${form.facialForm}` : null,
       items.length ? `Items: ${items.join(', ')}` : null,
       form.contactNumber ? `Contact: ${form.contactNumber}` : null,
       form.encodedBy ? `Encoded by: ${form.encodedBy}` : null,
@@ -291,7 +315,7 @@ export default function DashboardNewCase() {
       const caseId = created?.jobOrderID || created?.id || 'New'
       clearDraft(blankForm())
       show(`Case #${caseId} recorded successfully!`, 'success')
-      navigate('/in')
+      navigate('/admin/in')
     } catch (err: any) {
       if (isNetworkError(err)) {
         enqueue(payload, form.patientName.trim())
@@ -355,7 +379,7 @@ export default function DashboardNewCase() {
         </Box>
 
         <Box sx={{ display: 'flex', gap: '8px' }}>
-          <Button variant="secondary" size="md" onClick={() => navigate('/in')}>
+          <Button variant="secondary" size="md" onClick={() => navigate('/admin/in')}>
             Cancel
           </Button>
           <Button variant="primary" size="md" onClick={handleSave} loading={saving} icon={<Save size={16} />}>
@@ -552,6 +576,59 @@ export default function DashboardNewCase() {
                     onChange={setField('contactNumber')}
                     placeholder="e.g. 0917 123 4567"
                   />
+                </Field>
+              </Box>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: '16px' }}>
+                <Field label="Gender" htmlFor="gender" hint="Optional">
+                  <select
+                    id="gender"
+                    className="hjm-input"
+                    value={form.gender}
+                    onChange={setField('gender')}
+                  >
+                    <option value="">-- Select --</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </Field>
+                <Field label="Age" htmlFor="age" hint="Optional">
+                  <input
+                    id="age"
+                    className="hjm-input"
+                    inputMode="numeric"
+                    value={form.age}
+                    onChange={setField('age')}
+                    placeholder="e.g. 34"
+                    maxLength={4}
+                  />
+                </Field>
+                <Field label="Facial Form" htmlFor="facialForm" hint="Optional">
+                  <select
+                    id="facialForm"
+                    className="hjm-input"
+                    value={form.facialForm}
+                    onChange={setField('facialForm')}
+                  >
+                    <option value="">-- Select --</option>
+                    <option value="Square">Square</option>
+                    <option value="Tapering">Tapering</option>
+                    <option value="Ovoid">Ovoid</option>
+                  </select>
+                </Field>
+              </Box>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr' }, gap: '16px' }}>
+                <Field label="Order Mode" htmlFor="workMode" hint="Direct finish vs Trial fit">
+                  <select
+                    id="workMode"
+                    className="hjm-input"
+                    value={form.workMode}
+                    onChange={setField('workMode')}
+                  >
+                    <option value="Direct">Direct</option>
+                    <option value="Trial">Trial</option>
+                  </select>
                 </Field>
               </Box>
 

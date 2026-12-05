@@ -1,12 +1,17 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Box } from '@mui/material'
-import { Plus, Download, Search, CreditCard } from 'lucide-react'
+import { Plus, Download, Printer, Search, CreditCard } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { clientService, jobOrderService } from '../services'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
-import { LAB_SERVICES } from '../shared/constants/labServices'
 import { formatShortDate } from '../shared/utils/dateUtils'
+import {
+  deriveDrNo,
+  estimateCaseUnitAndTotal,
+  parseOrderSpecs,
+  printStatementOfAccount,
+} from '../shared/utils/labPrint'
 import { Button, Field, Modal, StatusPill, useToast } from '../shared/ui'
 
 const PAYMENT_MODES = ['Cash', 'GCash', 'Bank Transfer', 'Check'] as const
@@ -16,7 +21,13 @@ interface LedgerRow {
   key: string
   jobOrderID: number
   date: string
+  drNo: string
+  jobCode: string
+  patient: string
+  remark: string
   description: string
+  qty: number
+  price: number
   type: 'charge' | 'payment'
   mode?: string
   amount: number
@@ -31,13 +42,6 @@ const toList = (res: any): any[] =>
       : Array.isArray(res)
         ? res
         : []
-
-const estimateCasePrice = (desc?: string, qty = 1): number => {
-  const text = String(desc || '').toLowerCase()
-  const match = LAB_SERVICES.find((s) => text.includes(s.name.toLowerCase()))
-  const unitPrice = match ? match.price : 0
-  return unitPrice * Math.max(1, Number(qty) || 1)
-}
 
 const parsePaymentMode = (notes?: string | null): string => {
   const m = String(notes || '').match(/Method:\s*([^|]+)/i)
@@ -99,30 +103,51 @@ const StatementOfAccount: React.FC = () => {
 
   const ledgerRows = useMemo<LedgerRow[]>(() => {
     const orderIds = new Set(clientOrders.map((o) => Number(o.jobOrderID)))
-    const charges: LedgerRow[] = clientOrders.map((o) => ({
-      key: `chg-${o.jobOrderID}`,
-      jobOrderID: o.jobOrderID,
-      date: o.dateAdded || '',
-      description: `Case #${o.jobOrderID} • ${o.patientName || 'Patient'}`,
-      type: 'charge',
-      amount: estimateCasePrice(o.jobOrderDescription, o.jobOrderQuantity),
-      status: String(o.jobOrderStatus || 'new').toUpperCase(),
-    }))
+    const charges: LedgerRow[] = clientOrders.map((o) => {
+      const specs = parseOrderSpecs(o.jobOrderDescription)
+      const { unitPrice, qty, total } = estimateCaseUnitAndTotal(
+        o.jobOrderDescription,
+        o.jobOrderQuantity
+      )
+      return {
+        key: `chg-${o.jobOrderID}`,
+        jobOrderID: o.jobOrderID,
+        date: o.dateAdded || '',
+        drNo: deriveDrNo(o.jobOrderID, o.remarks),
+        jobCode: String(o.jobOrderID),
+        patient: o.patientName || 'Patient',
+        remark: o.remarks || '',
+        description: specs.title,
+        qty,
+        price: unitPrice,
+        type: 'charge',
+        amount: total,
+        status: String(o.jobOrderStatus || 'new').toUpperCase(),
+      }
+    })
 
     const credits: LedgerRow[] = payments
       .filter((p) => orderIds.has(Number(p.jobOrderID)))
-      .map((p) => ({
-        key: `pay-${p.paymentID || p.id}`,
-        jobOrderID: p.jobOrderID,
-        date: p.paymentDate || p.createdAt || '',
-        description: `Payment for Case #${p.jobOrderID}${
-          p.notes ? ` (${p.notes})` : ''
-        }`,
-        type: 'payment',
-        mode: parsePaymentMode(p.notes),
-        amount: Number(p.amount) || 0,
-        status: String(p.status || 'completed').toUpperCase(),
-      }))
+      .map((p) => {
+        const amt = Math.abs(Number(p.amount) || 0)
+        const mode = parsePaymentMode(p.notes)
+        return {
+          key: `pay-${p.paymentID || p.id}`,
+          jobOrderID: p.jobOrderID,
+          date: p.paymentDate || p.createdAt || '',
+          drNo: deriveDrNo(p.jobOrderID, p.notes),
+          jobCode: '',
+          patient: '',
+          remark: p.notes || '',
+          description: `Deposit (${mode})`,
+          qty: 1,
+          price: amt,
+          type: 'payment',
+          mode,
+          amount: -amt,
+          status: String(p.status || 'completed').toUpperCase(),
+        }
+      })
 
     return [...charges, ...credits].sort(
       (a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
@@ -135,7 +160,7 @@ const StatementOfAccount: React.FC = () => {
       .reduce((sum, r) => sum + r.amount, 0)
     const paid = ledgerRows
       .filter((r) => r.type === 'payment')
-      .reduce((sum, r) => sum + r.amount, 0)
+      .reduce((sum, r) => sum + Math.abs(r.amount), 0)
     return { charges, paid, balance: Math.max(0, charges - paid) }
   }, [ledgerRows])
 
@@ -146,6 +171,8 @@ const StatementOfAccount: React.FC = () => {
       if (!q) return true
       return (
         r.description.toLowerCase().includes(q) ||
+        r.patient.toLowerCase().includes(q) ||
+        r.drNo.toLowerCase().includes(q) ||
         (r.mode || '').toLowerCase().includes(q) ||
         String(r.jobOrderID).includes(q)
       )
@@ -158,10 +185,10 @@ const StatementOfAccount: React.FC = () => {
     setPayAmount(
       firstOrder
         ? String(
-            estimateCasePrice(
+            estimateCaseUnitAndTotal(
               firstOrder.jobOrderDescription,
               firstOrder.jobOrderQuantity
-            ) || ''
+            ).total || ''
           )
         : ''
     )
@@ -198,12 +225,34 @@ const StatementOfAccount: React.FC = () => {
     }
   }
 
+  const selectedClinicName =
+    clients.find((cl) => Number(cl.clientID) === Number(selectedClientId))
+      ?.clientName || `Client #${selectedClientId}`
+
+  const handlePrintSoa = () => {
+    printStatementOfAccount({
+      dentist: selectedClinicName,
+      rows: visibleRows.map((r) => ({
+        date: formatShortDate(r.date),
+        drNo: r.drNo,
+        jobCode: r.jobCode,
+        patient: r.patient,
+        remark: r.remark,
+        description: r.description,
+        qty: r.qty,
+        price: r.price,
+        amount: r.amount,
+      })),
+      totalBalance: totals.balance,
+    })
+  }
+
   const handleExportCsv = () => {
-    const header = 'Date,Type,Case #,Description,Mode,Amount,Status\n'
+    const header = 'Date,DR No,JobCode,Patient,Remark,Description,Qty,Price,Amount\n'
     const body = visibleRows
       .map(
         (r) =>
-          `"${formatShortDate(r.date)}","${r.type}","${r.jobOrderID}","${r.description.replace(/"/g, '""')}","${r.mode || '-'}","${r.amount}","${r.status}"`
+          `"${formatShortDate(r.date)}","${r.drNo}","${r.jobCode}","${r.patient.replace(/"/g, '""')}","${r.remark.replace(/"/g, '""')}","${r.description.replace(/"/g, '""')}","${r.qty}","${r.price}","${r.amount}"`
       )
       .join('\n')
     const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' })
@@ -336,6 +385,9 @@ const StatementOfAccount: React.FC = () => {
         </Box>
 
         <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Button variant="secondary" size="md" icon={<Printer size={15} />} onClick={handlePrintSoa} disabled={visibleRows.length === 0} style={{ minHeight: 40 }}>
+            Print SOA
+          </Button>
           <Button variant="secondary" size="md" icon={<Download size={15} />} onClick={handleExportCsv} style={{ minHeight: 40 }}>
             Export CSV
           </Button>
@@ -398,14 +450,18 @@ const StatementOfAccount: React.FC = () => {
                 <Box sx={{ minWidth: 200, flex: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <StatusPill tone={isPay ? 'success' : 'warning'}>
-                      {isPay ? `PAID • ${row.mode}` : 'CHARGE'}
+                      {isPay ? `DEPOSIT • ${row.mode}` : `DR ${row.drNo}`}
                     </StatusPill>
                     <span style={{ fontWeight: 700, color: c.text, fontSize: '0.92rem' }}>
                       {row.description}
+                      {row.patient ? ` — ${row.patient}` : ''}
                     </span>
                   </Box>
                   <Box sx={{ fontSize: '0.78rem', color: c.textSoft, mt: '3px' }}>
-                    {formatShortDate(row.date)} • Status: {row.status}
+                    {formatShortDate(row.date)}
+                    {row.jobCode ? ` · JobCode #${row.jobCode}` : ''}
+                    {` · Qty ${row.qty} × ₱${row.price.toLocaleString()}`}
+                    {row.remark ? ` · ${row.remark}` : ''}
                   </Box>
                 </Box>
 
@@ -417,7 +473,7 @@ const StatementOfAccount: React.FC = () => {
                     color: isPay ? c.success : c.text,
                   }}
                 >
-                  {isPay ? '-' : ''}₱{row.amount.toLocaleString()}
+                  {isPay ? '-' : ''}₱{Math.abs(row.amount).toLocaleString()}
                 </Box>
               </Box>
             )

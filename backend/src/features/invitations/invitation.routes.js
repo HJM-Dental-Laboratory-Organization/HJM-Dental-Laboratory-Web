@@ -1,7 +1,7 @@
 const express = require('express');
 const InvitationController = require('./invitation.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
-const { authenticateToken, requireAdmin } = require('../../shared/middleware/auth.middleware');
+const { authenticateToken, requireSysAdmin } = require('../../shared/middleware/auth.middleware');
 const {
   createInvitationSchema,
   validateInvitationSchema
@@ -19,7 +19,7 @@ const invitationController = new InvitationController();
 router.post(
   '/',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   validateBody(createInvitationSchema),
   (req, res) => invitationController.createInvitation(req, res)
 );
@@ -33,7 +33,7 @@ router.post(
 router.get(
   '/',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   (req, res) => invitationController.getInvitations(req, res)
 );
 
@@ -46,7 +46,7 @@ router.get(
 router.get(
   '/:id',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   (req, res) => invitationController.getInvitationById(req, res)
 );
 
@@ -59,7 +59,7 @@ router.get(
 router.delete(
   '/:id',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   (req, res) => invitationController.deleteInvitation(req, res)
 );
 

@@ -1,4 +1,11 @@
 const { z } = require('zod');
+const { ASSIGNABLE_ROLES } = require('../../shared/constants/roles');
+
+const roleEnum = z.enum(ASSIGNABLE_ROLES, {
+  errorMap: () => ({
+    message: `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}`,
+  }),
+});
 
 /**
  * Create user validation schema
@@ -21,9 +28,7 @@ const createUserSchema = z.object({
     .trim()
     .min(2, 'Full name must be at least 2 characters')
     .max(100, 'Full name must not exceed 100 characters'),
-  role: z.enum(['admin', 'staff', 'technician'], {
-    errorMap: () => ({ message: 'Role must be one of: admin, staff, technician' })
-  })
+  role: roleEnum
 });
 
 /**
@@ -45,9 +50,7 @@ const updateUserSchema = z.object({
     .min(2, 'Full name must be at least 2 characters')
     .max(100, 'Full name must not exceed 100 characters')
     .optional(),
-  role: z.enum(['admin', 'staff', 'technician'], {
-    errorMap: () => ({ message: 'Role must be one of: admin, staff, technician' })
-  }).optional()
+  role: roleEnum.optional()
 }).strict();
 
 /**

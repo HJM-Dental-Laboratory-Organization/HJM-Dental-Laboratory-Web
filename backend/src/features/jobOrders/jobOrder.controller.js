@@ -1,9 +1,10 @@
 const JobOrderService = require('./jobOrder.service');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
 const { broadcastJobOrderEvent } = require('../../shared/utils/eventStream');
+const { recordAudit } = require('../../shared/utils/auditLog');
+const { isClientRole } = require('../../shared/constants/roles');
+const { AuthorizationError, NotFoundError } = require('../../shared/utils/errors');
 const logger = require('../../shared/utils/logger');
-
-const isClientRole = (user) => ['client', 'dentist'].includes(String(user?.role || '').toLowerCase());
 
 /**
  * Job order controller for handling job order endpoints
@@ -27,6 +28,14 @@ class JobOrderController {
 
       const jobOrder = await this.jobOrderService.createJobOrder(jobOrderData);
       broadcastJobOrderEvent('joborder:created', jobOrder);
+      recordAudit({
+        req,
+        action: 'joborder.create',
+        tableName: 'joborder',
+        recordID: jobOrder.jobOrderID,
+        description: `Created Case #${jobOrder.jobOrderID}`,
+        changes: { status: jobOrder.jobOrderStatus, clientID: jobOrder.clientID },
+      });
 
       return sendSuccess(res, jobOrder, 201);
     } catch (error) {
@@ -74,6 +83,9 @@ class JobOrderController {
   async getJobOrdersByClient(req, res) {
     try {
       const clientID = parseInt(req.params.clientId, 10);
+      if (isClientRole(req.user) && Number(req.user?.clientID) !== clientID) {
+        throw new AuthorizationError('Access denied');
+      }
       const jobOrders = await this.jobOrderService.getJobOrders({ clientID });
       return sendSuccess(res, jobOrders, 200);
     } catch (error) {
@@ -88,7 +100,11 @@ class JobOrderController {
   async getJobOrdersByStatus(req, res) {
     try {
       const { status } = req.params;
-      const jobOrders = await this.jobOrderService.getJobOrders({ status });
+      const filters = { status };
+      if (isClientRole(req.user) && req.user?.clientID) {
+        filters.clientID = Number(req.user.clientID);
+      }
+      const jobOrders = await this.jobOrderService.getJobOrders(filters);
       return sendSuccess(res, jobOrders, 200);
     } catch (error) {
       return sendError(res, error, req);
@@ -105,6 +121,14 @@ class JobOrderController {
       const status = req.body.jobOrderStatus || req.body.status;
       const jobOrder = await this.jobOrderService.updateJobOrderStatus(jobOrderId, status);
       broadcastJobOrderEvent('joborder:updated', jobOrder);
+      recordAudit({
+        req,
+        action: 'joborder.status',
+        tableName: 'joborder',
+        recordID: jobOrderId,
+        description: `Updated Case #${jobOrderId} status to ${status}`,
+        changes: { jobOrderStatus: status },
+      });
       return sendSuccess(res, jobOrder, 200);
     } catch (error) {
       return sendError(res, error, req);
@@ -118,9 +142,15 @@ class JobOrderController {
   async getJobOrderById(req, res) {
     try {
       const jobOrderId = parseInt(req.params.id, 10);
-      
+
       const jobOrder = await this.jobOrderService.getJobOrderById(jobOrderId);
-      
+      if (
+        isClientRole(req.user) &&
+        Number(jobOrder.clientID) !== Number(req.user?.clientID)
+      ) {
+        throw new NotFoundError('Job order');
+      }
+
       return sendSuccess(res, jobOrder, 200);
     } catch (error) {
       return sendError(res, error, req);
@@ -138,6 +168,14 @@ class JobOrderController {
       
       const jobOrder = await this.jobOrderService.updateJobOrder(jobOrderId, updateData);
       broadcastJobOrderEvent('joborder:updated', jobOrder);
+      recordAudit({
+        req,
+        action: 'joborder.update',
+        tableName: 'joborder',
+        recordID: jobOrderId,
+        description: `Updated Case #${jobOrderId}`,
+        changes: updateData,
+      });
 
       return sendSuccess(res, jobOrder, 200);
     } catch (error) {
@@ -154,6 +192,13 @@ class JobOrderController {
       const jobOrderId = parseInt(req.params.id, 10);
       
       await this.jobOrderService.deleteJobOrder(jobOrderId);
+      recordAudit({
+        req,
+        action: 'joborder.delete',
+        tableName: 'joborder',
+        recordID: jobOrderId,
+        description: `Deleted Case #${jobOrderId}`,
+      });
       
       return sendSuccess(res, { message: 'Job order deleted successfully' }, 200);
     } catch (error) {

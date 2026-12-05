@@ -45,10 +45,13 @@ const Login: React.FC = () => {
     try {
       const result = await login(email, password)
       if (result && result.success) {
-        if (result.user?.role === 'client' || result.user?.role === 'dentist') {
+        const role = String(result.user?.role || '').toLowerCase()
+        if (role === 'client' || role === 'dentist') {
           navigate('/portal')
+        } else if (role === 'sysadmin') {
+          navigate('/system')
         } else {
-          navigate('/')
+          navigate('/admin')
         }
       } else {
         setError(friendlyError(result?.error))

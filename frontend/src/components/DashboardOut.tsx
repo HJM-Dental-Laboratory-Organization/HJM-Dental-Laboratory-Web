@@ -8,7 +8,9 @@ import {
   PackageCheck,
   Calendar,
   ClipboardCheck,
+  Printer,
   Send,
+  Users,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import PickupMonitoring from './PickupMonitoring'
@@ -26,8 +28,17 @@ import {
 } from '../shared/ui'
 import { JobOrder } from '../types/api'
 import { formatShortDate } from '../shared/utils/dateUtils'
+import {
+  deriveDrNo,
+  estimateCaseUnitAndTotal,
+  parseOrderSpecs,
+  printDeliveryReceipt,
+  printRiderRunSheet,
+  RiderStop,
+} from '../shared/utils/labPrint'
 
 type OutboundFilter = 'all' | 'ready' | 'in-progress' | 'completed'
+type LogisticsTab = 'outbound' | 'pickups' | 'riders'
 
 const OUTBOUND_STATUSES = new Set(['accepted', 'in-progress', 'completed'])
 
@@ -55,9 +66,18 @@ const DashboardOut: React.FC = () => {
   const { c, fonts } = useDesign()
   const { show, toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') === 'pickups' ? 'pickups' : 'outbound'
+  const tabParam = searchParams.get('tab')
+  const activeTab: LogisticsTab =
+    tabParam === 'pickups'
+      ? 'pickups'
+      : tabParam === 'riders'
+        ? 'riders'
+        : 'outbound'
 
   const [cases, setCases] = useState<JobOrder[]>([])
+  const [allOrders, setAllOrders] = useState<JobOrder[]>([])
+  const [payments, setPayments] = useState<any[]>([])
+  const [pickups, setPickups] = useState<any[]>([])
   const [clientsMap, setClientsMap] = useState<Record<number, string>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<OutboundFilter>('all')
@@ -71,9 +91,11 @@ const DashboardOut: React.FC = () => {
 
   const fetchOutboundCases = useCallback(async () => {
     try {
-      const [ordRes, cliRes] = await Promise.all([
+      const [ordRes, cliRes, payRes, pickRes] = await Promise.all([
         api.get('/joborders'),
         clientService.getAll().catch(() => null),
+        api.get('/payments').catch(() => null),
+        api.get('/pickups').catch(() => null),
       ])
       const payload = ordRes.data
       const rows: JobOrder[] = Array.isArray(payload?.value)
@@ -83,12 +105,19 @@ const DashboardOut: React.FC = () => {
           : Array.isArray(payload)
             ? payload
             : []
+      setAllOrders(rows)
       const outbound = rows
         .filter((jo) =>
           OUTBOUND_STATUSES.has(String(jo.jobOrderStatus || '').toLowerCase())
         )
         .sort((a, b) => b.jobOrderID - a.jobOrderID)
       setCases(outbound)
+
+      const payData = payRes?.data?.data ?? payRes?.data ?? []
+      setPayments(Array.isArray(payData) ? payData : [])
+
+      const pickData = pickRes?.data?.data ?? pickRes?.data ?? []
+      setPickups(Array.isArray(pickData) ? pickData : [])
 
       const cliRows = Array.isArray(cliRes?.data)
         ? cliRes.data
@@ -153,13 +182,31 @@ const DashboardOut: React.FC = () => {
     currentPage * pageSize
   )
 
-  const openSignOffModal = (jo: JobOrder, mode: 'dispatch' | 'deliver') => {
-    setSignOffCase(jo)
-    setActionMode(mode)
-    setReceivedBy(mode === 'deliver' ? jo.dentistName || jo.clientName || '' : '')
-    setCourierName('')
-    setDeliveryNotes('')
-  }
+  const openSignOffModal = useCallback(
+    (jo: JobOrder, mode: 'dispatch' | 'deliver') => {
+      setSignOffCase(jo)
+      setActionMode(mode)
+      setReceivedBy(mode === 'deliver' ? jo.dentistName || jo.clientName || '' : '')
+      setCourierName('')
+      setDeliveryNotes('')
+    },
+    []
+  )
+
+  // Auto-open dispatch/sign-off modal when navigated from Due Date Monitoring
+  useEffect(() => {
+    const rawId = searchParams.get('caseId')
+    if (!rawId || cases.length === 0) return
+    const targetId = Number(rawId)
+    const match = cases.find((jo) => jo.jobOrderID === targetId)
+    if (match) {
+      const st = String(match.jobOrderStatus || '').toLowerCase()
+      openSignOffModal(match, st === 'accepted' ? 'deliver' : 'dispatch')
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('caseId')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, cases, openSignOffModal, setSearchParams])
 
   const handleConfirmRelease = async () => {
     if (!signOffCase) return
@@ -224,6 +271,94 @@ const DashboardOut: React.FC = () => {
     (jo) => String(jo.jobOrderStatus).toLowerCase() === 'completed'
   ).length
 
+  const handlePrintDr = (jo: JobOrder) => {
+    const specs = parseOrderSpecs(jo.jobOrderDescription)
+    const { unitPrice, qty, total } = estimateCaseUnitAndTotal(
+      jo.jobOrderDescription,
+      jo.jobOrderQuantity
+    )
+    const drNo = deriveDrNo(jo.jobOrderID, jo.remarks)
+
+    const clientCases = allOrders.filter(
+      (o) =>
+        Number(o.clientID) === Number(jo.clientID) &&
+        !['declined', 'cancelled'].includes(
+          String(o.jobOrderStatus || '').toLowerCase()
+        )
+    )
+    const orderIds = new Set(clientCases.map((o) => Number(o.jobOrderID)))
+    const totalCharges = clientCases.reduce(
+      (sum, o) =>
+        sum + estimateCaseUnitAndTotal(o.jobOrderDescription, o.jobOrderQuantity).total,
+      0
+    )
+    const totalPaid = payments
+      .filter((p) => orderIds.has(Number(p.jobOrderID)))
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+    const overallBalance = Math.max(0, totalCharges - totalPaid)
+    const previousBalance = Math.max(0, overallBalance - total)
+
+    const now = new Date()
+    printDeliveryReceipt({
+      drNo,
+      dentist: getClinicLabel(jo),
+      address: jo.clinic_name || getClinicLabel(jo),
+      remarks: jo.remarks || undefined,
+      dateStr: now.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: '2-digit',
+      }),
+      timeStr: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      jobCode: jo.jobOrderID,
+      patient: jo.patientName || 'Patient',
+      tooth: specs.teeth,
+      description: specs.title,
+      qty,
+      unitPrice,
+      amount: total,
+      previousBalance,
+      overallBalance,
+    })
+  }
+
+  const riderStops = useMemo<RiderStop[]>(() => {
+    const stops: RiderStop[] = []
+    cases
+      .filter((jo) => String(jo.jobOrderStatus).toLowerCase() === 'accepted')
+      .forEach((jo) => {
+        const m = String(jo.remarks || '').match(/Courier:\s*([^|•]+)/i)
+        const rider = m?.[1]?.trim() || 'Unassigned'
+        const { total } = estimateCaseUnitAndTotal(
+          jo.jobOrderDescription,
+          jo.jobOrderQuantity
+        )
+        stops.push({
+          rider,
+          clinic: getClinicLabel(jo),
+          kind: 'D',
+          refCode: `DR ${deriveDrNo(jo.jobOrderID, jo.remarks)} (#${jo.jobOrderID})`,
+          amount: total,
+        })
+      })
+    pickups
+      .filter((p) =>
+        ['requested', 'rider_assigned', 'in_transit'].includes(
+          String(p.status || '').toLowerCase()
+        )
+      )
+      .forEach((p) => {
+        stops.push({
+          rider: p.riderName?.trim() || 'Unassigned',
+          clinic: p.clinicName || `Client #${p.clientID}`,
+          kind: 'P',
+          refCode: `PU-${p.pickupID}`,
+          amount: 0,
+        })
+      })
+    return stops
+  }, [cases, pickups, getClinicLabel])
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <DashboardHeader
@@ -246,6 +381,7 @@ const DashboardOut: React.FC = () => {
         {[
           { id: 'outbound', label: 'Outbound Deliveries', icon: Send },
           { id: 'pickups', label: 'Inbound Pick-ups', icon: Truck },
+          { id: 'riders', label: 'Rider Run Sheet', icon: Users },
         ].map((tab) => {
           const active = activeTab === tab.id
           const Icon = tab.icon
@@ -254,7 +390,9 @@ const DashboardOut: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() =>
-                setSearchParams(tab.id === 'pickups' ? { tab: 'pickups' } : {})
+                setSearchParams(
+                  tab.id === 'outbound' ? {} : { tab: tab.id }
+                )
               }
               style={{
                 display: 'inline-flex',
@@ -280,6 +418,81 @@ const DashboardOut: React.FC = () => {
 
       {activeTab === 'pickups' ? (
         <PickupMonitoring embedded />
+      ) : activeTab === 'riders' ? (
+        <Box
+          sx={{
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
+            borderRadius: '16px',
+            p: '20px',
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              mb: '16px',
+            }}
+          >
+            <Box>
+              <Box sx={{ fontWeight: 800, fontSize: '1.05rem', color: c.text }}>
+                Daily Messenger / Rider Run Sheet
+              </Box>
+              <Box sx={{ fontSize: '0.84rem', color: c.textMute }}>
+                Deliveries (D) and Pick-ups (P) grouped by assigned messenger
+              </Box>
+            </Box>
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Printer size={15} />}
+              onClick={() =>
+                printRiderRunSheet(
+                  new Date().toLocaleDateString(),
+                  riderStops
+                )
+              }
+            >
+              Print Run Sheet
+            </Button>
+          </Box>
+          {riderStops.length === 0 ? (
+            <Box sx={{ py: 4, textAlign: 'center', color: c.textMute }}>
+              No active dispatches or pending pick-ups assigned today.
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {riderStops.map((s, idx) => (
+                <Box
+                  key={`${s.refCode}-${idx}`}
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', md: '0.8fr 1.2fr 0.5fr 1fr auto' },
+                    gap: '12px',
+                    alignItems: 'center',
+                    p: '12px 14px',
+                    borderRadius: '10px',
+                    bgcolor: c.surfaceAlt,
+                    border: `1px solid ${c.border}`,
+                  }}
+                >
+                  <Box sx={{ fontWeight: 700, color: c.primary }}>{s.rider}</Box>
+                  <Box sx={{ fontWeight: 600, color: c.text }}>{s.clinic}</Box>
+                  <StatusPill tone={s.kind === 'D' ? 'primary' : 'warning'}>
+                    {s.kind}
+                  </StatusPill>
+                  <Box sx={{ fontSize: '0.85rem', color: c.textSoft }}>{s.refCode}</Box>
+                  <Box sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    {s.amount > 0 ? `₱${s.amount.toLocaleString()}` : '—'}
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
       ) : (
         <>
 
@@ -499,7 +712,16 @@ const DashboardOut: React.FC = () => {
                 </Box>
 
                 {/* Action */}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={<Printer size={15} />}
+                    onClick={() => handlePrintDr(jo)}
+                    style={{ minHeight: '44px' }}
+                  >
+                    DR
+                  </Button>
                   {!isCompleted && !isDispatched && (
                     <Button
                       variant="secondary"

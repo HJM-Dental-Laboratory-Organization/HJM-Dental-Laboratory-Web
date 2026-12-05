@@ -3,6 +3,8 @@
  * for real-time cross-side updates between Admin/Lab and Client Portal.
  */
 
+const { isLabReadRole, isClientRole } = require('../constants/roles');
+
 const clients = new Set();
 
 function addSseClient(res, user) {
@@ -51,13 +53,13 @@ function broadcastEvent(eventName, payload) {
   };
 
   for (const entry of clients) {
-    const isLabStaff = ['admin', 'manager', 'staff', 'technician'].includes(entry.role);
+    const isLab = isLabReadRole(entry);
     const isOwningClient =
-      ['client', 'dentist'].includes(entry.role) &&
+      isClientRole(entry) &&
       targetClientId &&
       entry.clientID === targetClientId;
 
-    if (isLabStaff || isOwningClient) {
+    if (isLab || isOwningClient) {
       writeEvent(entry, eventName, enriched);
     }
   }
@@ -77,8 +79,13 @@ function broadcastJobOrderEvent(eventName, jobOrder) {
   });
 }
 
+function getSseClientCount() {
+  return clients.size;
+}
+
 module.exports = {
   addSseClient,
   broadcastEvent,
   broadcastJobOrderEvent,
+  getSseClientCount,
 };

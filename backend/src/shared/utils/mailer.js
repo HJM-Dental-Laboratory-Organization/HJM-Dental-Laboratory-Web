@@ -143,7 +143,7 @@ async function resolveClientEmail(pool, clientID) {
   if (!pool || !clientID) return null;
   try {
     const [users] = await pool.query(
-      'SELECT email FROM users WHERE clientID = ? AND email IS NOT NULL LIMIT 1',
+      'SELECT email FROM user WHERE clientID = ? AND email IS NOT NULL LIMIT 1',
       [Number(clientID)]
     );
     if (users.length > 0 && users[0].email) return users[0].email;
@@ -154,10 +154,32 @@ async function resolveClientEmail(pool, clientID) {
     );
     const contact = clients[0]?.contactInfo || '';
     return contact.includes('@') ? contact.trim() : null;
-  } catch {
+  } catch (err) {
+    logger.warn('resolveClientEmail failed', { clientID, error: err.message });
     return null;
   }
 }
+
+async function resolveAdminEmails(pool) {
+  if (!pool) return [];
+  try {
+    const [rows] = await pool.query(
+      "SELECT email FROM user WHERE role IN ('admin', 'staff') AND status = 'active' AND email IS NOT NULL"
+    );
+    return rows.map((r) => r.email).filter(Boolean);
+  } catch (err) {
+    logger.warn('resolveAdminEmails failed', { error: err.message });
+    return [];
+  }
+}
+
+const APP_URL = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+const parseRestoration = (desc) => {
+  if (!desc) return 'Custom Dental Restoration';
+  const first = String(desc).split('|')[0]?.trim() || '';
+  return first.replace(/^Type:\s*/i, '').trim() || 'Custom Dental Restoration';
+};
 
 const escapeHtml = (val) =>
   String(val || '')
@@ -165,7 +187,17 @@ const escapeHtml = (val) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = [], footerNote }) {
+function renderLabEmail({
+  heading,
+  badge,
+  badgeBg = '#e0f2fe',
+  badgeColor = '#0369a1',
+  intro,
+  rows = [],
+  ctaLabel,
+  ctaUrl,
+  footerNote,
+}) {
   const rowsHtml = rows
     .map(
       ([label, value]) => `
@@ -180,6 +212,16 @@ function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = 
     )
     .join('');
 
+  const ctaHtml =
+    ctaLabel && ctaUrl
+      ? `<div style="margin:20px 0 4px;">
+          <a href="${escapeHtml(ctaUrl)}"
+             style="display:inline-block;background:#0072B2;color:#ffffff;padding:11px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
+            ${escapeHtml(ctaLabel)}
+          </a>
+        </div>`
+      : '';
+
   return `
     <div style="background:#f8fafc;padding:24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
       <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
@@ -188,7 +230,7 @@ function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = 
           <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Automated Laboratory Notification</div>
         </div>
         <div style="padding:24px;">
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${badgeColor}1a;color:${badgeColor};font-size:11px;font-weight:700;text-transform:uppercase;">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${badgeBg};color:${badgeColor};font-size:11px;font-weight:700;text-transform:uppercase;">
             ${escapeHtml(badge)}
           </span>
           <h2 style="margin:12px 0 8px;font-size:18px;color:#0f172a;">${escapeHtml(heading)}</h2>
@@ -196,6 +238,7 @@ function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = 
           <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;">
             ${rowsHtml}
           </table>
+          ${ctaHtml}
           ${footerNote ? `<p style="margin:16px 0 0;font-size:12px;color:#64748b;">${escapeHtml(footerNote)}</p>` : ''}
         </div>
         <div style="padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;">
@@ -205,43 +248,121 @@ function renderLabEmail({ heading, badge, badgeColor = '#0072B2', intro, rows = 
     </div>`;
 }
 
-async function sendCaseStatusEmail({ to, jobOrderID, patientName, status, dueDate, remarks }) {
+async function sendNewCaseAdminEmail({
+  to,
+  jobOrderID,
+  patientName,
+  clinicName,
+  description,
+  dueDate,
+}) {
+  if (!to) return { skipped: true };
+  const dueText = dueDate
+    ? new Date(dueDate).toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : 'Standard Turnaround';
+  const heading = `New Case #${jobOrderID} Submitted`;
+
+  return sendEmail({
+    to,
+    subject: `[Admin Alert] HJM Dental Lab — ${heading}`,
+    text: `${heading} by ${clinicName || 'Partner Clinic'} for ${patientName || 'Patient'}. Target Due: ${dueText}.`,
+    html: renderLabEmail({
+      heading,
+      badge: 'New Digital Rx',
+      badgeBg: '#e0f2fe',
+      badgeColor: '#0369a1',
+      intro: `${clinicName || 'A partner clinic'} submitted a new laboratory prescription awaiting review.`,
+      rows: [
+        ['Case ID', `#${jobOrderID}`],
+        ['Clinic / Dentist', clinicName || 'Partner Clinic'],
+        ['Patient', patientName || 'Anonymous Patient'],
+        ['Restoration', parseRestoration(description)],
+        ['Target Due Date', dueText],
+      ],
+      ctaLabel: `Review Case #${jobOrderID}`,
+      ctaUrl: `${APP_URL}/admin/in?caseId=${jobOrderID}`,
+      footerNote: 'Open In-Cases in the Admin Dashboard to review and approve this prescription.',
+    }),
+  });
+}
+
+async function sendCaseStatusEmail({
+  to,
+  jobOrderID,
+  patientName,
+  description,
+  status,
+  dueDate,
+  remarks,
+}) {
   if (!to) return { skipped: true };
   const normalized = String(status || '').toLowerCase();
-  const isReady = normalized === 'completed' || normalized === 'accepted';
-  const badge = normalized === 'completed'
-    ? 'Completed & Ready'
-    : normalized === 'accepted'
-      ? 'Out for Delivery'
-      : 'In Production';
-  const badgeColor = normalized === 'completed' ? '#059669' : '#0072B2';
+  const statusMap = {
+    new: {
+      badge: 'Order Received',
+      bg: '#e0f2fe',
+      color: '#0369a1',
+      heading: `Case #${jobOrderID} Received`,
+      intro: `We have received your prescription for ${patientName || 'your patient'} and queued it for lab review.`,
+    },
+    'in-progress': {
+      badge: 'In Production',
+      bg: '#e0f2fe',
+      color: '#0369a1',
+      heading: `Case #${jobOrderID} Approved & In Production`,
+      intro: `Your prescription for ${patientName || 'your patient'} has been verified and started on the lab bench.`,
+    },
+    accepted: {
+      badge: 'Out for Delivery',
+      bg: '#e0f2fe',
+      color: '#0369a1',
+      heading: `Case #${jobOrderID} is Out for Delivery`,
+      intro: `Your laboratory case for ${patientName || 'your patient'} has finished processing and is ready for release.`,
+    },
+    completed: {
+      badge: 'Completed & Ready',
+      bg: '#dcfce7',
+      color: '#15803d',
+      heading: `Case #${jobOrderID} is Completed & Ready`,
+      intro: `Your laboratory case for ${patientName || 'your patient'} has finished processing and is ready for release.`,
+    },
+    declined: {
+      badge: 'Declined',
+      bg: '#fee2e2',
+      color: '#b91c1c',
+      heading: `Case #${jobOrderID} Was Declined`,
+      intro: `Your prescription for ${patientName || 'your patient'} could not be processed. Please review the lab notes below.`,
+    },
+  };
+  const meta = statusMap[normalized] || statusMap['in-progress'];
   const dueText = dueDate
     ? new Date(dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
     : 'Standard Turnaround';
 
-  const heading = isReady
-    ? `Case #${jobOrderID} is ${badge}`
-    : `Case #${jobOrderID} Approved & In Production`;
-  const intro = isReady
-    ? `Your laboratory case for ${patientName || 'your patient'} has finished processing and is ready for release.`
-    : `Your prescription for ${patientName || 'your patient'} has been verified and started on the lab bench.`;
-
   return sendEmail({
     to,
-    subject: `HJM Dental Lab — ${heading}`,
-    text: `${heading}. Patient: ${patientName || 'Patient'}. Target Due: ${dueText}.`,
+    subject: `[Client Update] HJM Dental Lab — ${meta.heading}`,
+    text: `${meta.heading}. Patient: ${patientName || 'Patient'}. Target Due: ${dueText}.`,
     html: renderLabEmail({
-      heading,
-      badge,
-      badgeColor,
-      intro,
+      heading: meta.heading,
+      badge: meta.badge,
+      badgeBg: meta.bg,
+      badgeColor: meta.color,
+      intro: meta.intro,
       rows: [
         ['Case ID', `#${jobOrderID}`],
         ['Patient', patientName || 'Anonymous Patient'],
-        ['Current Status', badge],
+        ['Restoration', parseRestoration(description)],
+        ['Current Status', meta.badge],
         ['Target Due Date', dueText],
         ...(remarks ? [['Lab Notes', remarks]] : []),
       ],
+      ctaLabel: 'Open Client Portal',
+      ctaUrl: `${APP_URL}/portal`,
       footerNote: 'Track full case progress anytime in your Client Portal.',
     }),
   });
@@ -308,9 +429,11 @@ async function sendPasswordResetEmail({ to, resetLink }) {
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
+  sendNewCaseAdminEmail,
   sendCaseStatusEmail,
   sendPickupDispatchedEmail,
   resolveClientEmail,
+  resolveAdminEmails,
   startDevMailpit,
   stopDevMailpit,
 };

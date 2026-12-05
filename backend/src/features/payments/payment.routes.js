@@ -1,7 +1,11 @@
 const express = require('express');
 const PaymentController = require('./payment.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
-const { authenticateToken } = require('../../shared/middleware/auth.middleware');
+const {
+  authenticateToken,
+  requireLabRead,
+  requireCaseWrite,
+} = require('../../shared/middleware/auth.middleware');
 const {
   createPaymentSchema,
   updatePaymentSchema
@@ -19,6 +23,7 @@ const paymentController = new PaymentController();
 router.post(
   '/',
   authenticateToken,
+  requireCaseWrite,
   validateBody(createPaymentSchema),
   (req, res) => paymentController.createPayment(req, res)
 );
@@ -32,6 +37,7 @@ router.post(
 router.get(
   '/',
   authenticateToken,
+  requireLabRead,
   (req, res) => paymentController.getPayments(req, res)
 );
 
@@ -43,6 +49,7 @@ router.get(
 router.get(
   '/job-order/:jobOrderId',
   authenticateToken,
+  requireLabRead,
   (req, res) => paymentController.getPaymentsByJobOrder(req, res)
 );
 
@@ -55,6 +62,7 @@ router.get(
 router.get(
   '/:id',
   authenticateToken,
+  requireLabRead,
   (req, res) => paymentController.getPaymentById(req, res)
 );
 
@@ -67,6 +75,7 @@ router.get(
 router.put(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   validateBody(updatePaymentSchema),
   (req, res) => paymentController.updatePayment(req, res)
 );
@@ -79,6 +88,7 @@ router.put(
 router.put(
   '/:id/status',
   authenticateToken,
+  requireCaseWrite,
   validateBody(updatePaymentSchema),
   (req, res) => paymentController.updatePayment(req, res)
 );
@@ -91,6 +101,7 @@ router.put(
 router.patch(
   '/:id/status',
   authenticateToken,
+  requireCaseWrite,
   validateBody(updatePaymentSchema),
   (req, res) => paymentController.updatePayment(req, res)
 );
@@ -103,6 +114,7 @@ router.patch(
 router.delete(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   (req, res) => paymentController.deletePayment(req, res)
 );
 

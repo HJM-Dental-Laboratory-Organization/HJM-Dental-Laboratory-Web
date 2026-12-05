@@ -1,3 +1,5 @@
+import { HJM_LAB_INFO } from './labPrint'
+
 export interface CaseReportData {
   jobOrderID: number
   patientName?: string | null
@@ -14,6 +16,10 @@ export interface CaseReportData {
   physicalItems?: string[]
   clinicalNotes?: string
   encodedBy?: string
+  facialForm?: string
+  gender?: string
+  age?: string
+  workMode?: string
 }
 
 const escapeHtml = (val: string) =>
@@ -140,11 +146,12 @@ export function printCaseReport(data: CaseReportData): void {
 <body>
   <div class="header">
     <div class="brand">
-      <h1>HJM Dental Laboratory</h1>
-      <p>Official Case Work Ticket &amp; Clinical Job Order Report</p>
+      <h1>${escapeHtml(HJM_LAB_INFO.name)}</h1>
+      <p>${escapeHtml(HJM_LAB_INFO.address)} &bull; Tel: ${escapeHtml(HJM_LAB_INFO.landline)}</p>
+      <p>Cell: ${escapeHtml(HJM_LAB_INFO.cellphone)} &bull; Email: ${escapeHtml(HJM_LAB_INFO.email)}</p>
     </div>
     <div class="case-meta">
-      <div class="case-id">Case #${data.jobOrderID}</div>
+      <div class="case-id">J.O. #${data.jobOrderID}</div>
       <div class="status-badge">${escapeHtml(data.statusLabel)}</div>
     </div>
   </div>
@@ -164,6 +171,18 @@ export function printCaseReport(data: CaseReportData): void {
         <td><div class="label">Clinic Contact</div><div class="value">${escapeHtml(data.contact || 'On file')}</div></td>
         <td><div class="label">Encoded By</div><div class="value">${escapeHtml(data.encodedBy || 'Staff / Portal')}</div></td>
       </tr>
+      ${
+        data.gender || data.age || data.facialForm || data.workMode
+          ? `<tr>
+        <td><div class="label">Patient Profile</div><div class="value">${escapeHtml(
+          [data.gender, data.age ? `Age ${data.age}` : '', data.facialForm ? `Facial: ${data.facialForm}` : '']
+            .filter(Boolean)
+            .join(' · ') || '—'
+        )}</div></td>
+        <td><div class="label">Order Mode</div><div class="value">${escapeHtml(data.workMode || 'Direct')}</div></td>
+      </tr>`
+          : ''
+      }
     </table>
   </div>
 

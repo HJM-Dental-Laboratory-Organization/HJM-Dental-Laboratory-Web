@@ -9,6 +9,7 @@
     "seed": "node migrations/seed.js",
     "seed:fakes": "node scripts/seed-fakes.js",
     "seed:admin": "node scripts/seed-admin.js",
+    "create-sysadmin": "node scripts/create-sysadmin.js",
     "migrate": "node migrations/cli.js run",
     "migrate:up": "node migrations/cli.js up",
     "migrate:down": "node migrations/cli.js down",

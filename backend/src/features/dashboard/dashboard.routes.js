@@ -1,6 +1,9 @@
 const express = require('express');
 const DashboardController = require('./dashboard.controller');
-const { authenticateToken } = require('../../shared/middleware/auth.middleware');
+const {
+  authenticateToken,
+  requireLabRead,
+} = require('../../shared/middleware/auth.middleware');
 
 const router = express.Router();
 const dashboardController = new DashboardController();
@@ -17,6 +20,7 @@ const dashboardController = new DashboardController();
 router.get(
   '/',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getDashboard(req, res)
 );
 
@@ -27,6 +31,7 @@ router.get(
 router.get(
   '/stats',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getDashboard(req, res)
 );
 
@@ -37,6 +42,7 @@ router.get(
 router.get(
   '/job-orders-by-status',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getJobOrdersByStatus(req, res)
 );
 
@@ -47,6 +53,7 @@ router.get(
 router.get(
   '/completion-rate',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getCompletionRate(req, res)
 );
 
@@ -57,6 +64,7 @@ router.get(
 router.get(
   '/recent-job-orders',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getRecentJobOrders(req, res)
 );
 
@@ -67,24 +75,28 @@ router.get(
 router.get(
   '/recent-activities',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getRecentActivities(req, res)
 );
 
 router.get(
   '/status-overview',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getStatusOverview(req, res)
 );
 
 router.get(
   '/current-updates',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getCurrentUpdates(req, res)
 );
 
 router.get(
   '/daily-cases',
   authenticateToken,
+  requireLabRead,
   (req, res) => dashboardController.getDailyCases(req, res)
 );
 

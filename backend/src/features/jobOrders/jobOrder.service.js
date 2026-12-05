@@ -3,8 +3,10 @@ const ClientRepository = require('../clients/client.repository');
 const logger = require('../../shared/utils/logger');
 const { getPool } = require('../../shared/database/connection');
 const {
+  sendNewCaseAdminEmail,
   sendCaseStatusEmail,
   resolveClientEmail,
+  resolveAdminEmails,
 } = require('../../shared/utils/mailer');
 const {
   ValidationError,
@@ -57,6 +59,38 @@ class JobOrderService {
 
       // Create job order
       const jobOrder = await this.jobOrderRepository.create(orderData);
+
+      const pool = getPool();
+      resolveAdminEmails(pool)
+        .then((admins) =>
+          Promise.all(
+            admins.map((to) =>
+              sendNewCaseAdminEmail({
+                to,
+                jobOrderID: jobOrder.jobOrderID,
+                patientName: jobOrder.patientName,
+                clinicName: client.clientName,
+                description: jobOrder.jobOrderDescription,
+                dueDate: jobOrder.dueDate,
+              })
+            )
+          )
+        )
+        .catch(() => {});
+
+      resolveClientEmail(pool, jobOrder.clientID)
+        .then((to) =>
+          sendCaseStatusEmail({
+            to,
+            jobOrderID: jobOrder.jobOrderID,
+            patientName: jobOrder.patientName,
+            description: jobOrder.jobOrderDescription,
+            status: 'new',
+            dueDate: jobOrder.dueDate,
+            remarks: jobOrder.remarks,
+          })
+        )
+        .catch(() => {});
 
       logger.info('Job order created', {
         jobOrderId: jobOrder.jobOrderID,
@@ -185,7 +219,7 @@ class JobOrderService {
       if (
         nextStatus &&
         nextStatus !== String(jobOrder.jobOrderStatus || '').toLowerCase() &&
-        ['in-progress', 'accepted', 'completed'].includes(nextStatus)
+        ['in-progress', 'accepted', 'completed', 'declined'].includes(nextStatus)
       ) {
         resolveClientEmail(getPool(), updatedJobOrder.clientID)
           .then((to) =>
@@ -193,6 +227,7 @@ class JobOrderService {
               to,
               jobOrderID: updatedJobOrder.jobOrderID,
               patientName: updatedJobOrder.patientName,
+              description: updatedJobOrder.jobOrderDescription,
               status: nextStatus,
               dueDate: updatedJobOrder.dueDate,
               remarks: updatedJobOrder.remarks,

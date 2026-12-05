@@ -1,7 +1,7 @@
 const express = require('express');
 const UserController = require('./user.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
-const { authenticateToken, requireAdmin } = require('../../shared/middleware/auth.middleware');
+const { authenticateToken, requireSysAdmin } = require('../../shared/middleware/auth.middleware');
 const {
   createUserSchema,
   updateUserSchema,
@@ -20,7 +20,7 @@ const userController = new UserController();
 router.post(
   '/',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   validateBody(createUserSchema),
   (req, res) => userController.createUser(req, res)
 );
@@ -28,13 +28,13 @@ router.post(
 /**
  * GET /api/users
  * Get all users with optional filtering
- * Requires authentication and admin role
+ * Requires authentication and sysadmin role
  * Validates: Requirement 8.2
  */
 router.get(
   '/',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   (req, res) => userController.getUsers(req, res)
 );
 
@@ -52,25 +52,26 @@ router.get(
 /**
  * GET /api/users/:id
  * Get user by ID
- * Requires authentication
+ * Requires authentication and sysadmin role
  * Validates: Requirement 8.1
  */
 router.get(
   '/:id',
   authenticateToken,
+  requireSysAdmin,
   (req, res) => userController.getUserById(req, res)
 );
 
 /**
  * PUT /api/users/:id
  * Update user
- * Requires authentication and admin role
+ * Requires authentication and sysadmin role
  * Validates: Requirements 8.3, 8.6
  */
 router.put(
   '/:id',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   validateBody(updateUserSchema),
   (req, res) => userController.updateUser(req, res)
 );
@@ -78,13 +79,13 @@ router.put(
 /**
  * PUT /api/users/:id/status
  * Update user status
- * Requires authentication and admin role
+ * Requires authentication and sysadmin role
  * Validates: Requirement 8.4
  */
 router.put(
   '/:id/status',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   validateBody(updateUserStatusSchema),
   (req, res) => userController.updateUserStatus(req, res)
 );
@@ -92,12 +93,12 @@ router.put(
 /**
  * DELETE /api/users/:id
  * Delete user
- * Requires authentication and admin role
+ * Requires authentication and sysadmin role
  */
 router.delete(
   '/:id',
   authenticateToken,
-  requireAdmin,
+  requireSysAdmin,
   (req, res) => userController.deleteUser(req, res)
 );
 

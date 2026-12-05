@@ -289,9 +289,9 @@ const DashboardDB: React.FC = () => {
               {/* Actionable Lab Queue Shortcuts (avoids repeating top KPI numbers) */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
                 {[
-                  { label: 'Review Incoming Cases', to: '/in' },
-                  { label: 'Check Upcoming Due Dates', to: '/due' },
-                  { label: 'Monitor Pick-ups & Dispatch', to: '/pickup' },
+                  { label: 'Review Incoming Cases', to: '/admin/in' },
+                  { label: 'Check Upcoming Due Dates', to: '/admin/due' },
+                  { label: 'Monitor Pick-ups & Dispatch', to: '/admin/out?tab=pickups' },
                 ].map((item) => (
                   <Link
                     key={item.to}

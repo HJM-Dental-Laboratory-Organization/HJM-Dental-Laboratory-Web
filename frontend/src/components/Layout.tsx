@@ -45,21 +45,17 @@ interface NavItem {
 }
 
 const mainNav: NavItem[] = [
-  { text: 'Home', path: '/', icon: Home },
-  { text: 'In-Cases', path: '/in', icon: Inbox },
-  { text: 'Dispatch & Logistics', path: '/out', icon: Truck },
-  { text: 'Price List', path: '/prices', icon: FileText },
-  { text: 'Due Date', path: '/due', icon: Calendar },
-  { text: 'Statement of Account', path: '/statement', icon: BarChart3 },
-  { text: 'Dentists', path: '/external', icon: Database },
+  { text: 'Home', path: '/admin', icon: Home },
+  { text: 'In-Cases', path: '/admin/in', icon: Inbox },
+  { text: 'Dispatch & Logistics', path: '/admin/out', icon: Truck },
+  { text: 'Price List', path: '/admin/prices', icon: FileText },
+  { text: 'Due Date', path: '/admin/due', icon: Calendar },
+  { text: 'Statement of Account', path: '/admin/statement', icon: BarChart3 },
+  { text: 'Dentists', path: '/admin/external', icon: Database },
 ]
 
 const systemNav: NavItem[] = [
-  { text: 'About Us', path: '/about', icon: Info },
-]
-
-const adminNav: NavItem[] = [
-  { text: 'Staff Management', path: '/admin/invite', icon: Users },
+  { text: 'About Us', path: '/admin/about', icon: Info },
 ]
 
 const textSizes = [
@@ -214,7 +210,7 @@ export default function Layout() {
     setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, read: true } : a)))
     setAlertsOpen(false)
     setAlertsMaximized(false)
-    navigate('/in')
+    navigate('/admin/in')
   }
 
   const filteredDropdownAlerts = useMemo(() => {
@@ -262,10 +258,13 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
-  // Client/Dentist role guard: separate client portal from admin portal
+  // Role guard: keep client/dentist in /portal and sysadmin in /system
   useEffect(() => {
-    if (user?.role === 'client' || user?.role === 'dentist') {
+    const role = String(user?.role || '').toLowerCase()
+    if (role === 'client' || role === 'dentist') {
       navigate('/portal', { replace: true })
+    } else if (role === 'sysadmin') {
+      navigate('/system', { replace: true })
     }
   }, [user?.role, navigate])
 
@@ -415,7 +414,7 @@ export default function Layout() {
             </div>
           </button>
 
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Link to="/admin" style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             {/* Circular Emblem Crest */}
             <Box
               sx={{
@@ -481,17 +480,6 @@ export default function Layout() {
             <Box sx={{ width: '28px', height: '1px', bgcolor: c.border, my: '10px', mx: 'auto' }} />
           )}
           {renderNavList(systemNav)}
-
-          {user?.role === 'admin' && (
-            <>
-              {!sidebarCollapsed ? (
-                <div className="hjm-sidebar-section-title" style={{ marginTop: '8px' }}>Admin</div>
-              ) : (
-                <Box sx={{ width: '28px', height: '1px', bgcolor: c.border, my: '10px', mx: 'auto' }} />
-              )}
-              {renderNavList(adminNav)}
-            </>
-          )}
         </Box>
 
         {/* User Profile & Sign Out Footer */}

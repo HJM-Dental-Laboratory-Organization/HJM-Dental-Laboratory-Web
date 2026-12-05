@@ -1,7 +1,11 @@
 const express = require('express');
 const ClientController = require('./client.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
-const { authenticateToken } = require('../../shared/middleware/auth.middleware');
+const {
+  authenticateToken,
+  requireLabRead,
+  requireCaseWrite,
+} = require('../../shared/middleware/auth.middleware');
 const {
   createClientSchema,
   updateClientSchema
@@ -19,6 +23,7 @@ const clientController = new ClientController();
 router.post(
   '/',
   authenticateToken,
+  requireCaseWrite,
   validateBody(createClientSchema),
   (req, res) => clientController.createClient(req, res)
 );
@@ -32,6 +37,7 @@ router.post(
 router.get(
   '/',
   authenticateToken,
+  requireLabRead,
   (req, res) => clientController.getClients(req, res)
 );
 
@@ -43,6 +49,7 @@ router.get(
 router.get(
   '/clinic/:clinicId',
   authenticateToken,
+  requireLabRead,
   (req, res) => clientController.getClientsByClinic(req, res)
 );
 
@@ -55,6 +62,7 @@ router.get(
 router.get(
   '/:id',
   authenticateToken,
+  requireLabRead,
   (req, res) => clientController.getClientById(req, res)
 );
 
@@ -67,6 +75,7 @@ router.get(
 router.put(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   validateBody(updateClientSchema),
   (req, res) => clientController.updateClient(req, res)
 );
@@ -80,6 +89,7 @@ router.put(
 router.delete(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   (req, res) => clientController.deleteClient(req, res)
 );
 

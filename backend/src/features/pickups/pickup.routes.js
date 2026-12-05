@@ -1,8 +1,15 @@
 const express = require('express');
 const { getPool } = require('../../shared/database/connection');
-const { authenticateToken } = require(
-  '../../shared/middleware/auth.middleware'
-);
+const {
+  authenticateToken,
+  requireCaseWrite,
+  requireRole,
+} = require('../../shared/middleware/auth.middleware');
+const {
+  CASE_WRITE_ROLES,
+  CLIENT_ROLES,
+  isClientRole,
+} = require('../../shared/constants/roles');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
 const { broadcastEvent } = require('../../shared/utils/eventStream');
 const {
@@ -14,7 +21,6 @@ const logger = require('../../shared/utils/logger');
 const router = express.Router();
 
 const DEFAULT_SLOT = 'Morning (9:00 AM - 12:00 PM)';
-const CLIENT_ROLES = new Set(['client', 'dentist']);
 const ALLOWED_STATUSES = new Set([
   'requested',
   'rider_assigned',
@@ -50,9 +56,7 @@ const formatRow = (row) => ({ ...row, items: parseItems(row.items) });
 async function GetPickups(req, res) {
   try {
     const pool = getPool();
-    const isClient =
-      CLIENT_ROLES.has(String(req.user?.role || '').toLowerCase()) &&
-      req.user?.clientID;
+    const isClient = isClientRole(req.user) && req.user?.clientID;
     const sql = isClient
       ? 'SELECT * FROM pickup_requests WHERE clientID = ? ORDER BY pickupID DESC'
       : 'SELECT * FROM pickup_requests ORDER BY pickupID DESC';
@@ -68,9 +72,7 @@ async function GetPickups(req, res) {
 async function PostPickup(req, res) {
   try {
     const pool = getPool();
-    const isClient =
-      CLIENT_ROLES.has(String(req.user?.role || '').toLowerCase()) &&
-      req.user?.clientID;
+    const isClient = isClientRole(req.user) && req.user?.clientID;
     const clientID = isClient
       ? Number(req.user.clientID)
       : Number(req.body.clientID || 1);
@@ -228,8 +230,13 @@ async function DeletePickup(req, res) {
 }
 
 router.get('/', authenticateToken, GetPickups);
-router.post('/', authenticateToken, PostPickup);
-router.patch('/:id', authenticateToken, PatchPickup);
-router.delete('/:id', authenticateToken, DeletePickup);
+router.post(
+  '/',
+  authenticateToken,
+  requireRole([...CASE_WRITE_ROLES, ...CLIENT_ROLES]),
+  PostPickup
+);
+router.patch('/:id', authenticateToken, requireCaseWrite, PatchPickup);
+router.delete('/:id', authenticateToken, requireCaseWrite, DeletePickup);
 
 module.exports = router;

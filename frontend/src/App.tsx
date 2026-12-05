@@ -27,6 +27,8 @@ import ExternalData from './components/ExternalData'
 import Settings from './components/Settings'
 import About from './components/About'
 import ClientPortal from './components/ClientPortal'
+import LandingPage from './components/LandingPage'
+import SysAdminPortal from './components/SysAdminPortal'
 
 /** Builds the MUI theme from the same tokens the rest of the UI uses. */
 function ThemedApp() {
@@ -65,11 +67,22 @@ function ThemedApp() {
       <CssBaseline />
       <NetworkStatusToast />
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+
+        {/* Dedicated System Administrator Console (Users, Roles, Audit, Health) */}
+        <Route
+          path="/system"
+          element={
+            <ProtectedRoute>
+              <SysAdminPortal />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Dedicated Standalone Client / Dentist Portal */}
         <Route
@@ -83,7 +96,7 @@ function ThemedApp() {
 
         {/* Dedicated Admin / Laboratory Management System */}
         <Route
-          path="/"
+          path="/admin"
           element={
             <ProtectedRoute>
               <Layout />
@@ -101,7 +114,7 @@ function ThemedApp() {
           <Route path="external" element={<ExternalData />} />
           <Route path="settings" element={<Settings />} />
           <Route path="about" element={<About />} />
-          <Route path="admin/invite" element={<AdminRegister />} />
+          <Route path="invite" element={<AdminRegister />} />
         </Route>
       </Routes>
     </ThemeProvider>

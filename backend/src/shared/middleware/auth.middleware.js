@@ -1,6 +1,48 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { AuthenticationError, AuthorizationError } = require('../utils/errors');
 const logger = require('../utils/logger');
+const {
+  ROLES,
+  LAB_READ_ROLES,
+  CASE_WRITE_ROLES,
+  normalizeRole,
+} = require('../constants/roles');
+
+const streamTickets = new Map();
+const STREAM_TICKET_TTL_MS = 30 * 1000;
+
+function issueStreamTicket(user) {
+  const now = Date.now();
+  for (const [k, v] of streamTickets.entries()) {
+    if (v.expiresAt <= now) streamTickets.delete(k);
+  }
+  const ticket = crypto.randomBytes(24).toString('hex');
+  streamTickets.set(ticket, {
+    user,
+    expiresAt: now + STREAM_TICKET_TTL_MS,
+  });
+  return ticket;
+}
+
+function authenticateStreamTicket(req, res, next) {
+  try {
+    const ticket =
+      typeof req.query?.ticket === 'string' ? req.query.ticket.trim() : '';
+    if (!ticket) {
+      throw new AuthenticationError('Stream ticket required');
+    }
+    const entry = streamTickets.get(ticket);
+    streamTickets.delete(ticket);
+    if (!entry || entry.expiresAt <= Date.now()) {
+      throw new AuthorizationError('Invalid or expired stream ticket');
+    }
+    req.user = entry.user;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
 
 /**
  * Middleware to authenticate JWT token
@@ -12,23 +54,15 @@ const logger = require('../utils/logger');
  */
 async function authenticateToken(req, res, next) {
   try {
-    // Extract token from Authorization header or query param (for SSE EventSource)
     const authHeader = req.headers.authorization;
-    let token = null;
-
-    if (authHeader) {
-      const parts = authHeader.split(' ');
-      if (parts.length !== 2 || parts[0] !== 'Bearer') {
-        throw new AuthenticationError('Invalid authorization header format. Use: Bearer <token>');
-      }
-      token = parts[1];
-    } else if (req.query && typeof req.query.token === 'string' && req.query.token.trim()) {
-      token = req.query.token.trim();
-    }
-
-    if (!token) {
+    if (!authHeader) {
       throw new AuthenticationError('Authentication token required');
     }
+    const parts = authHeader.split(' ');
+    if (parts.length !== 2 || parts[0] !== 'Bearer') {
+      throw new AuthenticationError('Invalid authorization header format. Use: Bearer <token>');
+    }
+    const token = parts[1];
     
     // Verify token
     const jwtSecret = process.env.JWT_SECRET;
@@ -113,7 +147,7 @@ function requireRole(roles) {
         throw new AuthenticationError('Authentication required');
       }
       
-      if (!allowedRoles.includes(req.user.role)) {
+      if (!allowedRoles.includes(normalizeRole(req.user.role))) {
         throw new AuthorizationError(`Access restricted to: ${allowedRoles.join(', ')}`);
       }
       
@@ -124,8 +158,17 @@ function requireRole(roles) {
   };
 }
 
+const requireSysAdmin = requireRole(ROLES.SYSADMIN);
+const requireLabRead = requireRole(LAB_READ_ROLES);
+const requireCaseWrite = requireRole(CASE_WRITE_ROLES);
+
 module.exports = {
   authenticateToken,
+  authenticateStreamTicket,
+  issueStreamTicket,
   requireAdmin,
-  requireRole
+  requireSysAdmin,
+  requireLabRead,
+  requireCaseWrite,
+  requireRole,
 };

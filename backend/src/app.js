@@ -11,9 +11,12 @@ const {
   requestLogger,
   generalApiRateLimiter,
   authenticateToken,
+  authenticateStreamTicket,
+  issueStreamTicket,
   notFoundHandler,
   errorHandler
 } = require('./shared/middleware');
+const { isClientRole } = require('./shared/constants/roles');
 
 const { sendSuccess, sendError } = require('./shared/utils/response');
 const { getPoolStats } = require('./shared/database/connection');
@@ -28,6 +31,7 @@ const invitationRoutes = require('./features/invitations/invitation.routes');
 const jobOrderRoutes = require('./features/jobOrders/jobOrder.routes');
 const paymentRoutes = require('./features/payments/payment.routes');
 const pickupRoutes = require('./features/pickups/pickup.routes');
+const systemRoutes = require('./features/system/system.routes');
 const userRoutes = require('./features/users/user.routes');
 
 // Services for composite endpoints (e.g., global search)
@@ -84,10 +88,16 @@ app.use('/api/joborders', jobOrderRoutes);
 app.use('/api/job-orders', jobOrderRoutes); // Frontend constants alias
 app.use('/api/payments', paymentRoutes);
 app.use('/api/pickups', pickupRoutes);
+app.use('/api/system', systemRoutes);
 app.use('/api/users', userRoutes);
 
-// Real-time SSE stream for cross-side Admin <-> Client updates
-app.get('/api/events/stream', authenticateToken, (req, res) => {
+// Real-time SSE stream: issue short-lived one-time ticket, then connect without JWT in URL
+app.post('/api/events/ticket', authenticateToken, (req, res) => {
+  const ticket = issueStreamTicket(req.user);
+  return sendSuccess(res, { ticket }, 200);
+});
+
+app.get('/api/events/stream', authenticateStreamTicket, (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
@@ -186,10 +196,13 @@ app.get('/api/search', authenticateToken, async (req, res) => {
     const clinicService = new ClinicService();
     const clientService = new ClientService();
 
+    const clientScoped = isClientRole(req.user) && req.user?.clientID;
     const [jobOrders, clinics, clients] = await Promise.all([
-      jobOrderService.getJobOrders(),
-      clinicService.getClinics(),
-      clientService.getClients()
+      jobOrderService.getJobOrders(
+        clientScoped ? { clientID: Number(req.user.clientID) } : {},
+      ),
+      clientScoped ? Promise.resolve([]) : clinicService.getClinics(),
+      clientScoped ? Promise.resolve([]) : clientService.getClients(),
     ]);
 
     const filteredCases = (jobOrders || []).filter((job) => {

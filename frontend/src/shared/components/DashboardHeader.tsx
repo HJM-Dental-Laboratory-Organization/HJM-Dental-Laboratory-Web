@@ -127,7 +127,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           action
         ) : (
           <Link
-            to="/in/new"
+            to="/admin/in/new"
             className="hjm-btn hjm-btn--primary"
             style={{ textDecoration: 'none' }}
           >

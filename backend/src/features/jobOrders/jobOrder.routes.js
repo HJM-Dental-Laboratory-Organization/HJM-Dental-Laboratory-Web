@@ -1,7 +1,12 @@
 const express = require('express');
 const JobOrderController = require('./jobOrder.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
-const { authenticateToken } = require('../../shared/middleware/auth.middleware');
+const {
+  authenticateToken,
+  requireCaseWrite,
+  requireRole,
+} = require('../../shared/middleware/auth.middleware');
+const { CASE_WRITE_ROLES, CLIENT_ROLES } = require('../../shared/constants/roles');
 const {
   createJobOrderSchema,
   updateJobOrderSchema
@@ -19,6 +24,7 @@ const jobOrderController = new JobOrderController();
 router.post(
   '/',
   authenticateToken,
+  requireRole([...CASE_WRITE_ROLES, ...CLIENT_ROLES]),
   validateBody(createJobOrderSchema),
   (req, res) => jobOrderController.createJobOrder(req, res)
 );
@@ -88,6 +94,7 @@ router.get(
 router.put(
   '/:id/status',
   authenticateToken,
+  requireCaseWrite,
   (req, res) => jobOrderController.updateJobOrderStatus(req, res)
 );
 
@@ -99,6 +106,7 @@ router.put(
 router.patch(
   '/:id/status',
   authenticateToken,
+  requireCaseWrite,
   (req, res) => jobOrderController.updateJobOrderStatus(req, res)
 );
 
@@ -111,6 +119,7 @@ router.patch(
 router.put(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   validateBody(updateJobOrderSchema),
   (req, res) => jobOrderController.updateJobOrder(req, res)
 );
@@ -124,6 +133,7 @@ router.put(
 router.delete(
   '/:id',
   authenticateToken,
+  requireCaseWrite,
   (req, res) => jobOrderController.deleteJobOrder(req, res)
 );
 
