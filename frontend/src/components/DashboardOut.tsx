@@ -22,6 +22,7 @@ import {
   Button,
   Field,
   Modal,
+  SkeletonRows,
   StatusPill,
   useToast,
   Pagination,
@@ -88,6 +89,7 @@ const DashboardOut: React.FC = () => {
   const [courierName, setCourierName] = useState('')
   const [deliveryNotes, setDeliveryNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   const fetchOutboundCases = useCallback(async () => {
     try {
@@ -133,6 +135,8 @@ const DashboardOut: React.FC = () => {
       setClientsMap(map)
     } catch {
       // Handled by auth interceptor / empty state
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -572,7 +576,9 @@ const DashboardOut: React.FC = () => {
       </Box>
 
       {/* Outbound Table / Responsive Cards */}
-      {paginatedCases.length === 0 ? (
+      {loading ? (
+        <SkeletonRows count={5} />
+      ) : paginatedCases.length === 0 ? (
         <Box
           sx={{
             textAlign: 'center',
@@ -797,10 +803,11 @@ const DashboardOut: React.FC = () => {
               Cancel
             </Button>
             <Button
+              type="submit"
+              form="dispatch-signoff-form"
               variant="primary"
               size="md"
               disabled={submitting}
-              onClick={handleConfirmRelease}
             >
               {submitting
                 ? 'Saving...'
@@ -811,7 +818,14 @@ const DashboardOut: React.FC = () => {
           </>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form
+          id="dispatch-signoff-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleConfirmRelease()
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+        >
           {actionMode === 'deliver' && (
             <Field label="Received By (Clinic Staff / Dentist)" required>
               <input
@@ -844,7 +858,7 @@ const DashboardOut: React.FC = () => {
               placeholder="e.g. Left with clinic receptionist, shade guide returned"
             />
           </Field>
-        </div>
+        </form>
       </Modal>
         </>
       )}

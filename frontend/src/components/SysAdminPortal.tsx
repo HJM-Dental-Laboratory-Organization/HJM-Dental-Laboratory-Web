@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
-import { Button, StatusPill, useToast } from '../shared/ui'
+import { Button, SkeletonRows, StatusPill, useToast } from '../shared/ui'
 
 type TabKey = 'users' | 'audit' | 'health'
 
@@ -399,6 +399,10 @@ const SysAdminPortal: React.FC = () => {
           </Box>
         </Box>
 
+        {loading ? (
+          <SkeletonRows count={5} />
+        ) : (
+          <>
         {/* TAB 1: USERS & ROLES */}
         {tab === 'users' && (
           <>
@@ -670,6 +674,8 @@ const SysAdminPortal: React.FC = () => {
               </Box>
             ))}
           </Box>
+        )}
+          </>
         )}
       </Container>
     </Box>

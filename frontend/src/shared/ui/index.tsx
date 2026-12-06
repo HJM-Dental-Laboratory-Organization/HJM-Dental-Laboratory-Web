@@ -648,3 +648,41 @@ export const Pagination: React.FC<PaginationProps> = ({
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* SkeletonRows (Doherty Threshold <400ms feedback)                    */
+/* ------------------------------------------------------------------ */
+
+export const SkeletonRows: React.FC<{ count?: number }> = ({ count = 4 }) => {
+  const { c } = useDesign()
+  return (
+    <Box
+      aria-busy="true"
+      aria-label="Loading content"
+      sx={{
+        bgcolor: c.surface,
+        border: `1px solid ${c.border}`,
+        borderRadius: '16px',
+        overflow: 'hidden',
+      }}
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <Box
+          key={i}
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr 0.6fr',
+            gap: 2,
+            px: 2.5,
+            py: 2,
+            borderBottom: i === count - 1 ? 'none' : `1px solid ${c.border}`,
+          }}
+        >
+          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
+          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
+          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
+        </Box>
+      ))}
+    </Box>
+  )
+}
+

@@ -12,7 +12,7 @@ import {
   parseOrderSpecs,
   printStatementOfAccount,
 } from '../shared/utils/labPrint'
-import { Button, Field, Modal, StatusPill, useToast } from '../shared/ui'
+import { Button, Field, Modal, SkeletonRows, StatusPill, useToast } from '../shared/ui'
 
 const PAYMENT_MODES = ['Cash', 'GCash', 'Bank Transfer', 'Check'] as const
 type PaymentMode = (typeof PAYMENT_MODES)[number]
@@ -65,6 +65,7 @@ const StatementOfAccount: React.FC = () => {
   const [payMode, setPayMode] = useState<PaymentMode>('Cash')
   const [payRef, setPayRef] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   const loadData = useCallback(async () => {
     try {
@@ -82,6 +83,8 @@ const StatementOfAccount: React.FC = () => {
       setPayments(toList(payRes?.data || payRes))
     } catch {
       show('Failed to load statement data.', 'error')
+    } finally {
+      setLoading(false)
     }
   }, [show])
 
@@ -405,7 +408,9 @@ const StatementOfAccount: React.FC = () => {
       </Box>
 
       {/* Ledger List */}
-      {visibleRows.length === 0 ? (
+      {loading ? (
+        <SkeletonRows count={5} />
+      ) : visibleRows.length === 0 ? (
         <Box
           sx={{
             p: '48px 24px',
@@ -492,13 +497,20 @@ const StatementOfAccount: React.FC = () => {
             <Button variant="secondary" size="md" onClick={() => setPayModalOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" size="md" disabled={submitting} onClick={handleRecordPayment}>
+            <Button type="submit" form="soa-payment-form" variant="primary" size="md" disabled={submitting}>
               {submitting ? 'Saving...' : 'Save Payment'}
             </Button>
           </>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form
+          id="soa-payment-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleRecordPayment()
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
           <Field label="Case / Job Order" required>
             <select
               className="hjm-input"
@@ -559,7 +571,7 @@ const StatementOfAccount: React.FC = () => {
               placeholder="e.g. GCash Ref 902134"
             />
           </Field>
-        </div>
+        </form>
       </Modal>
 
       {toast}

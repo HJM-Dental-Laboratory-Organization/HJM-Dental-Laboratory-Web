@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { Box, CircularProgress } from '@mui/material'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 
@@ -8,27 +9,41 @@ import { AuthProvider } from './context/AuthContext'
 import { darkColors, lightColors, fonts, applyCssVars } from './theme/design'
 import { ProtectedRoute } from './shared/components/Navigation'
 import NetworkStatusToast from './shared/components/NetworkStatusToast'
-import Layout from './components/Layout'
-import Login from './components/Login'
-import Register from './components/Register'
-import ForgotPassword from './components/ForgotPassword'
-import ResetPassword from './components/ResetPassword'
-import AdminRegister from './components/AdminRegister'
-import AcceptInvite from './components/AcceptInvite'
-import DashboardDB from './components/DashboardDB'
-import DashboardIn from './components/DashboardIn'
-import DashboardNewCase from './components/DashboardNewCase'
-import DashboardOut from './components/DashboardOut'
-import DashboardPrices from './components/DashboardPrices'
-import DashboardDue from './components/DashboardDue'
-import PickupMonitoring from './components/PickupMonitoring'
-import StatementOfAccount from './components/StatementOfAccount'
-import ExternalData from './components/ExternalData'
-import Settings from './components/Settings'
-import About from './components/About'
-import ClientPortal from './components/ClientPortal'
 import LandingPage from './components/LandingPage'
-import SysAdminPortal from './components/SysAdminPortal'
+import Login from './components/Login'
+
+const Layout = lazy(() => import('./components/Layout'))
+const Register = lazy(() => import('./components/Register'))
+const ForgotPassword = lazy(() => import('./components/ForgotPassword'))
+const ResetPassword = lazy(() => import('./components/ResetPassword'))
+const AdminRegister = lazy(() => import('./components/AdminRegister'))
+const AcceptInvite = lazy(() => import('./components/AcceptInvite'))
+const DashboardDB = lazy(() => import('./components/DashboardDB'))
+const DashboardIn = lazy(() => import('./components/DashboardIn'))
+const DashboardNewCase = lazy(() => import('./components/DashboardNewCase'))
+const DashboardOut = lazy(() => import('./components/DashboardOut'))
+const DashboardPrices = lazy(() => import('./components/DashboardPrices'))
+const DashboardDue = lazy(() => import('./components/DashboardDue'))
+const PickupMonitoring = lazy(() => import('./components/PickupMonitoring'))
+const StatementOfAccount = lazy(() => import('./components/StatementOfAccount'))
+const ExternalData = lazy(() => import('./components/ExternalData'))
+const Settings = lazy(() => import('./components/Settings'))
+const About = lazy(() => import('./components/About'))
+const ClientPortal = lazy(() => import('./components/ClientPortal'))
+const SysAdminPortal = lazy(() => import('./components/SysAdminPortal'))
+
+const RouteFallback = () => (
+  <Box
+    sx={{
+      minHeight: '50vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    <CircularProgress size={32} />
+  </Box>
+)
 
 /** Builds the MUI theme from the same tokens the rest of the UI uses. */
 function ThemedApp() {
@@ -66,7 +81,8 @@ function ThemedApp() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <NetworkStatusToast />
-      <Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -117,6 +133,7 @@ function ThemedApp() {
           <Route path="invite" element={<AdminRegister />} />
         </Route>
       </Routes>
+      </Suspense>
     </ThemeProvider>
   )
 }
