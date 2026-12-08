@@ -76,7 +76,12 @@ class JobOrderService {
             )
           )
         )
-        .catch(() => {});
+        .catch((err) =>
+          logger.warn('[JobOrderService] Admin email failed', {
+            jobOrderID: jobOrder.jobOrderID,
+            error: err.message,
+          })
+        );
 
       resolveClientEmail(pool, jobOrder.clientID)
         .then((to) =>
@@ -90,7 +95,12 @@ class JobOrderService {
             remarks: jobOrder.remarks,
           })
         )
-        .catch(() => {});
+        .catch((err) =>
+          logger.warn('[JobOrderService] Client intake email failed', {
+            jobOrderID: jobOrder.jobOrderID,
+            error: err.message,
+          })
+        );
 
       logger.info('Job order created', {
         jobOrderId: jobOrder.jobOrderID,
@@ -233,7 +243,11 @@ class JobOrderService {
               remarks: updatedJobOrder.remarks,
             })
           )
-          .catch(() => {});
+          .catch((err) =>
+          logger.warn('[JobOrderService] {SendEmail}: email failed', {
+            error: err.message,
+          })
+        );
       }
 
       logger.info('Job order updated', {

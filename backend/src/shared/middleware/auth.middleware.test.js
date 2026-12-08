@@ -39,7 +39,11 @@ describe('Authentication Middleware', () => {
       
       await authenticateToken(req, res, next);
       
-      expect(req.user).toEqual(payload);
+      expect(req.user).toEqual({
+        ...payload,
+        clientID: null,
+        clinicID: null,
+      });
       expect(next).toHaveBeenCalledWith();
     });
     

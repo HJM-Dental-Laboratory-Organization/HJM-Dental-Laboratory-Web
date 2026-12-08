@@ -7,7 +7,7 @@ const logger = require('../utils/logger');
  */
 const authRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // 3 requests per hour
+  max: 10, // 10 failed attempts per hour per IP
   message: {
     success: false,
     error: {
@@ -53,7 +53,7 @@ const authRateLimiter = rateLimit({
  */
 const passwordResetRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // 3 requests per hour
+  max: 10, // 10 failed attempts per hour per IP
   message: {
     success: false,
     error: {

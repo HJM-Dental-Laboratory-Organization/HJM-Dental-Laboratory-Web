@@ -6,6 +6,7 @@ import { clientService, jobOrderService } from '../services'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
 import { formatShortDate } from '../shared/utils/dateUtils'
+import { extractList } from '../shared/utils/apiHelpers'
 import {
   deriveDrNo,
   estimateCaseUnitAndTotal,
@@ -74,13 +75,13 @@ const StatementOfAccount: React.FC = () => {
         jobOrderService.getAll(),
         api.get('/payments').catch(() => ({ data: [] })),
       ])
-      const cliList = toList(cliRes)
+      const cliList = extractList(cliRes)
       setClients(cliList)
       setSelectedClientId((prev) =>
         prev || (cliList.length > 0 ? cliList[0].clientID : '')
       )
-      setOrders(toList(ordRes))
-      setPayments(toList(payRes?.data || payRes))
+      setOrders(extractList(ordRes))
+      setPayments(extractList(payRes?.data || payRes))
     } catch {
       show('Failed to load statement data.', 'error')
     } finally {

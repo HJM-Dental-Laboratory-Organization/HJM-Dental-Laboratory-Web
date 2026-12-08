@@ -19,7 +19,7 @@ const {
 const { isClientRole } = require('./shared/constants/roles');
 
 const { sendSuccess, sendError } = require('./shared/utils/response');
-const { getPoolStats } = require('./shared/database/connection');
+const { getPool } = require('./shared/database/connection');
 const { addSseClient } = require('./shared/utils/eventStream');
 
 // Feature routes
@@ -63,15 +63,30 @@ if (process.env.NODE_ENV !== 'test') {
   app.use('/api', generalApiRateLimiter);
 }
 
-// 3. Health Check Endpoints
-const healthHandler = (req, res) => {
-  return sendSuccess(res, {
-    status: 'healthy',
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development',
-    database: getPoolStats()
-  }, 200);
+// 3. Health Check Endpoints (liveness + DB ping; detailed stats live on /api/system/health)
+const healthHandler = async (req, res) => {
+  try {
+    await getPool().query('SELECT 1');
+    return sendSuccess(
+      res,
+      {
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        database: { connected: true },
+      },
+      200,
+    );
+  } catch {
+    return sendSuccess(
+      res,
+      {
+        status: 'unhealthy',
+        timestamp: new Date().toISOString(),
+        database: { connected: false },
+      },
+      503,
+    );
+  }
 };
 
 app.get('/health', healthHandler);

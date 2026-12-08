@@ -3,6 +3,7 @@ require('dotenv').config();
 const app = require('./app');
 const logger = require('./shared/utils/logger');
 const { startDevMailpit, stopDevMailpit } = require('./shared/utils/mailer');
+const { closeAllSseClients } = require('./shared/utils/eventStream');
 const { createPool, testConnection, closePool } = require('./shared/database/connection');
 const {
   handleUnhandledRejection,
@@ -33,7 +34,8 @@ async function runStartupMigrations() {
     await migrationRunner.runPendingMigrations();
   } catch (error) {
     logger.warn('Startup migration check skipped or failed', {
-      error: error.message
+      error: error?.message || error?.code || String(error),
+      code: error?.code || 'UNKNOWN',
     });
   } finally {
     await migrationRunner.disconnect();
@@ -71,6 +73,13 @@ async function startServer() {
   const shutdown = async (signal) => {
     logger.info(`${signal} received. Shutting down gracefully...`);
     stopDevMailpit();
+    closeAllSseClients();
+    const forceTimer = setTimeout(() => {
+      logger.error('Graceful shutdown timed out; forcing exit.');
+      process.exit(1);
+    }, 10000);
+    forceTimer.unref();
+
     server.close(async () => {
       try {
         await closePool();

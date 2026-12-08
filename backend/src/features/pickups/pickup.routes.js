@@ -93,10 +93,24 @@ async function PostPickup(req, res) {
     }
 
     const jobOrderID = req.body.jobOrderID ? Number(req.body.jobOrderID) : null;
+    if (jobOrderID && isClient) {
+      const [[ownedCase]] = await pool.query(
+        'SELECT clientID FROM joborder WHERE jobOrderID = ? LIMIT 1',
+        [jobOrderID]
+      );
+      if (!ownedCase || Number(ownedCase.clientID) !== Number(req.user.clientID)) {
+        return sendError(
+          res,
+          'AUTHORIZATION_ERROR',
+          'Job order does not belong to your clinic',
+          403
+        );
+      }
+    }
     const contactPhone = req.body.contactPhone
       ? String(req.body.contactPhone).trim()
       : null;
-    const boxCount = Math.max(1, Number(req.body.boxCount) || 1);
+    const boxCount = Math.min(50, Math.max(1, Number(req.body.boxCount) || 1));
     const items = JSON.stringify(parseItems(req.body.items));
     const instructions = req.body.instructions
       ? String(req.body.instructions).trim()
@@ -195,7 +209,9 @@ async function PatchPickup(req, res) {
             timeSlot: updated.timeSlot,
           })
         )
-        .catch(() => {});
+        .catch((err) =>
+          logger.warn(`[PatchPickup] {Send pickup email}: ${err.message}`)
+        );
     }
 
     return sendSuccess(res, formatted, 200);

@@ -15,6 +15,7 @@ import { clientService, jobOrderService } from '../services'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign, Tone } from '../theme/design'
 import { formatShortDate } from '../shared/utils/dateUtils'
+import { extractList } from '../shared/utils/apiHelpers'
 
 type UrgencyFilter = 'all' | 'overdue' | 'today' | 'upcoming'
 type DueUrgency = 'overdue' | 'today' | 'upcoming'
@@ -73,13 +74,6 @@ const formatDelta = (deltaDays: number): string => {
   if (deltaDays === 0) return 'Due today'
   if (deltaDays === 1) return 'Tomorrow'
   return `In ${deltaDays}d`
-}
-
-const extractList = <T,>(res: unknown): T[] => {
-  const payload = res as { data?: unknown; value?: unknown } | null
-  if (Array.isArray(payload?.data)) return payload.data as T[]
-  if (Array.isArray(payload?.value)) return payload.value as T[]
-  return Array.isArray(res) ? (res as T[]) : []
 }
 
 const DashboardDue: React.FC = () => {

@@ -36,6 +36,7 @@ router.post(
  */
 router.post(
   '/register',
+  authRateLimiter,
   validateBody(registerSchema),
   (req, res) => authController.register(req, res)
 );

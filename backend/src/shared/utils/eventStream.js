@@ -83,9 +83,21 @@ function getSseClientCount() {
   return clients.size;
 }
 
+function closeAllSseClients() {
+  for (const entry of clients) {
+    try {
+      entry.res.end();
+    } catch {
+      // ignore closed socket
+    }
+  }
+  clients.clear();
+}
+
 module.exports = {
   addSseClient,
   broadcastEvent,
   broadcastJobOrderEvent,
   getSseClientCount,
+  closeAllSseClients,
 };

@@ -31,6 +31,7 @@ const Settings = lazy(() => import('./components/Settings'))
 const About = lazy(() => import('./components/About'))
 const ClientPortal = lazy(() => import('./components/ClientPortal'))
 const SysAdminPortal = lazy(() => import('./components/SysAdminPortal'))
+const NotFound = lazy(() => import('./components/NotFound'))
 
 const RouteFallback = () => (
   <Box
@@ -132,6 +133,7 @@ function ThemedApp() {
           <Route path="about" element={<About />} />
           <Route path="invite" element={<AdminRegister />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
     </ThemeProvider>

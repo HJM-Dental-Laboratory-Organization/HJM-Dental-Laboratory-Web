@@ -23,9 +23,7 @@ export const api = axios.create({
 // Add JWT token to all requests
 api.interceptors.request.use(
   (config) => {
-    const token =
-      localStorage.getItem('hjm_auth_token') ||
-      localStorage.getItem('auth_token')
+    const token = localStorage.getItem('hjm_auth_token')
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
     }

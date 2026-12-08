@@ -20,9 +20,7 @@ export function useEventStream(
   handlerRef.current = onJobOrderEvent
 
   useEffect(() => {
-    const token =
-      localStorage.getItem('hjm_auth_token') ||
-      localStorage.getItem('auth_token')
+    const token = localStorage.getItem('hjm_auth_token')
     if (!token) return
 
     let disposed = false
