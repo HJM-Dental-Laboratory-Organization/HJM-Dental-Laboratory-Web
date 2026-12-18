@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { Box, Snackbar, Alert, Dialog, DialogContent, IconButton } from '@mui/material'
 import { AlertTriangle, CheckCircle2, Clock, Info, Loader2, XCircle, X, Inbox } from 'lucide-react'
 import { useDesign, toneColors, Tone } from '../../theme/design'
+import { resolveJobOrderStatusMeta } from '../constants/jobOrderStatus'
 
 /* ------------------------------------------------------------------ */
 /* Button                                                              */
@@ -211,17 +212,7 @@ export const StatusPill: React.FC<{ tone: Tone; children: React.ReactNode }> = (
 
 /** Map any backend/UI status string to a consistent label + tone. */
 export function getStatusMeta(status?: string): { tone: Tone; label: string } {
-  const s = (status || '').toLowerCase().trim()
-  if (['needs review', 'needs_review', 'needs-review', 'review', 'pending review'].includes(s))
-    return { tone: 'warning', label: 'Needs Review' }
-  if (['completed', 'complete', 'accepted', 'ok', 'delivered'].includes(s))
-    return { tone: 'success', label: 'Completed' }
-  if (['declined', 'cancelled', 'canceled', 'err', 'rejected'].includes(s))
-    return { tone: 'danger', label: 'Declined' }
-  if (['ready', 'ready for pickup'].includes(s)) return { tone: 'primary', label: 'Ready for pickup' }
-  if (['in progress', 'in_progress', 'pending', 'pend', 'processing'].includes(s))
-    return { tone: 'info', label: 'In progress' }
-  return { tone: 'info', label: 'New' }
+  return resolveJobOrderStatusMeta(status)
 }
 
 /* ------------------------------------------------------------------ */
