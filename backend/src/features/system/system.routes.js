@@ -6,6 +6,7 @@ const {
 } = require('../../shared/middleware/auth.middleware');
 const { sendSuccess, sendError } = require('../../shared/utils/response');
 const { getSseClientCount } = require('../../shared/utils/eventStream');
+const logger = require('../../shared/utils/logger');
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ const router = express.Router();
  * GET /api/system/audit
  * Read-only audit trail for System Administrator.
  */
-router.get('/audit', authenticateToken, requireSysAdmin, async (req, res) => {
+async function GetSystemAudit(req, res) {
   try {
     const pool = getPool();
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 300);
@@ -48,15 +49,16 @@ router.get('/audit', authenticateToken, requireSysAdmin, async (req, res) => {
 
     return sendSuccess(res, rows, 200);
   } catch (error) {
+    logger.error(`[GetSystemAudit] {Query activity_log}: ${error.message}`);
     return sendError(res, error, req);
   }
-});
+}
 
 /**
  * GET /api/system/health
  * Detailed system diagnostics for System Administrator.
  */
-router.get('/health', authenticateToken, requireSysAdmin, async (req, res) => {
+async function GetSystemHealth(req, res) {
   const start = Date.now();
   let dbOk = false;
   let dbError = null;
@@ -66,6 +68,7 @@ router.get('/health', authenticateToken, requireSysAdmin, async (req, res) => {
     dbOk = true;
   } catch (err) {
     dbError = err.message;
+    logger.warn(`[GetSystemHealth] {Ping database}: ${err.message}`);
   }
 
   return sendSuccess(
@@ -86,6 +89,9 @@ router.get('/health', authenticateToken, requireSysAdmin, async (req, res) => {
     },
     dbOk ? 200 : 503,
   );
-});
+}
+
+router.get('/audit', authenticateToken, requireSysAdmin, GetSystemAudit);
+router.get('/health', authenticateToken, requireSysAdmin, GetSystemHealth);
 
 module.exports = router;
