@@ -34,11 +34,6 @@ const pickupRoutes = require('./features/pickups/pickup.routes');
 const systemRoutes = require('./features/system/system.routes');
 const userRoutes = require('./features/users/user.routes');
 
-// Services for composite endpoints (e.g., global search)
-const JobOrderService = require('./features/jobOrders/jobOrder.service');
-const ClinicService = require('./features/clinics/clinic.service');
-const ClientService = require('./features/clients/client.service');
-
 const app = express();
 
 // 1. Security & Transport Middleware
@@ -121,51 +116,57 @@ app.get('/api/events/stream', authenticateStreamTicket, (req, res) => {
   addSseClient(res, req.user);
 });
 
-// Notifications endpoint for dashboard alerts (live from recent job orders)
+// Notifications endpoint for dashboard alerts (SQL-scoped & indexed)
 app.get('/api/notifications', authenticateToken, async (req, res) => {
   try {
+    const pool = getPool();
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
-    const jobOrderService = new JobOrderService();
-    const allOrders = await jobOrderService.getJobOrders();
-    const isClient =
-      ['client', 'dentist'].includes(String(req.user?.role || '').toLowerCase()) &&
-      req.user?.clientID;
-    const jobOrders = isClient
-      ? (allOrders || []).filter((j) => Number(j.clientID) === Number(req.user.clientID))
-      : allOrders;
+    const clientScoped = isClientRole(req.user) && req.user?.clientID;
+    const clientFilter = clientScoped ? ' AND j.clientID = ?' : '';
+    const clientParams = clientScoped ? [Number(req.user.clientID)] : [];
+
+    const dueSql = `
+      SELECT j.jobOrderID, j.clientID, j.patientName, j.jobOrderStatus, j.dueDate,
+             c.clientName AS client_name
+      FROM joborder j
+      LEFT JOIN client c ON c.clientID = j.clientID
+      WHERE j.jobOrderStatus IN ('new', 'needs-review', 'in-progress', 'in progress', 'accepted')
+        AND j.dueDate IS NOT NULL
+        AND j.dueDate <= DATE_ADD(NOW(), INTERVAL 1 DAY)
+        ${clientFilter}
+      ORDER BY j.dueDate ASC
+      LIMIT ?`;
+
+    const recentSql = `
+      SELECT j.jobOrderID, j.clientID, j.patientName, j.jobOrderStatus, j.dateAdded,
+             c.clientName AS client_name
+      FROM joborder j
+      LEFT JOIN client c ON c.clientID = j.clientID
+      WHERE 1=1 ${clientFilter}
+      ORDER BY j.jobOrderID DESC
+      LIMIT ?`;
+
+    const [[dueRows], [recentRows]] = await Promise.all([
+      pool.query(dueSql, [...clientParams, limit]),
+      pool.query(recentSql, [...clientParams, limit]),
+    ]);
+
     const nowMs = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const activeStatuses = new Set(['new', 'needs-review', 'in-progress', 'in progress', 'accepted']);
+    const dueAlerts = dueRows.map((job) => {
+      const isOverdue = new Date(job.dueDate).getTime() < nowMs;
+      const who = job.patientName || 'Unnamed Patient';
+      const clinic = job.client_name || `Client #${job.clientID}`;
+      return {
+        id: `due-${job.jobOrderID}`,
+        case_id: `#${job.jobOrderID}`,
+        title: isOverdue ? 'Overdue Case' : 'Due Within 24h',
+        message: `${who} · ${clinic}`,
+        status: isOverdue ? 'declined' : 'pending',
+        dateAdded: job.dueDate,
+      };
+    });
 
-    const dueAlerts = (jobOrders || [])
-      .filter((job) => {
-        const raw = String(job.jobOrderStatus || '').toLowerCase().trim();
-        if (!activeStatuses.has(raw) || !job.dueDate) return false;
-        const dueMs = new Date(job.dueDate).getTime();
-        return !isNaN(dueMs) && dueMs - nowMs <= dayMs;
-      })
-      .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-      .map((job) => {
-        const dueMs = new Date(job.dueDate).getTime();
-        const isOverdue = dueMs < nowMs;
-        const who = job.patientName || 'Unnamed Patient';
-        const clinic = job.client_name || job.clinic_name || `Client #${job.clientID}`;
-        return {
-          id: `due-${job.jobOrderID}`,
-          case_id: `#${job.jobOrderID}`,
-          title: isOverdue ? 'Overdue Case' : 'Due Within 24h',
-          message: `${who} · ${clinic}`,
-          status: isOverdue ? 'declined' : 'pending',
-          dateAdded: job.dueDate,
-        };
-      });
-
-    const sorted = (jobOrders || [])
-      .slice()
-      .sort((a, b) => (b.jobOrderID || 0) - (a.jobOrderID || 0))
-      .slice(0, limit);
-
-    const recentAlerts = sorted.map((job) => {
+    const recentAlerts = recentRows.map((job) => {
       const raw = String(job.jobOrderStatus || '').toLowerCase().trim();
       let status = 'pending';
       let title = 'Needs Review';
@@ -180,7 +181,7 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
         title = 'Case Declined';
       }
       const who = job.patientName || 'Unnamed Patient';
-      const clinic = job.client_name || job.clinic_name || `Client #${job.clientID}`;
+      const clinic = job.client_name || `Client #${job.clientID}`;
       return {
         id: job.jobOrderID,
         case_id: `#${job.jobOrderID}`,
@@ -192,58 +193,58 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
     });
 
     const alerts = [...dueAlerts, ...recentAlerts].slice(0, limit);
-
     return sendSuccess(res, alerts, 200);
   } catch (err) {
-    return sendSuccess(res, [], 200);
+    return sendError(res, err, req);
   }
 });
 
-// 5. Global Search Endpoint (/api/search?q=...)
+// 5. Global Search Endpoint (/api/search?q=...) with SQL LIKE & LIMIT 20
 app.get('/api/search', authenticateToken, async (req, res) => {
   try {
-    const q = (req.query.q || '').toString().trim().toLowerCase();
+    const q = (req.query.q || '').toString().trim();
     if (!q) {
       return sendSuccess(res, { cases: [], clinics: [], clients: [] }, 200);
     }
 
-    const jobOrderService = new JobOrderService();
-    const clinicService = new ClinicService();
-    const clientService = new ClientService();
-
+    const pool = getPool();
+    const like = `%${q}%`;
     const clientScoped = isClientRole(req.user) && req.user?.clientID;
-    const [jobOrders, clinics, clients] = await Promise.all([
-      jobOrderService.getJobOrders(
-        clientScoped ? { clientID: Number(req.user.clientID) } : {},
+    const caseWhere = clientScoped
+      ? 'clientID = ? AND (CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)'
+      : '(CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)';
+    const caseParams = clientScoped
+      ? [Number(req.user.clientID), like, like, like]
+      : [like, like, like];
+
+    const [casesRes, clinicsRes, clientsRes] = await Promise.all([
+      pool.query(
+        `SELECT * FROM joborder WHERE ${caseWhere} ORDER BY jobOrderID DESC LIMIT 20`,
+        caseParams,
       ),
-      clientScoped ? Promise.resolve([]) : clinicService.getClinics(),
-      clientScoped ? Promise.resolve([]) : clientService.getClients(),
+      clientScoped
+        ? Promise.resolve([[]])
+        : pool.query(
+            'SELECT * FROM clinic WHERE clinicName LIKE ? OR clinicAddress LIKE ? LIMIT 20',
+            [like, like],
+          ),
+      clientScoped
+        ? Promise.resolve([[]])
+        : pool.query(
+            'SELECT * FROM client WHERE clientName LIKE ? OR contactInfo LIKE ? LIMIT 20',
+            [like, like],
+          ),
     ]);
 
-    const filteredCases = (jobOrders || []).filter((job) => {
-      const caseNum = String(job.caseID || job.jobOrderID || '').toLowerCase();
-      const patientName = (job.patientName || '').toLowerCase();
-      const description = (job.jobOrderDescription || '').toLowerCase();
-      return caseNum.includes(q) || patientName.includes(q) || description.includes(q);
-    });
-
-    const filteredClinics = (clinics || []).filter((clinic) => {
-      const name = (clinic.clinicName || '').toLowerCase();
-      const address = (clinic.clinicAddress || '').toLowerCase();
-      return name.includes(q) || address.includes(q);
-    });
-
-    const filteredClients = (clients || []).filter((client) => {
-      const name = (client.clientName || '').toLowerCase();
-      const contact = (client.contactInfo || '').toLowerCase();
-      return name.includes(q) || contact.includes(q);
-    });
-
-    return sendSuccess(res, {
-      cases: filteredCases,
-      clinics: filteredClinics,
-      clients: filteredClients
-    }, 200);
+    return sendSuccess(
+      res,
+      {
+        cases: casesRes[0] || [],
+        clinics: clinicsRes[0] || [],
+        clients: clientsRes[0] || [],
+      },
+      200,
+    );
   } catch (error) {
     return sendError(res, error, req);
   }

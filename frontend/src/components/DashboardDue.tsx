@@ -136,7 +136,25 @@ const DashboardDue: React.FC = () => {
     loadDueItems()
   }, [loadDueItems])
 
-  useEventStream(loadDueItems)
+  useEventStream((eventType, data) => {
+    if (eventType === 'joborder:updated' && data?.jobOrderID) {
+      const nextSt = String(data.jobOrderStatus || '').toLowerCase()
+      const targetId = Number(data.jobOrderID)
+      if (TERMINAL_STATUSES.has(nextSt)) {
+        setDueItems((prev) => prev.filter((item) => item.id !== targetId))
+        return
+      }
+      setDueItems((prev) =>
+        prev.map((item) =>
+          item.id === targetId ? { ...item, status: nextSt } : item,
+        ),
+      )
+      return
+    }
+    if (eventType === 'joborder:created') {
+      loadDueItems()
+    }
+  })
 
   const counts = useMemo(() => {
     let overdue = 0

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const logger = require('./logger');
+const { getPool } = require('../database/connection');
 
 const SMTP_HOST = process.env.SMTP_HOST || '127.0.0.1';
 const SMTP_PORT = Number(process.env.SMTP_PORT || 1025);
@@ -12,6 +13,8 @@ const SMTP_FROM =
 
 let transporter = null;
 let mailpitProc = null;
+let outboxTimer = null;
+let outboxBusy = false;
 
 function isPortOpen(host, port) {
   return new Promise((resolve) => {
@@ -106,9 +109,87 @@ function getTransporter() {
   return transporter;
 }
 
+async function sendEmailNow({ to, subject, text, html }) {
+  const info = await getTransporter().sendMail({
+    from: SMTP_FROM,
+    to,
+    subject,
+    text,
+    html,
+  });
+  logger.info('Email dispatched', {
+    to,
+    subject,
+    messageId: info.messageId,
+  });
+  return info;
+}
+
+async function processEmailOutbox() {
+  if (outboxBusy || process.env.NODE_ENV === 'test') return;
+  outboxBusy = true;
+  try {
+    const pool = getPool();
+    const [rows] = await pool.query(
+      `SELECT outboxID, recipient, subject, textBody, htmlBody, attempts
+       FROM email_outbox
+       WHERE status = 'pending' AND nextAttemptAt <= NOW()
+       ORDER BY outboxID ASC
+       LIMIT 5`
+    );
+    for (const row of rows) {
+      try {
+        await sendEmailNow({
+          to: row.recipient,
+          subject: row.subject,
+          text: row.textBody,
+          html: row.htmlBody,
+        });
+        await pool.query(
+          "UPDATE email_outbox SET status = 'sent', sentAt = NOW() WHERE outboxID = ?",
+          [row.outboxID]
+        );
+      } catch (err) {
+        const nextAttempts = Number(row.attempts || 0) + 1;
+        const nextStatus = nextAttempts >= 3 ? 'failed' : 'pending';
+        await pool.query(
+          `UPDATE email_outbox
+           SET attempts = ?, status = ?, lastError = ?,
+               nextAttemptAt = DATE_ADD(NOW(), INTERVAL 30 SECOND)
+           WHERE outboxID = ?`,
+          [nextAttempts, nextStatus, String(err.message || err), row.outboxID]
+        );
+        logger.warn('Email outbox attempt failed', {
+          outboxID: row.outboxID,
+          attempts: nextAttempts,
+          error: err.message,
+        });
+      }
+    }
+  } catch {
+    // Outbox table may not exist yet prior to migration
+  } finally {
+    outboxBusy = false;
+  }
+}
+
+function startOutboxWorker() {
+  if (outboxTimer || process.env.NODE_ENV === 'test') return;
+  outboxTimer = setInterval(() => {
+    processEmailOutbox().catch(() => {});
+  }, 15000);
+  outboxTimer.unref();
+}
+
+function stopOutboxWorker() {
+  if (outboxTimer) {
+    clearInterval(outboxTimer);
+    outboxTimer = null;
+  }
+}
+
 /**
- * Send an email via configured SMTP (defaults to local Mailpit on port 1025).
- * Never throws in non-critical notification flows; logs warning if unreachable.
+ * Queue an email via email_outbox (durable retry), falling back to direct send.
  */
 async function sendEmail({ to, subject, text, html }) {
   if (process.env.NODE_ENV === 'test') {
@@ -116,26 +197,27 @@ async function sendEmail({ to, subject, text, html }) {
   }
 
   try {
-    const info = await getTransporter().sendMail({
-      from: SMTP_FROM,
-      to,
-      subject,
-      text,
-      html,
+    const pool = getPool();
+    const [res] = await pool.query(
+      `INSERT INTO email_outbox (recipient, subject, textBody, htmlBody)
+       VALUES (?, ?, ?, ?)`,
+      [to, subject, text || null, html || null]
+    );
+    setImmediate(() => {
+      processEmailOutbox().catch(() => {});
     });
-    logger.info('Email dispatched', {
-      to,
-      subject,
-      messageId: info.messageId,
-    });
-    return info;
-  } catch (error) {
-    logger.warn('Email delivery failed (is Mailpit running on port 1025?)', {
-      to,
-      subject,
-      error: error.message,
-    });
-    return { error: error.message };
+    return { queued: true, outboxID: res.insertId };
+  } catch {
+    try {
+      return await sendEmailNow({ to, subject, text, html });
+    } catch (error) {
+      logger.warn('Email delivery failed (is Mailpit running on port 1025?)', {
+        to,
+        subject,
+        error: error.message,
+      });
+      return { error: error.message };
+    }
   }
 }
 
@@ -436,4 +518,7 @@ module.exports = {
   resolveAdminEmails,
   startDevMailpit,
   stopDevMailpit,
+  startOutboxWorker,
+  stopOutboxWorker,
+  processEmailOutbox,
 };

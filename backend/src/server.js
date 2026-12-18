@@ -2,7 +2,12 @@ require('dotenv').config();
 
 const app = require('./app');
 const logger = require('./shared/utils/logger');
-const { startDevMailpit, stopDevMailpit } = require('./shared/utils/mailer');
+const {
+  startDevMailpit,
+  stopDevMailpit,
+  startOutboxWorker,
+  stopOutboxWorker,
+} = require('./shared/utils/mailer');
 const { closeAllSseClients } = require('./shared/utils/eventStream');
 const { createPool, testConnection, closePool } = require('./shared/database/connection');
 const {
@@ -63,6 +68,7 @@ async function startServer() {
 
   const server = app.listen(PORT, () => {
     startDevMailpit();
+    startOutboxWorker();
     logger.info(`HJM Dental Laboratory API listening on http://localhost:${PORT}`, {
       port: PORT,
       environment: process.env.NODE_ENV || 'development'
@@ -73,6 +79,7 @@ async function startServer() {
   const shutdown = async (signal) => {
     logger.info(`${signal} received. Shutting down gracefully...`);
     stopDevMailpit();
+    stopOutboxWorker();
     closeAllSseClients();
     const forceTimer = setTimeout(() => {
       logger.error('Graceful shutdown timed out; forcing exit.');
