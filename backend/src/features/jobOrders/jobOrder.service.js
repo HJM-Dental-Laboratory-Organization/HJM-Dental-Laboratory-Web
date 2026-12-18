@@ -127,8 +127,15 @@ class JobOrderService {
     try {
       let jobOrders = [];
 
-      // Apply filters
-      if (filters.clientID) {
+      // Apply filters (use SQL LIMIT/OFFSET when pagination params are provided)
+      if (filters.limit !== undefined || filters.offset !== undefined) {
+        jobOrders = await this.jobOrderRepository.findPaged({
+          clientID: filters.clientID,
+          status: filters.status,
+          limit: filters.limit,
+          offset: filters.offset,
+        });
+      } else if (filters.clientID) {
         jobOrders = await this.jobOrderRepository.findByClientId(filters.clientID);
       } else if (filters.status) {
         jobOrders = await this.jobOrderRepository.findByStatus(filters.status);

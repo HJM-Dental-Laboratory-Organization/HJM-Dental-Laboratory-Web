@@ -11,6 +11,36 @@ class JobOrderRepository extends BaseRepository {
     super('joborder');
   }
 
+  async findPaged({ clientID, status, limit = 50, offset = 0 } = {}) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const where = [];
+      const params = [];
+      if (clientID) {
+        where.push('clientID = ?');
+        params.push(Number(clientID));
+      }
+      if (status) {
+        where.push('jobOrderStatus = ?');
+        params.push(String(status));
+      }
+      const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+      const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+      const safeOffset = Math.max(Number(offset) || 0, 0);
+      const [rows] = await connection.query(
+        `SELECT * FROM joborder ${whereSql} ORDER BY jobOrderID DESC LIMIT ? OFFSET ?`,
+        [...params, safeLimit, safeOffset]
+      );
+      return rows;
+    } catch (error) {
+      logger.error('Error in findPaged', { error: error.message });
+      throw error;
+    } finally {
+      if (connection) connection.release();
+    }
+  }
+
   /**
    * Find job orders by client ID
    * @param {number} clientId - Client ID
