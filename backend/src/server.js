@@ -50,7 +50,20 @@ async function runStartupMigrations() {
 /**
  * Initialize database and start Express server
  */
+function validateProductionConfig() {
+  if (process.env.NODE_ENV !== 'production') return;
+  const jwtSecret = process.env.JWT_SECRET || '';
+  if (jwtSecret.length < 32) {
+    throw new Error('Production JWT_SECRET must be at least 32 characters');
+  }
+  const corsOrigins = String(process.env.CORS_ORIGINS || '').trim();
+  if (!corsOrigins || corsOrigins.includes('*')) {
+    throw new Error('Production CORS_ORIGINS must list explicit origins (no *)');
+  }
+}
+
 async function startServer() {
+  validateProductionConfig();
   // Initialize connection pool
   createPool();
 
