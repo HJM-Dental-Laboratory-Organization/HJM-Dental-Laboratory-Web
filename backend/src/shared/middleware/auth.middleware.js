@@ -2,6 +2,35 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { AuthenticationError, AuthorizationError } = require('../utils/errors');
 const logger = require('../utils/logger');
+const { getPool } = require('../database/connection');
+
+const userStatusCache = new Map();
+const USER_STATUS_TTL_MS = 30 * 1000;
+
+async function resolveActiveUserState(userID, fallbackRole) {
+  if (process.env.NODE_ENV === 'test' || !userID) {
+    return { active: true, role: fallbackRole };
+  }
+  const now = Date.now();
+  const cached = userStatusCache.get(userID);
+  if (cached && cached.expiresAt > now) {
+    return cached.state;
+  }
+  try {
+    const pool = getPool();
+    const [[row]] = await pool.query(
+      'SELECT status, role FROM user WHERE userID = ? LIMIT 1',
+      [Number(userID)]
+    );
+    const state = row
+      ? { active: row.status === 'active', role: row.role || fallbackRole }
+      : { active: false, role: fallbackRole };
+    userStatusCache.set(userID, { state, expiresAt: now + USER_STATUS_TTL_MS });
+    return state;
+  } catch {
+    return { active: true, role: fallbackRole };
+  }
+}
 const {
   ROLES,
   LAB_READ_ROLES,
@@ -73,12 +102,16 @@ async function authenticateToken(req, res, next) {
     
     try {
       const decoded = jwt.verify(token, jwtSecret);
-      
+      const state = await resolveActiveUserState(decoded.userID, decoded.role);
+      if (!state.active) {
+        throw new AuthorizationError('Account is suspended or inactive');
+      }
+
       // Attach user data to request object
       req.user = {
         userID: decoded.userID,
         email: decoded.email,
-        role: decoded.role,
+        role: state.role,
         clientID: decoded.clientID || null,
         clinicID: decoded.clinicID || null
       };
