@@ -257,14 +257,22 @@ app.get('/api/search', authenticateToken, async (req, res) => {
   }
 });
 
-// 6. Serve static frontend build in production if present
+// 6. Serve static frontend build in production with immutable cache on hashed assets
 const frontendDistPath = path.join(__dirname, '..', '..', 'frontend', 'dist');
 if (fs.existsSync(frontendDistPath)) {
-  app.use(express.static(frontendDistPath));
+  app.use(
+    '/assets',
+    express.static(path.join(frontendDistPath, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    }),
+  );
+  app.use(express.static(frontendDistPath, { maxAge: 0 }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/health')) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(path.join(frontendDistPath, 'index.html'));
   });
 }
