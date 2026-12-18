@@ -1,6 +1,7 @@
 const express = require('express');
 const JobOrderController = require('./jobOrder.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
+const { idempotency } = require('../../shared/middleware/idempotency.middleware');
 const {
   authenticateToken,
   requireCaseWrite,
@@ -25,6 +26,7 @@ router.post(
   '/',
   authenticateToken,
   requireRole([...CASE_WRITE_ROLES, ...CLIENT_ROLES]),
+  idempotency,
   validateBody(createJobOrderSchema),
   (req, res) => jobOrderController.createJobOrder(req, res)
 );

@@ -1,6 +1,7 @@
 const express = require('express');
 const PaymentController = require('./payment.controller');
 const { validateBody } = require('../../shared/middleware/validator.middleware');
+const { idempotency } = require('../../shared/middleware/idempotency.middleware');
 const {
   authenticateToken,
   requireLabRead,
@@ -24,6 +25,7 @@ router.post(
   '/',
   authenticateToken,
   requireCaseWrite,
+  idempotency,
   validateBody(createPaymentSchema),
   (req, res) => paymentController.createPayment(req, res)
 );
