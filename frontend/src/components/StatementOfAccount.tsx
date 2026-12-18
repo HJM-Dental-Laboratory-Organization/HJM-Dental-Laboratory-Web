@@ -6,7 +6,7 @@ import { clientService, jobOrderService } from '../services'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
 import { formatShortDate } from '../shared/utils/dateUtils'
-import { extractList } from '../shared/utils/apiHelpers'
+import { extractList, makeIdempotencyKey } from '../shared/utils/apiHelpers'
 import {
   deriveDrNo,
   estimateCaseUnitAndTotal,
@@ -212,13 +212,17 @@ const StatementOfAccount: React.FC = () => {
       const notes = `Method: ${payMode}${
         payRef.trim() ? ` | Ref: ${payRef.trim()}` : ''
       }`
-      await api.post('/payments', {
-        jobOrderID: Number(payOrderId),
-        amount: amt,
-        status: 'completed',
-        paymentDate: new Date().toISOString(),
-        notes,
-      })
+      await api.post(
+        '/payments',
+        {
+          jobOrderID: Number(payOrderId),
+          amount: amt,
+          status: 'completed',
+          paymentDate: new Date().toISOString(),
+          notes,
+        },
+        { headers: { 'Idempotency-Key': makeIdempotencyKey() } },
+      )
       show(`Recorded ₱${amt.toLocaleString()} (${payMode}) payment.`, 'success')
       setPayModalOpen(false)
       await loadData()

@@ -1,6 +1,7 @@
 import { api } from './axiosInstance'
 import { API_ENDPOINTS } from '../constants'
 import { JobOrder } from '../types/api'
+import { makeIdempotencyKey } from '../shared/utils/apiHelpers'
 
 /**
  * Job Orders API service module
@@ -17,8 +18,10 @@ export const jobOrderService = {
     return response.data
   },
 
-  create: async (jobOrder: Partial<JobOrder>) => {
-    const response = await api.post(API_ENDPOINTS.JOB_ORDERS, jobOrder)
+  create: async (jobOrder: Partial<JobOrder>, idempotencyKey = makeIdempotencyKey()) => {
+    const response = await api.post(API_ENDPOINTS.JOB_ORDERS, jobOrder, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    })
     return response.data
   },
 
