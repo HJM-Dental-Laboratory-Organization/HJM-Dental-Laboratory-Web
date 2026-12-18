@@ -15,7 +15,7 @@ class JobOrderRepository extends BaseRepository {
     let connection;
     try {
       connection = await this.pool.getConnection();
-      const where = [];
+      const where = ['archivedAt IS NULL'];
       const params = [];
       if (clientID) {
         where.push('clientID = ?');
@@ -51,7 +51,7 @@ class JobOrderRepository extends BaseRepository {
     try {
       connection = await this.pool.getConnection();
       const [rows] = await connection.execute(
-        'SELECT * FROM joborder WHERE clientID = ? ORDER BY dateAdded DESC',
+        'SELECT * FROM joborder WHERE clientID = ? AND archivedAt IS NULL ORDER BY dateAdded DESC',
         [clientId]
       );
       return rows;
@@ -78,7 +78,7 @@ class JobOrderRepository extends BaseRepository {
     try {
       connection = await this.pool.getConnection();
       const [rows] = await connection.execute(
-        'SELECT * FROM joborder WHERE jobOrderStatus = ? ORDER BY dateAdded DESC',
+        'SELECT * FROM joborder WHERE jobOrderStatus = ? AND archivedAt IS NULL ORDER BY dateAdded DESC',
         [status]
       );
       return rows;
@@ -106,7 +106,7 @@ class JobOrderRepository extends BaseRepository {
     try {
       connection = await this.pool.getConnection();
       const [rows] = await connection.execute(
-        'SELECT * FROM joborder WHERE dateAdded >= ? AND dateAdded <= ? ORDER BY dateAdded DESC',
+        'SELECT * FROM joborder WHERE dateAdded >= ? AND dateAdded <= ? AND archivedAt IS NULL ORDER BY dateAdded DESC',
         [startDate, endDate]
       );
       return rows;
@@ -121,6 +121,38 @@ class JobOrderRepository extends BaseRepository {
       if (connection) {
         connection.release();
       }
+    }
+  }
+  async findActiveAll() {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const [rows] = await connection.execute(
+        'SELECT * FROM joborder WHERE archivedAt IS NULL ORDER BY jobOrderID DESC'
+      );
+      return rows;
+    } catch (error) {
+      logger.error('Error in findActiveAll', { error: error.message });
+      throw error;
+    } finally {
+      if (connection) connection.release();
+    }
+  }
+
+  async softDelete(jobOrderId) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const [result] = await connection.execute(
+        'UPDATE joborder SET archivedAt = NOW() WHERE jobOrderID = ? AND archivedAt IS NULL',
+        [jobOrderId]
+      );
+      return result.affectedRows > 0;
+    } catch (error) {
+      logger.error('Error in softDelete', { jobOrderId, error: error.message });
+      throw error;
+    } finally {
+      if (connection) connection.release();
     }
   }
 }

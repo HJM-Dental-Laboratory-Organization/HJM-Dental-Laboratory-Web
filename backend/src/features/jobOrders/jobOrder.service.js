@@ -145,7 +145,7 @@ class JobOrderService {
           new Date(filters.endDate)
         );
       } else {
-        jobOrders = await this.jobOrderRepository.findAll();
+        jobOrders = await this.jobOrderRepository.findActiveAll();
       }
 
       logger.info('Retrieved job orders', {
@@ -288,7 +288,7 @@ class JobOrderService {
       }
 
       // Delete job order
-      const success = await this.jobOrderRepository.delete(jobOrderId);
+      const success = await this.jobOrderRepository.softDelete(jobOrderId);
 
       if (success) {
         logger.info('Job order deleted', {

@@ -137,7 +137,8 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
              c.clientName AS client_name
       FROM joborder j
       LEFT JOIN client c ON c.clientID = j.clientID
-      WHERE j.jobOrderStatus IN ('new', 'needs-review', 'in-progress', 'in progress', 'accepted')
+      WHERE j.archivedAt IS NULL
+        AND j.jobOrderStatus IN ('new', 'needs-review', 'in-progress', 'in progress', 'accepted')
         AND j.dueDate IS NOT NULL
         AND j.dueDate <= DATE_ADD(NOW(), INTERVAL 1 DAY)
         ${clientFilter}
@@ -149,7 +150,7 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
              c.clientName AS client_name
       FROM joborder j
       LEFT JOIN client c ON c.clientID = j.clientID
-      WHERE 1=1 ${clientFilter}
+      WHERE j.archivedAt IS NULL ${clientFilter}
       ORDER BY j.jobOrderID DESC
       LIMIT ?`;
 
@@ -218,8 +219,8 @@ app.get('/api/search', authenticateToken, async (req, res) => {
     const like = `%${q}%`;
     const clientScoped = isClientRole(req.user) && req.user?.clientID;
     const caseWhere = clientScoped
-      ? 'clientID = ? AND (CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)'
-      : '(CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)';
+      ? 'archivedAt IS NULL AND clientID = ? AND (CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)'
+      : 'archivedAt IS NULL AND (CAST(jobOrderID AS CHAR) LIKE ? OR patientName LIKE ? OR jobOrderDescription LIKE ?)';
     const caseParams = clientScoped
       ? [Number(req.user.clientID), like, like, like]
       : [like, like, like];

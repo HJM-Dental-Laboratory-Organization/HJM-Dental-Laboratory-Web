@@ -58,8 +58,8 @@ async function GetPickups(req, res) {
     const pool = getPool();
     const isClient = isClientRole(req.user) && req.user?.clientID;
     const sql = isClient
-      ? 'SELECT * FROM pickup_requests WHERE clientID = ? ORDER BY pickupID DESC'
-      : 'SELECT * FROM pickup_requests ORDER BY pickupID DESC';
+      ? 'SELECT * FROM pickup_requests WHERE clientID = ? AND archivedAt IS NULL ORDER BY pickupID DESC'
+      : 'SELECT * FROM pickup_requests WHERE archivedAt IS NULL ORDER BY pickupID DESC';
     const params = isClient ? [req.user.clientID] : [];
     const [rows] = await pool.query(sql, params);
     return sendSuccess(res, rows.map(formatRow), 200);
@@ -230,7 +230,7 @@ async function DeletePickup(req, res) {
     }
 
     const [result] = await pool.query(
-      'DELETE FROM pickup_requests WHERE pickupID = ?',
+      'UPDATE pickup_requests SET archivedAt = NOW() WHERE pickupID = ? AND archivedAt IS NULL',
       [id]
     );
     if (result.affectedRows === 0) {
