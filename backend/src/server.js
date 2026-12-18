@@ -56,7 +56,7 @@ async function startServer() {
 
   // Verify DB connectivity & run migrations (non-blocking if DB is temporarily offline in dev)
   try {
-    await testConnection(2, 500);
+    await testConnection(5, 1000);
     if (process.env.AUTO_MIGRATE !== 'false') {
       await runStartupMigrations();
     }

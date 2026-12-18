@@ -84,6 +84,13 @@ const healthHandler = async (req, res) => {
   }
 };
 
+const liveHandler = (req, res) =>
+  sendSuccess(res, { status: 'alive', uptime: Math.round(process.uptime()) }, 200);
+
+app.get('/health/live', liveHandler);
+app.get('/api/health/live', liveHandler);
+app.get('/health/ready', healthHandler);
+app.get('/api/health/ready', healthHandler);
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 
