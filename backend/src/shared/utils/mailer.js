@@ -109,24 +109,59 @@ function getTransporter() {
   return transporter;
 }
 
+const smtpBreaker = {
+  failures: 0,
+  openedAt: 0,
+  threshold: 5,
+  cooldownMs: 60000,
+  isOpen() {
+    if (this.failures < this.threshold) return false;
+    if (Date.now() - this.openedAt >= this.cooldownMs) return false;
+    return true;
+  },
+  recordSuccess() {
+    if (this.failures > 0) {
+      logger.info('SMTP circuit breaker closed');
+    }
+    this.failures = 0;
+    this.openedAt = 0;
+  },
+  recordFailure(errMsg) {
+    this.failures += 1;
+    if (this.failures >= this.threshold && !this.openedAt) {
+      this.openedAt = Date.now();
+      logger.warn('SMTP circuit breaker opened (60s cooldown)', { error: errMsg });
+    }
+  },
+};
+
 async function sendEmailNow({ to, subject, text, html }) {
-  const info = await getTransporter().sendMail({
-    from: SMTP_FROM,
-    to,
-    subject,
-    text,
-    html,
-  });
-  logger.info('Email dispatched', {
-    to,
-    subject,
-    messageId: info.messageId,
-  });
-  return info;
+  if (smtpBreaker.isOpen()) {
+    throw new Error('SMTP circuit breaker open');
+  }
+  try {
+    const info = await getTransporter().sendMail({
+      from: SMTP_FROM,
+      to,
+      subject,
+      text,
+      html,
+    });
+    smtpBreaker.recordSuccess();
+    logger.info('Email dispatched', {
+      to,
+      subject,
+      messageId: info.messageId,
+    });
+    return info;
+  } catch (err) {
+    smtpBreaker.recordFailure(err.message);
+    throw err;
+  }
 }
 
 async function processEmailOutbox() {
-  if (outboxBusy || process.env.NODE_ENV === 'test') return;
+  if (outboxBusy || process.env.NODE_ENV === 'test' || smtpBreaker.isOpen()) return;
   outboxBusy = true;
   try {
     const pool = getPool();
