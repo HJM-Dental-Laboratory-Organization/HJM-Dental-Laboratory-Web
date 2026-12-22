@@ -162,7 +162,7 @@ const DashboardDB: React.FC = () => {
           subtitle="Latest prescription cases received from partner dental clinics"
           action={
             <Link
-              to="/in"
+              to="/admin/in"
               style={{
                 fontSize: '0.85rem',
                 fontWeight: 600,
@@ -192,7 +192,7 @@ const DashboardDB: React.FC = () => {
               title="No active cases found"
               message="New patient prescriptions will appear here once submitted."
               action={
-                <Link to="/in/new" className="hjm-btn hjm-btn--primary" style={{ textDecoration: 'none' }}>
+                <Link to="/admin/in/new" className="hjm-btn hjm-btn--primary" style={{ textDecoration: 'none' }}>
                   Create First Job Order
                 </Link>
               }
@@ -236,7 +236,7 @@ const DashboardDB: React.FC = () => {
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <Link
-                            to="/in"
+                            to="/admin/in"
                             className="hjm-btn hjm-btn--secondary hjm-btn--md"
                             style={{ textDecoration: 'none', padding: '4px 10px', fontSize: '0.82rem' }}
                           >
