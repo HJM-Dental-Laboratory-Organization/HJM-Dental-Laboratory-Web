@@ -6,6 +6,8 @@ dist/
 .vscode/
 *.db
 .env
+.env.*
+!.env.example
 GEMINI.md
 Persona.md
 
