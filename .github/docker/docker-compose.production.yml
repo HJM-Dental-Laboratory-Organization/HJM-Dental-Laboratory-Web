@@ -21,7 +21,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ../../backend
     image: ${BACKEND_IMAGE:-hjm-backend:latest}
     container_name: hjm-backend-production
     restart: unless-stopped
@@ -46,7 +46,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ../../frontend
       args:
         VITE_API_URL: ${PRODUCTION_API_URL:-/api}
         VITE_ENV: production
@@ -63,8 +63,8 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/nginx.production.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ../../nginx/nginx.production.conf:/etc/nginx/nginx.conf:ro
+      - ../../nginx/ssl:/etc/nginx/ssl:ro
     depends_on:
       - frontend
       - backend

@@ -102,8 +102,8 @@ jobs:
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           script: |
             cd /app/hjm-dental
-            docker compose -f docker-compose.production.yml pull
-            docker compose -f docker-compose.production.yml up -d
+            docker compose -f .github/docker/docker-compose.production.yml pull
+            docker compose -f .github/docker/docker-compose.production.yml up -d
 
       - name: Health check
         if: ${{ inputs.deploy_to_server && vars.PRODUCTION_URL != '' }}
