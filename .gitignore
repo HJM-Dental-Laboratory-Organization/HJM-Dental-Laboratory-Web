@@ -3,6 +3,7 @@ server/node_modules/
 server/data/
 *.log
 dist/
+coverage/
 .vscode/
 *.db
 .env
