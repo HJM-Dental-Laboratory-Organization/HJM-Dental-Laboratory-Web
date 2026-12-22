@@ -136,7 +136,6 @@ const LandingPage: React.FC = () => {
                 objectFit: 'contain',
                 bgcolor: '#fff',
                 p: 0.5,
-                border: `1px solid ${c.border}`,
               }}
             />
             <Box>

@@ -113,12 +113,10 @@ const Login: React.FC = () => {
               borderRadius: '16px',
               bgcolor: '#FFFFFF',
               p: '8px 14px',
-              border: '1px solid rgba(255,255,255,0.28)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '26px',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
             }}
           >
             <img
@@ -178,7 +176,6 @@ const Login: React.FC = () => {
                 height: 74,
                 borderRadius: '14px',
                 bgcolor: '#FFFFFF',
-                border: `1px solid ${c.border}`,
                 p: '6px 10px',
                 alignItems: 'center',
                 justifyContent: 'center',

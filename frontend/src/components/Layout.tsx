@@ -236,12 +236,10 @@ export default function Layout() {
                 height: sidebarCollapsed ? 44 : 74,
                 borderRadius: '14px',
                 bgcolor: '#FFFFFF',
-                border: `1px solid ${c.border}`,
                 p: sidebarCollapsed ? '4px' : '6px 10px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
                 transition: 'all 0.25s ease',
                 flexShrink: 0,
               }}

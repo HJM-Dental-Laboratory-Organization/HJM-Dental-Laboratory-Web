@@ -316,13 +316,11 @@ export default function ClientPortal() {
               width: sidebarCollapsed ? 48 : 112,
               height: sidebarCollapsed ? 44 : 74,
               borderRadius: '14px',
-              border: `1px solid ${c.border}`,
               bgcolor: '#FFFFFF',
               p: sidebarCollapsed ? '4px' : '6px 10px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
             }}
           >
             <img
