@@ -18,7 +18,7 @@ export const SnackbarNotification: React.FC<SnackbarNotificationProps> = ({
   message,
   severity,
   onClose,
-  autoHideDuration = 6000,
+  autoHideDuration = 3500,
 }) => {
   return (
     <Snackbar
@@ -26,7 +26,7 @@ export const SnackbarNotification: React.FC<SnackbarNotificationProps> = ({
       autoHideDuration={autoHideDuration}
       onClose={onClose}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      sx={{ top: '24px !important', right: '24px !important', zIndex: 9999 }}
+      sx={{ top: '76px !important', right: '24px !important', zIndex: 9999 }}
     >
       <Alert
         onClose={onClose}

@@ -232,15 +232,23 @@ export function useToast() {
     setState({ open: true, message, tone })
   }, [])
 
+  React.useEffect(() => {
+    if (!state.open) return
+    const timer = window.setTimeout(() => {
+      setState((s) => ({ ...s, open: false }))
+    }, 3500)
+    return () => window.clearTimeout(timer)
+  }, [state.open, state.message, state.tone])
+
   const toast = (
     <Snackbar
       open={state.open}
-      autoHideDuration={6000}
+      autoHideDuration={3500}
       onClose={(_, reason) => {
         if (reason !== 'clickaway') setState((s) => ({ ...s, open: false }))
       }}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      sx={{ top: '24px !important', right: '24px !important', zIndex: 9999 }}
+      sx={{ top: '76px !important', right: '24px !important', zIndex: 9999 }}
     >
       <Alert
         variant="filled"
