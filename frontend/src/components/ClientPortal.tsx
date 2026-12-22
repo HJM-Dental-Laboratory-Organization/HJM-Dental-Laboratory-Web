@@ -313,16 +313,16 @@ export default function ClientPortal() {
         >
           <Box
             sx={{
-              width: sidebarCollapsed ? 48 : 68,
-              height: sidebarCollapsed ? 48 : 68,
-              borderRadius: '50%',
-              border: `2px solid ${c.primary}`,
+              width: sidebarCollapsed ? 48 : 112,
+              height: sidebarCollapsed ? 44 : 74,
+              borderRadius: '14px',
+              border: `1px solid ${c.border}`,
               bgcolor: '#FFFFFF',
+              p: sidebarCollapsed ? '4px' : '6px 10px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              overflow: 'hidden',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
             }}
           >
             <img
@@ -332,7 +332,6 @@ export default function ClientPortal() {
                 width: '100%',
                 height: '100%',
                 objectFit: 'contain',
-                transform: 'translate(-2px, 2px) scale(1.25)',
                 display: 'block',
               }}
             />

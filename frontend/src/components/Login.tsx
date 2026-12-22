@@ -108,17 +108,17 @@ const Login: React.FC = () => {
           <Box
             aria-hidden
             sx={{
-              width: 96,
-              height: 96,
-              borderRadius: '50%',
+              width: 132,
+              height: 88,
+              borderRadius: '16px',
               bgcolor: '#FFFFFF',
-              border: '3px solid rgba(255,255,255,0.28)',
+              p: '8px 14px',
+              border: '1px solid rgba(255,255,255,0.28)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '26px',
               boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-              overflow: 'hidden',
             }}
           >
             <img
@@ -128,7 +128,6 @@ const Login: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 objectFit: 'contain',
-                transform: 'translate(-2px, 2px) scale(1.25)',
                 display: 'block',
               }}
             />
@@ -175,15 +174,15 @@ const Login: React.FC = () => {
               aria-hidden
               sx={{
                 display: { xs: 'flex', md: 'none' },
-                width: 72,
-                height: 72,
-                borderRadius: '50%',
+                width: 112,
+                height: 74,
+                borderRadius: '14px',
                 bgcolor: '#FFFFFF',
-                border: `2px solid ${c.primary}`,
+                border: `1px solid ${c.border}`,
+                p: '6px 10px',
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 18px',
-                overflow: 'hidden',
               }}
             >
               <img
@@ -193,7 +192,6 @@ const Login: React.FC = () => {
                   width: '100%',
                   height: '100%',
                   objectFit: 'contain',
-                  transform: 'translate(-2px, 2px) scale(1.25)',
                   display: 'block',
                 }}
               />
