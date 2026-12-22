@@ -1,53 +1,100 @@
+# HJM Dental Laboratory Management Information System (MIS)
 
-# HJM Dental Laboratory Management System
+Full-stack web platform for **HJM Dental Laboratory Co. Inc.** (Pasay City) covering partner clinic prescription intake, laboratory case tracking, courier dispatch, billing/Statements of Account, and system administration.
+
+## Tech Stack
+
+- **Frontend:** React 18, TypeScript, Vite, Material UI, Tailwind CSS, Axios, Lucide Icons
+- **Backend:** Node.js 20, Express, MySQL 8 (`mysql2`), JWT Authentication, Zod, Nodemailer, Winston
+- **Realtime & Reliability:** Server-Sent Events (`/api/events/stream`), `Idempotency-Key` middleware, SMTP circuit breaker, DB outbox queue, rate limiting
+- **Testing & Tooling:** Jest, React Testing Library, Playwright, ESLint, Prettier
+- **Deployment:** Docker (`backend/Dockerfile`, `frontend/Dockerfile`, `.github/docker/docker-compose.production.yml`), Nginx, GitHub Actions
+
+## Portals & Core Features
+
+- **Public & Auth:** Landing Page (`/`), Login (`/login`), Clinic Registration (`/register`), Password Reset, and Staff Invite Acceptance (`/accept-invite`).
+- **Lab & Admin Workspace (`/admin`):**
+  - **Home:** Live KPI summary, recent job orders, and quick workflow actions.
+  - **In-Cases (`/admin/in`, `/admin/in/new`):** Intake review, dentist/status filtering, `CaseDetailModal`, accept/decline with reason, and custom A4 HTML case report printing.
+  - **Dispatch & Logistics (`/admin/out`):** Unified outbound cases, courier pick-up monitoring, and Delivery Receipt (DR) printing.
+  - **Due Date Monitoring (`/admin/due`):** Overdue and upcoming deadline tracking with automated email alerts.
+  - **Statement of Account (`/admin/statement`):** Clinic billing ledger, payment recording, and printable SOA.
+  - **Price List & Dentists (`/admin/prices`, `/admin/external`):** Service catalog and partner clinic directory.
+  - **Settings & Invites (`/admin/settings`, `/admin/invite`):** Theme toggle (light/dark) and staff onboarding.
+- **Client / Dentist Portal (`/portal`):** Submit Digital Rx (with 100-word clinical note cap), track real-time status updates via SSE toasts and Notification Center, and request courier pick-ups.
+- **System Administrator Console (`/system`):** Manage users and roles, inspect `/api/health` readiness, and view audit logs (restricted from modifying lab cases).
 
 ## Project Structure
 
-- `backend/` — Node.js + Express REST API, MySQL database (schema matches ERD). Includes seed scripts and all endpoints for clients, clinics, job orders, and dashboard stats.
-- `frontend/` — React (Vite, TypeScript, Material UI). Modern dashboard UI with sidebar navigation, dark/light theme toggle, and all dashboard sections as components.
-
-## Quick Start (Windows PowerShell)
-
-### 1. Backend Setup
-
-```powershell
-cd .\backend
-npm install
-npm run seed    # Seeds MySQL database with sample data
-npm start       # Starts API server on http://localhost:3000
+```text
+.
+├── backend/
+│   ├── migrations/          # Numbered MySQL migrations (001–010) & CLI runner
+│   ├── scripts/             # Admin/sysadmin/seed utilities
+│   ├── src/
+│   │   ├── features/        # Modular routes, controllers, services, repositories, tests
+│   │   ├── shared/          # DB pool, auth/RBAC, idempotency, rate limiter, mailer, logger
+│   │   ├── app.js
+│   │   └── server.js        # API server entry point (port 5000)
+│   └── Dockerfile
+├── frontend/
+│   ├── e2e/                 # Playwright E2E specs
+│   ├── src/
+│   │   ├── components/      # Route views & shared UI screens
+│   │   ├── features/        # Modular feature components (auth, inCases, layout)
+│   │   ├── shared/          # UI primitives, hooks, constants, print/date helpers
+│   │   └── theme/           # Light/dark design tokens
+│   └── Dockerfile
+├── nginx/                   # Reverse proxy configuration
+└── .github/
+    ├── docker/              # docker-compose.production.yml
+    └── workflows/           # CI checks, maintenance, manual deploy-production.yml
 ```
 
-### 2. Frontend Setup
+## Local Development Setup
 
-```powershell
-cd .\frontend
+### Prerequisites
+- Node.js 20+
+- MySQL 8.0+
+
+### 1. Backend (`http://localhost:5000`)
+
+Configure `backend/.env` with your local MySQL and JWT settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`, `JWT_SECRET`, `FRONTEND_URL`), then run:
+
+```bash
+cd backend
 npm install
-npm run dev     # Starts Vite dev server on http://localhost:5173
+npm run migrate
+npm run dev
 ```
 
-## Features
+In development, Mailpit auto-starts for email testing (`http://localhost:8025` UI / `1025` SMTP).
 
-- Dashboard UI matches provided HTML design (React + MUI)
-- Sidebar navigation for all sections: Home, In-Cases, Out-Cases, Price List, Due Date, Statement of Account, Pick-up Monitoring, Settings, About Us
-- All dashboard sections implemented as React components (no pages directory)
-- Dark/light theme toggle in sidebar
-- API endpoints for clients, clinics, job orders, dashboard stats
-- MySQL database seeded with sample data
+### 2. Frontend (`http://localhost:3000`)
 
-## Usage
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-1. Start backend and frontend servers as above.
-2. Open [http://localhost:5173](http://localhost:5173) in your browser.
-3. Use sidebar to navigate between dashboard sections. All buttons are functional (UI only).
-4. Backend API is available at [http://localhost:3000/api](http://localhost:3000/api).
+Vite dev server runs on `http://localhost:3000` and proxies `/api` requests to `http://localhost:5000`.
 
-## Development Notes
+## Testing & Build
 
-- Frontend uses React Router for navigation; all routes use components from `src/components`.
-- Backend uses MySQL (see ERD for schema). Seed script populates sample data.
-- API endpoints: `/api/clients`, `/api/clinics`, `/api/joborders`, `/api/stats/dashboard`, etc.
-- Frontend proxies API calls to backend during development.
+```bash
+# Backend unit & property tests
+npm --prefix backend test
 
-- 
----
-For questions or further improvements, contact the maintainer.
+# Frontend unit tests
+npm --prefix frontend run test:run
+
+# Frontend production typecheck & bundle
+npm --prefix frontend run build
+```
+
+## Production Deployment
+
+Production builds are containerized using `backend/Dockerfile`, `frontend/Dockerfile`, and `.github/docker/docker-compose.production.yml` (`mysql`, `backend`, `frontend`, `nginx`).
+
+GitHub Actions production deployment (`.github/workflows/deploy-production.yml`) is configured for **manual dispatch only** (`workflow_dispatch`) to prevent unintended auto-deployments.
