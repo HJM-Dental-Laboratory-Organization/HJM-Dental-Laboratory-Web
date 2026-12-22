@@ -126,7 +126,11 @@ const DashboardDue: React.FC = () => {
 
       setDueItems(activeDue)
     } catch {
-      setError('Failed to load due dates from database.')
+      setError(
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'You are offline. Due dates will refresh when your connection returns.'
+          : 'Could not load due dates. Please try again.',
+      )
     } finally {
       setIsLoading(false)
     }

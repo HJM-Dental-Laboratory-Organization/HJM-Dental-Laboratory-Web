@@ -139,7 +139,11 @@ const DashboardDB: React.FC = () => {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.9rem' }}>
             <AlertCircle size={20} color={c.warning} />
-            <span>Could not refresh live statistics. Check your network or database.</span>
+            <span>
+              {typeof navigator !== 'undefined' && !navigator.onLine
+                ? 'You are offline. Live statistics will refresh when your connection returns.'
+                : 'Could not refresh live statistics. Please try again.'}
+            </span>
           </Box>
           <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
             Retry
