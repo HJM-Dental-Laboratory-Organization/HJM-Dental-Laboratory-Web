@@ -295,27 +295,30 @@ describe('ResetPasswordForm Component', () => {
 
     it('should redirect to login after successful submission', async () => {
       jest.useFakeTimers()
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
 
-      render(<ResetPasswordForm />)
+      try {
+        render(<ResetPasswordForm />)
 
-      const passwordInput = screen.getByPlaceholderText('Enter your new password')
-      const confirmPasswordInput = screen.getByPlaceholderText('Confirm your new password')
+        const passwordInput = screen.getByPlaceholderText('Enter your new password')
+        const confirmPasswordInput = screen.getByPlaceholderText('Confirm your new password')
 
-      await userEvent.type(passwordInput, 'Password123')
-      await userEvent.type(confirmPasswordInput, 'Password123')
+        await user.type(passwordInput, 'Password123')
+        await user.type(confirmPasswordInput, 'Password123')
 
-      const submitButton = screen.getByRole('button', { name: /reset password/i })
-      fireEvent.click(submitButton)
+        const submitButton = screen.getByRole('button', { name: /reset password/i })
+        fireEvent.click(submitButton)
 
-      await waitFor(() => {
-        expect(mockAddNotification).toHaveBeenCalled()
-      })
+        await waitFor(() => {
+          expect(mockAddNotification).toHaveBeenCalled()
+        })
 
-      jest.advanceTimersByTime(3000)
+        jest.advanceTimersByTime(3000)
 
-      expect(mockNavigate).toHaveBeenCalledWith('/login')
-
-      jest.useRealTimers()
+        expect(mockNavigate).toHaveBeenCalledWith('/login')
+      } finally {
+        jest.useRealTimers()
+      }
     }, 10000)
   })
 

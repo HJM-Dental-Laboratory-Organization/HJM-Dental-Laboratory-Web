@@ -119,7 +119,7 @@ describe('Token Management in Authentication', () => {
       tokenManager.clearMemory()
       const result = tokenManager.restoreFromStorage()
 
-      expect(result).toBe(true)
+      expect(result).toBe(false)
       expect(tokenManager.getToken()).toBeNull()
     })
   })

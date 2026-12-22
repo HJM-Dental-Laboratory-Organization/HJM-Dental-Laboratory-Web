@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react'
 import { api } from '../services/axiosInstance'
@@ -36,32 +37,39 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const authEpochRef = useRef(0)
 
   /**
    * Initialize auth state from localStorage on mount
    * Restores user session if token exists
    */
   useEffect(() => {
-    // Restore tokens from storage to memory
-    tokenManager.restoreFromStorage()
+    try {
+      tokenManager.restoreFromStorage()
 
-    const storedToken =
-      tokenManager.getToken() ||
-      localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) ||
-      localStorage.getItem('auth_token')
-    const storedUser = localStorage.getItem(STORAGE_KEYS.USER)
+      const storedToken =
+        tokenManager.getToken() ||
+        localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) ||
+        localStorage.getItem('auth_token')
+      const storedUser = localStorage.getItem(STORAGE_KEYS.USER)
 
-    if (storedToken && storedUser) {
-      try {
-        setToken(storedToken)
-        setUser(JSON.parse(storedUser))
-      } catch (error) {
-        console.error('Failed to restore auth state:', error)
-        tokenManager.clearAllTokens()
-        localStorage.removeItem(STORAGE_KEYS.USER)
-        setToken(null)
-        setUser(null)
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser)
+        if (storedToken) {
+          setToken(storedToken)
+          setUser(parsedUser)
+        }
       }
+    } catch (error) {
+      console.error('Failed to restore auth state:', error)
+      tokenManager.clearAllTokens()
+      try {
+        localStorage.removeItem(STORAGE_KEYS.USER)
+      } catch {
+        // Ignore storage errors during cleanup
+      }
+      setToken(null)
+      setUser(null)
     }
 
     setIsLoading(false)
@@ -73,10 +81,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    */
   const login = useCallback(
     async (email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> => {
+      const epoch = authEpochRef.current
       setIsLoading(true)
       try {
         const credentials: LoginCredentials = { email, password }
         const response = await api.post(API_ENDPOINTS.LOGIN, credentials)
+        if (epoch !== authEpochRef.current) {
+          return { success: false, error: 'Login cancelled' }
+        }
 
         const responseData = response.data?.data || response.data
         const newToken = responseData?.token
@@ -112,6 +124,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * Removes token and user from state and localStorage
    */
   const logout = useCallback(() => {
+    authEpochRef.current += 1
     setUser(null)
     setToken(null)
 
@@ -119,8 +132,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     tokenManager.clearAllTokens()
 
     // Clear user data
-    localStorage.removeItem(STORAGE_KEYS.USER)
-    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+    try {
+      localStorage.removeItem(STORAGE_KEYS.USER)
+      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+    } catch {
+      // Ignore storage removal errors
+    }
 
     // Redirect to login page
     window.location.href = '/login'
@@ -159,6 +176,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         if (newToken) {
           tokenManager.storeToken(newToken)
+          localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, newToken)
           setToken(newToken)
         }
 

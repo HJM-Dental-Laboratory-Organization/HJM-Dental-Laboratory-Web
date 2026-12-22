@@ -195,24 +195,27 @@ describe('ForgotPasswordForm Component', () => {
 
     it('should redirect to login after successful submission', async () => {
       jest.useFakeTimers()
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
 
-      render(<ForgotPasswordForm />)
+      try {
+        render(<ForgotPasswordForm />)
 
-      const emailInput = screen.getByPlaceholderText('Enter your email')
-      await userEvent.type(emailInput, 'test@example.com')
+        const emailInput = screen.getByPlaceholderText('Enter your email')
+        await user.type(emailInput, 'test@example.com')
 
-      const submitButton = screen.getByRole('button', { name: /send reset link/i })
-      fireEvent.click(submitButton)
+        const submitButton = screen.getByRole('button', { name: /send reset link/i })
+        fireEvent.click(submitButton)
 
-      await waitFor(() => {
-        expect(mockAddNotification).toHaveBeenCalled()
-      })
+        await waitFor(() => {
+          expect(mockAddNotification).toHaveBeenCalled()
+        })
 
-      jest.advanceTimersByTime(3000)
+        jest.advanceTimersByTime(3000)
 
-      expect(mockNavigate).toHaveBeenCalledWith('/login')
-
-      jest.useRealTimers()
+        expect(mockNavigate).toHaveBeenCalledWith('/login')
+      } finally {
+        jest.useRealTimers()
+      }
     }, 10000)
   })
 

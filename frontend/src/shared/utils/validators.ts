@@ -283,7 +283,8 @@ export const validateMatch = (
   fieldName: string = 'Field',
 ): ValidationResult => {
   if (value !== matchValue) {
-    return { isValid: false, error: `${fieldName} does not match` }
+    const verb = fieldName.endsWith('s') ? 'do' : 'does'
+    return { isValid: false, error: `${fieldName} ${verb} not match` }
   }
 
   return { isValid: true }
