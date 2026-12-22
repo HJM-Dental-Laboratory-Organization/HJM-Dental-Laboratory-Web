@@ -3,11 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { Box, Container } from '@mui/material'
 import {
   ArrowRight,
-  CalendarClock,
   CheckCircle2,
   ClipboardList,
+  FileText,
   LogIn,
-  ShieldCheck,
+  MapPin,
+  Moon,
+  Phone,
+  Sun,
   Truck,
   UserPlus,
 } from 'lucide-react'
@@ -22,26 +25,61 @@ const ROLE_HOME: Record<string, string> = {
   dentist: '/portal',
 }
 
-const WORKFLOW_STEPS = [
+const PIPELINE_ROWS = [
   {
+    step: '01',
     icon: ClipboardList,
-    title: '1. Digital Rx & Intake',
-    desc: 'Partner clinics submit prescriptions online with shade, units, and target due dates.',
+    title: 'Digital Rx Intake',
+    meta: 'Tooth chart, shade, & target due date',
+    tag: 'Clinic Portal',
   },
   {
+    step: '02',
     icon: CheckCircle2,
-    title: '2. Lab Bench & QC',
-    desc: 'Technicians track CAD/CAM milling, ceramic layering, and quality inspection milestones.',
+    title: 'Production & QC',
+    meta: 'PFM, Zirconia, flexibles, & quality check',
+    tag: 'Lab Bench',
   },
   {
+    step: '03',
     icon: Truck,
-    title: '3. Dispatch & Sign-Off',
-    desc: 'Coordinate impression pick-ups, courier assignment, and clinic delivery sign-offs.',
+    title: 'Pick-Up & Dispatch',
+    meta: 'Courier assignment & Delivery Receipt (DR)',
+    tag: 'Logistics',
   },
   {
-    icon: CalendarClock,
-    title: '4. Live Turnaround',
-    desc: 'Real-time status updates, overdue alerts, and statement of account tracking.',
+    step: '04',
+    icon: FileText,
+    title: 'Statement of Account',
+    meta: 'Consolidated clinic billing & payment ledger',
+    tag: 'Billing',
+  },
+]
+
+const CAPABILITIES = [
+  {
+    label: 'Fixed Prosthodontics',
+    items: [
+      'PFM-FPD & Tilite Crowns',
+      'Zirconia & E-Max Restorations',
+      'Plastic & Porcelain Jackets',
+    ],
+  },
+  {
+    label: 'Removable & Ortho',
+    items: [
+      'Flexible Dentures & Stayplates',
+      'Hawley & Invisible Retainers',
+      'Bite Planes & Pontic Repairs',
+    ],
+  },
+  {
+    label: 'Clinic Operations',
+    items: [
+      'Live SSE Case Status Alerts',
+      'Courier Pick-Up Requests',
+      'Printable A4 Case Reports & SOA',
+    ],
   },
 ]
 
@@ -69,6 +107,9 @@ const LandingPage: React.FC = () => {
       <Box
         component="header"
         sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 20,
           borderBottom: `1px solid ${c.border}`,
           bgcolor: c.surface,
         }}
@@ -76,7 +117,7 @@ const LandingPage: React.FC = () => {
         <Container
           maxWidth="lg"
           sx={{
-            py: 2,
+            py: 1.5,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -89,9 +130,9 @@ const LandingPage: React.FC = () => {
               src="/hjm-logo.png"
               alt="HJM Dental Laboratory"
               sx={{
-                width: 44,
-                height: 44,
-                borderRadius: '12px',
+                width: 42,
+                height: 42,
+                borderRadius: '10px',
                 objectFit: 'contain',
                 bgcolor: '#fff',
                 p: 0.5,
@@ -103,22 +144,39 @@ const LandingPage: React.FC = () => {
                 sx={{
                   fontFamily: fonts.display,
                   fontWeight: 800,
-                  fontSize: '1.05rem',
+                  fontSize: '1rem',
                   lineHeight: 1.2,
                 }}
               >
                 HJM Dental Laboratory
               </Box>
-              <Box sx={{ fontSize: '0.8rem', color: c.textMute }}>
-                Precision Prosthodontics &amp; Case Management
+              <Box sx={{ fontSize: '0.78rem', color: c.textMute }}>
+                Precision Prosthodontics &amp; Case MIS
               </Box>
             </Box>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <Button variant="secondary" size="md" onClick={() => setDarkMode(!darkMode)}>
-              {darkMode ? 'Light' : 'Dark'}
-            </Button>
+            <Box
+              component="button"
+              type="button"
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setDarkMode(!darkMode)}
+              sx={{
+                minWidth: 44,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '10px',
+                border: `1px solid ${c.border}`,
+                bgcolor: c.surfaceAlt,
+                color: c.textSoft,
+                cursor: 'pointer',
+              }}
+            >
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </Box>
             {isAuthenticated ? (
               <Button
                 variant="primary"
@@ -152,160 +210,254 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      {/* Hero Section */}
-      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 9 }, flex: 1 }}>
-        <Box
-          sx={{
-            maxWidth: 740,
-            mb: { xs: 5, md: 7 },
-          }}
-        >
-          <Box
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 1,
-              px: 1.5,
-              py: 0.6,
-              borderRadius: '999px',
-              bgcolor: c.primarySoft,
-              color: c.primary,
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              mb: 2.5,
-            }}
-          >
-            <ShieldCheck size={15} aria-hidden />
-            Digital Laboratory &amp; Clinic Portal
-          </Box>
-
-          <Box
-            component="h1"
-            sx={{
-              m: 0,
-              fontFamily: fonts.display,
-              fontSize: { xs: '2rem', md: '2.9rem' },
-              fontWeight: 800,
-              lineHeight: 1.15,
-              letterSpacing: '-0.02em',
-              color: c.text,
-              mb: 2,
-            }}
-          >
-            Streamlined dental case tracking from clinic impression to final delivery.
-          </Box>
-
-          <Box
-            component="p"
-            sx={{
-              m: 0,
-              fontSize: '1.08rem',
-              lineHeight: 1.6,
-              color: c.textSoft,
-              mb: 3.5,
-              maxWidth: 620,
-            }}
-          >
-            Built for partner dental clinics, laboratory technicians, and operations staff.
-            Submit prescriptions, monitor due dates, and coordinate courier pick-ups in one system.
-          </Box>
-
-          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-            {isAuthenticated ? (
-              <Button
-                variant="primary"
-                size="lg"
-                icon={<ArrowRight size={18} aria-hidden />}
-                onClick={() => navigate(workspacePath)}
-              >
-                Continue to Workspace
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  icon={<LogIn size={18} aria-hidden />}
-                  onClick={() => navigate('/login')}
-                >
-                  Sign In to Portal
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  icon={<UserPlus size={18} aria-hidden />}
-                  onClick={() => navigate('/register')}
-                >
-                  Accept Invitation
-                </Button>
-              </>
-            )}
-          </Box>
-        </Box>
-
-        {/* 4-Step Workflow Grid */}
+      {/* Split Hero */}
+      <Container maxWidth="lg" sx={{ py: { xs: 5, md: 8 }, flex: 1 }}>
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              sm: '1fr 1fr',
-              md: 'repeat(4, 1fr)',
-            },
-            gap: 2.25,
+            gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' },
+            gap: { xs: 4, md: 6 },
+            alignItems: 'center',
+            mb: { xs: 6, md: 8 },
           }}
         >
-          {WORKFLOW_STEPS.map((step) => {
-            const Icon = step.icon
-            return (
+          {/* Left Copy & CTA */}
+          <Box>
+            <Box
+              sx={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: c.primary,
+                mb: 1.5,
+              }}
+            >
+              Pasay City • Partner Clinic &amp; Lab Portal
+            </Box>
+
+            <Box
+              component="h1"
+              sx={{
+                m: 0,
+                fontFamily: fonts.display,
+                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontWeight: 800,
+                lineHeight: 1.12,
+                letterSpacing: '-0.025em',
+                color: c.text,
+                mb: 2,
+              }}
+            >
+              Digital case tracking from clinic impression to final delivery.
+            </Box>
+
+            <Box
+              component="p"
+              sx={{
+                m: 0,
+                fontSize: '1.02rem',
+                lineHeight: 1.65,
+                color: c.textSoft,
+                mb: 3.5,
+                maxWidth: 540,
+              }}
+            >
+              Submit digital prescriptions, monitor bench turnaround and due
+              dates, schedule courier pick-ups, and review Statements of Account
+              in one unified workspace.
+            </Box>
+
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+              {isAuthenticated ? (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<ArrowRight size={18} aria-hidden />}
+                  onClick={() => navigate(workspacePath)}
+                >
+                  Continue to Workspace
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    icon={<LogIn size={18} aria-hidden />}
+                    onClick={() => navigate('/login')}
+                  >
+                    Sign In to Portal
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    icon={<UserPlus size={18} aria-hidden />}
+                    onClick={() => navigate('/register')}
+                  >
+                    Register Clinic
+                  </Button>
+                </>
+              )}
+            </Box>
+          </Box>
+
+          {/* Right Case Lifecycle Ledger */}
+          <Box
+            sx={{
+              bgcolor: c.surface,
+              border: `1px solid ${c.border}`,
+              borderRadius: '16px',
+              overflow: 'hidden',
+              boxShadow: c.shadow,
+            }}
+          >
+            <Box
+              sx={{
+                px: 2.5,
+                py: 1.75,
+                bgcolor: c.surfaceAlt,
+                borderBottom: `1px solid ${c.border}`,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <Box
-                key={step.title}
                 sx={{
-                  bgcolor: c.surface,
-                  border: `1px solid ${c.border}`,
-                  borderRadius: '16px',
-                  p: 2.75,
-                  boxShadow: c.shadow,
+                  fontFamily: fonts.display,
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
                 }}
               >
-                <Box
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: '10px',
-                    bgcolor: c.primarySoft,
-                    color: c.primary,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    mb: 1.75,
-                  }}
-                >
-                  <Icon size={20} aria-hidden />
-                </Box>
-                <Box
-                  sx={{
-                    fontFamily: fonts.display,
-                    fontWeight: 700,
-                    fontSize: '1rem',
-                    color: c.text,
-                    mb: 0.75,
-                  }}
-                >
-                  {step.title}
-                </Box>
-                <Box
-                  sx={{
-                    fontSize: '0.9rem',
-                    lineHeight: 1.55,
-                    color: c.textSoft,
-                  }}
-                >
-                  {step.desc}
-                </Box>
+                Job Order Workflow
               </Box>
-            )
-          })}
+              <Box
+                sx={{
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: c.primary,
+                }}
+              >
+                4-Stage Pipeline
+              </Box>
+            </Box>
+
+            <Box>
+              {PIPELINE_ROWS.map((row, idx) => {
+                const Icon = row.icon
+                return (
+                  <Box
+                    key={row.step}
+                    sx={{
+                      px: 2.5,
+                      py: 2,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1.75,
+                      borderBottom:
+                        idx < PIPELINE_ROWS.length - 1
+                          ? `1px solid ${c.border}`
+                          : 'none',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: '10px',
+                        bgcolor: c.primarySoft,
+                        color: c.primary,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={17} aria-hidden />
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: '0.92rem',
+                          color: c.text,
+                        }}
+                      >
+                        {row.step}. {row.title}
+                      </Box>
+                      <Box sx={{ fontSize: '0.82rem', color: c.textSoft }}>
+                        {row.meta}
+                      </Box>
+                    </Box>
+                    <Box
+                      sx={{
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        color: c.textMute,
+                        bgcolor: c.surfaceAlt,
+                        border: `1px solid ${c.border}`,
+                        px: 1.1,
+                        py: 0.4,
+                        borderRadius: '6px',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {row.tag}
+                    </Box>
+                  </Box>
+                )
+              })}
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Specialties & Operations */}
+        <Box
+          sx={{
+            pt: 5,
+            borderTop: `1px solid ${c.border}`,
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+            gap: 3,
+          }}
+        >
+          {CAPABILITIES.map((group) => (
+            <Box
+              key={group.label}
+              sx={{
+                bgcolor: c.surface,
+                border: `1px solid ${c.border}`,
+                borderRadius: '14px',
+                p: 2.5,
+              }}
+            >
+              <Box
+                sx={{
+                  fontFamily: fonts.display,
+                  fontWeight: 700,
+                  fontSize: '0.95rem',
+                  color: c.text,
+                  mb: 1.25,
+                }}
+              >
+                {group.label}
+              </Box>
+              <Box
+                component="ul"
+                sx={{
+                  m: 0,
+                  pl: 2.25,
+                  color: c.textSoft,
+                  fontSize: '0.88rem',
+                  lineHeight: 1.8,
+                }}
+              >
+                {group.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </Box>
+            </Box>
+          ))}
         </Box>
       </Container>
 
@@ -316,12 +468,32 @@ const LandingPage: React.FC = () => {
           borderTop: `1px solid ${c.border}`,
           bgcolor: c.surface,
           py: 2.5,
-          textAlign: 'center',
-          fontSize: '0.84rem',
-          color: c.textMute,
         }}
       >
-        &copy; {new Date().getFullYear()} HJM Dental Laboratory Management Information System
+        <Container
+          maxWidth="lg"
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 2,
+            fontSize: '0.82rem',
+            color: c.textMute,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MapPin size={14} aria-hidden />
+            <span>
+              HJM Dental Laboratory Co. Inc. • 521 Int. Inocencio St., Pasay
+              City
+            </span>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Phone size={14} aria-hidden />
+            <span>844-45-09 / 889-10-99 • 0919-321-9329</span>
+          </Box>
+        </Container>
       </Box>
     </Box>
   )
