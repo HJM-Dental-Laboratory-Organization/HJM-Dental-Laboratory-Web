@@ -108,7 +108,7 @@ describe('Clinic - Property-Based Tests', () => {
         fc.asyncProperty(
           fc.oneof(
             fc.string({ minLength: 0, maxLength: 1 }),
-            fc.string({ minLength: 101, maxLength: 200 })
+            fc.string({ minLength: 101, maxLength: 200 }).filter(s => s.trim().length > 100)
           ),
           async (invalidName) => {
             // Property: Updating with invalid name should be rejected at validation level

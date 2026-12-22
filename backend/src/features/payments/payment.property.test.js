@@ -38,7 +38,10 @@ describe('Payment - Property-Based Tests', () => {
 
   beforeEach(async () => {
     // Clean up test data
-    await pool.execute('DELETE FROM payment WHERE jobOrderID IN (SELECT jobOrderID FROM joborder WHERE clientID IN (SELECT clientID FROM client WHERE clientName LIKE ?))', ['test-payment-client-%']);
+    await pool.execute(
+      'DELETE FROM payment WHERE billingID IN (SELECT billingID FROM billing WHERE jobOrderID IN (SELECT jobOrderID FROM joborder WHERE clientID IN (SELECT clientID FROM client WHERE clientName LIKE ?)))',
+      ['test-payment-client-%']
+    );
     await pool.execute('DELETE FROM joborder WHERE clientID IN (SELECT clientID FROM client WHERE clientName LIKE ?)', ['test-payment-client-%']);
     await pool.execute('DELETE FROM client WHERE clientName LIKE ?', ['test-payment-client-%']);
   });

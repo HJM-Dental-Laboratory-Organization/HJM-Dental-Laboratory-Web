@@ -29,26 +29,43 @@ class PaymentService {
         throw new ValidationError('Job order not found');
       }
 
-      // Set defaults
+      const billingID =
+        paymentData.billingID ||
+        (await this.paymentRepository.ensureBillingForJobOrder(
+          paymentData.jobOrderID,
+          paymentData.status
+        ));
+
+      const rawDate = paymentData.paymentDate || new Date();
+      const paymentDate =
+        rawDate instanceof Date
+          ? rawDate.toISOString().split('T')[0]
+          : String(rawDate).split('T')[0];
+
       const payment = {
-        jobOrderID: paymentData.jobOrderID,
-        amount: paymentData.amount,
-        status: paymentData.status || 'pending',
-        paymentDate: paymentData.paymentDate || new Date(),
+        billingID,
+        paymentMethod: paymentData.paymentMethod || 'cash',
+        amountPaid: paymentData.amount,
+        paymentDate,
+        referenceNumber: paymentData.referenceNumber || null,
         notes: paymentData.notes || null
       };
 
-      // Create payment
-      const createdPayment = await this.paymentRepository.create(payment);
+      const created = await this.paymentRepository.create(payment);
 
       logger.info('Payment created', {
-        paymentId: createdPayment.paymentID,
+        paymentId: created.paymentID,
         jobOrderId: paymentData.jobOrderID,
         amount: paymentData.amount,
-        status: payment.status
+        status: paymentData.status || 'pending'
       });
 
-      return createdPayment;
+      return {
+        ...created,
+        jobOrderID: paymentData.jobOrderID,
+        amount: Number(created.amountPaid),
+        status: paymentData.status || 'pending'
+      };
     } catch (error) {
       logger.error('Create payment error', {
         paymentData,
@@ -134,20 +151,34 @@ class PaymentService {
         throw new NotFoundError('Payment not found');
       }
 
-      // Trim string fields if present
+      const patch = {};
+      if (updateData.amount !== undefined) patch.amountPaid = updateData.amount;
+      if (updateData.paymentMethod !== undefined) {
+        patch.paymentMethod = updateData.paymentMethod;
+      }
+      if (updateData.paymentDate !== undefined) {
+        patch.paymentDate = String(updateData.paymentDate).split('T')[0];
+      }
+      if (updateData.referenceNumber !== undefined) {
+        patch.referenceNumber = updateData.referenceNumber;
+      }
       if (updateData.notes !== undefined) {
-        updateData.notes = updateData.notes?.trim() || null;
+        patch.notes = updateData.notes?.trim() || null;
       }
 
-      // Update payment
-      const updatedPayment = await this.paymentRepository.update(paymentId, updateData);
+      const updated =
+        Object.keys(patch).length > 0
+          ? await this.paymentRepository.update(paymentId, patch)
+          : payment;
 
-      logger.info('Payment updated', {
-        paymentId,
-        updateData
-      });
+      logger.info('Payment updated', { paymentId, updateData });
 
-      return updatedPayment;
+      return {
+        ...updated,
+        jobOrderID: payment.jobOrderID,
+        amount: Number(updated.amountPaid),
+        status: updateData.status || payment.status || 'pending'
+      };
     } catch (error) {
       logger.error('Update payment error', {
         paymentId,

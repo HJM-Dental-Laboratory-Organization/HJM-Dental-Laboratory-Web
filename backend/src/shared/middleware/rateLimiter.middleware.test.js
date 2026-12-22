@@ -9,6 +9,16 @@ const {
 } = require('./rateLimiter.middleware');
 
 describe('Rate Limiter Middleware', () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  beforeAll(() => {
+    process.env.NODE_ENV = 'production';
+  });
+
+  afterAll(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+  });
+
   describe('authRateLimiter', () => {
     let app;
 
@@ -33,14 +43,14 @@ describe('Rate Limiter Middleware', () => {
     });
 
     it('should block requests exceeding rate limit', async () => {
-      // Make 3 requests to reach the limit
-      for (let i = 0; i < 3; i++) {
+      // Make 10 requests to reach the limit
+      for (let i = 0; i < 10; i++) {
         await request(app)
           .post('/auth/login')
           .send({ email: 'test@example.com', password: 'password' });
       }
 
-      // 4th request should be blocked
+      // 11th request should be blocked
       const response = await request(app)
         .post('/auth/login')
         .send({ email: 'test@example.com', password: 'password' });
@@ -52,14 +62,14 @@ describe('Rate Limiter Middleware', () => {
     });
 
     it('should include Retry-After header on 429 response', async () => {
-      // Make 3 requests to reach the limit
-      for (let i = 0; i < 3; i++) {
+      // Make 10 requests to reach the limit
+      for (let i = 0; i < 10; i++) {
         await request(app)
           .post('/auth/login')
           .send({ email: 'test@example.com', password: 'password' });
       }
 
-      // 4th request should be blocked with Retry-After header
+      // 11th request should be blocked with Retry-After header
       const response = await request(app)
         .post('/auth/login')
         .send({ email: 'test@example.com', password: 'password' });
@@ -141,14 +151,14 @@ describe('Rate Limiter Middleware', () => {
     it('should block requests exceeding rate limit per email', async () => {
       const email = 'test@example.com';
 
-      // Make 3 requests to reach the limit
-      for (let i = 0; i < 3; i++) {
+      // Make 10 requests to reach the limit
+      for (let i = 0; i < 10; i++) {
         await request(app)
           .post('/auth/forgot-password')
           .send({ email });
       }
 
-      // 4th request should be blocked
+      // 11th request should be blocked
       const response = await request(app)
         .post('/auth/forgot-password')
         .send({ email });
@@ -182,14 +192,14 @@ describe('Rate Limiter Middleware', () => {
     it('should include Retry-After header on 429 response', async () => {
       const email = 'test@example.com';
 
-      // Make 3 requests to reach the limit
-      for (let i = 0; i < 3; i++) {
+      // Make 10 requests to reach the limit
+      for (let i = 0; i < 10; i++) {
         await request(app)
           .post('/auth/forgot-password')
           .send({ email });
       }
 
-      // 4th request should be blocked with Retry-After header
+      // 11th request should be blocked with Retry-After header
       const response = await request(app)
         .post('/auth/forgot-password')
         .send({ email });

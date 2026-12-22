@@ -459,7 +459,7 @@ describe('Job Order - Property-Based Tests', () => {
             // Property: Setting status to completed with completion date should succeed
             const updatedJobOrder = await jobOrderService.updateJobOrder(jobOrder.jobOrderID, {
               jobOrderStatus: 'completed',
-              completionDate: completionDate.toISOString()
+              completionDate: completionDate.toISOString().split('T')[0]
             });
 
             expect(updatedJobOrder.jobOrderStatus).toBe('completed');

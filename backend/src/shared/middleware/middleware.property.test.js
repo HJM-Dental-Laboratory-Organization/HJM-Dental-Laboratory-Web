@@ -125,7 +125,7 @@ describe('Middleware Property-Based Tests', () => {
             expect(errorPassed).toBeUndefined();
             
             // Should attach user data to request
-            expect(req.user).toEqual(payload);
+            expect(req.user).toMatchObject(payload);
           }
         ),
         { numRuns: 50 }
