@@ -207,22 +207,23 @@ export const NotificationCenter: React.FC<{
       <Box sx={{ position: 'relative' }}>
         <button
           type="button"
-          className="hjm-top-icon-btn"
+          className={`hjm-icon-pill-btn${alertsOpen ? ' is-active' : ''}`}
           onClick={() => {
             onBeforeOpen?.()
             setAlertsOpen((prev) => !prev)
           }}
           aria-label="Notifications"
+          aria-expanded={alertsOpen}
           style={{ position: 'relative' }}
           title="Notifications"
         >
-          <Bell size={15} />
+          <Bell size={16} />
           {unreadCount > 0 && (
             <span
               style={{
                 position: 'absolute',
-                top: 1,
-                right: 1,
+                top: 6,
+                right: 6,
                 minWidth: 15,
                 height: 15,
                 padding: '0 3px',

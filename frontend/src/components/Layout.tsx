@@ -120,7 +120,7 @@ export default function Layout() {
           <NavLink
             key={item.path}
             to={item.path}
-            end={item.path === '/'}
+            end={item.path === '/admin' || item.path === '/'}
             className={({ isActive }) =>
               `hjm-sidebar-pill-link ${isActive ? 'active' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`
             }
