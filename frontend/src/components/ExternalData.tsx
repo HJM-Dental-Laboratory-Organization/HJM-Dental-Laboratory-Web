@@ -17,6 +17,7 @@ import {
   Field,
   Modal,
   ConfirmDialog,
+  SkeletonRows,
   useToast,
   Pagination,
 } from '../shared/ui'
@@ -216,7 +217,7 @@ const ExternalData: React.FC = () => {
 
       {/* Directory Table */}
       {loading ? (
-        <Box sx={{ p: 5, textAlign: 'center', color: c.textSoft }}>Loading partner clinics...</Box>
+        <SkeletonRows count={5} />
       ) : paginated.length === 0 ? (
         <Box
           sx={{

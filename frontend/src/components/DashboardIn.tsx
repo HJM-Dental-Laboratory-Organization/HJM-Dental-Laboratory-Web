@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, CircularProgress } from '@mui/material'
+import { Box } from '@mui/material'
 import {
   ClipboardList,
   Search,
@@ -15,7 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Card, EmptyState, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
+import { Button, Card, EmptyState, SkeletonRows, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
 import { useDesign } from '../theme/design'
 import { useEventStream } from '../hooks/useEventStream'
 import { clientService, jobOrderService } from '../services'
@@ -575,9 +575,7 @@ const DashboardIn: React.FC = () => {
         </Box>
 
         {ordersLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', padding: '48px' }}>
-            <CircularProgress size={32} sx={{ color: c.primary }} />
-          </Box>
+          <SkeletonRows count={6} embedded />
         ) : ordersFailed ? (
           <EmptyState
             title="We could not load the cases"

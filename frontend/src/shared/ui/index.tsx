@@ -651,34 +651,89 @@ export const Pagination: React.FC<PaginationProps> = ({
 /* SkeletonRows (Doherty Threshold <400ms feedback)                    */
 /* ------------------------------------------------------------------ */
 
-export const SkeletonRows: React.FC<{ count?: number }> = ({ count = 4 }) => {
+export const SkeletonRows: React.FC<{ count?: number; embedded?: boolean }> = ({
+  count = 4,
+  embedded = false,
+}) => {
   const { c } = useDesign()
+  const barSx = {
+    bgcolor: c.sunken,
+    borderRadius: '6px',
+    animation: 'hjmSkelPulse 1.4s ease-in-out infinite',
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+  }
+
   return (
     <Box
       aria-busy="true"
       aria-label="Loading content"
       sx={{
-        bgcolor: c.surface,
-        border: `1px solid ${c.border}`,
-        borderRadius: '16px',
-        overflow: 'hidden',
+        '@keyframes hjmSkelPulse': {
+          '0%, 100%': { opacity: 0.9 },
+          '50%': { opacity: 0.45 },
+        },
+        ...(embedded
+          ? {}
+          : {
+              bgcolor: c.surface,
+              border: `1px solid ${c.border}`,
+              borderRadius: '16px',
+              boxShadow: c.shadow,
+              overflow: 'hidden',
+            }),
       }}
     >
+      {/* Header strip */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1.4fr 1fr 0.7fr', md: '1.3fr 1.2fr 0.8fr 0.7fr' },
+          gap: 2,
+          px: 2.5,
+          py: 1.5,
+          bgcolor: c.surfaceAlt,
+          borderBottom: `1px solid ${c.border}`,
+        }}
+      >
+        <Box sx={{ ...barSx, height: 10, width: '55%' }} />
+        <Box sx={{ ...barSx, height: 10, width: '48%' }} />
+        <Box sx={{ ...barSx, height: 10, width: '52%' }} />
+        <Box sx={{ ...barSx, height: 10, width: '45%', ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+      </Box>
+
+      {/* Rows */}
       {Array.from({ length: count }).map((_, i) => (
         <Box
           key={i}
           sx={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr 0.6fr',
+            gridTemplateColumns: { xs: '1.4fr 1fr 0.7fr', md: '1.3fr 1.2fr 0.8fr 0.7fr' },
             gap: 2,
             px: 2.5,
             py: 2,
+            alignItems: 'center',
             borderBottom: i === count - 1 ? 'none' : `1px solid ${c.border}`,
           }}
         >
-          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
-          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
-          <Box sx={{ height: 16, borderRadius: 1, bgcolor: c.surfaceAlt }} />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.9 }}>
+            <Box sx={{ ...barSx, height: 14, width: i % 2 === 0 ? '68%' : '56%' }} />
+            <Box sx={{ ...barSx, height: 10, width: '42%', opacity: 0.65 }} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.9 }}>
+            <Box sx={{ ...barSx, height: 13, width: i % 2 === 0 ? '74%' : '62%' }} />
+            <Box sx={{ ...barSx, height: 10, width: '46%', opacity: 0.65 }} />
+          </Box>
+          <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px' }} />
+          <Box
+            sx={{
+              ...barSx,
+              height: 32,
+              width: 88,
+              borderRadius: '8px',
+              ml: 'auto',
+              display: { xs: 'none', md: 'block' },
+            }}
+          />
         </Box>
       ))}
     </Box>

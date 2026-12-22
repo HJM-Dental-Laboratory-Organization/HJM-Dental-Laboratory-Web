@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Box, CircularProgress } from '@mui/material'
+import { Box } from '@mui/material'
 import {
   AlertCircle,
   ArrowRight,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Card, EmptyState, StatusPill, getStatusMeta } from '../shared/ui'
+import { Button, Card, EmptyState, SkeletonRows, StatusPill, getStatusMeta } from '../shared/ui'
 import { useDesign } from '../theme/design'
 import { useEventStream } from '../hooks/useEventStream'
 import { api } from '../services/axiosInstance'
@@ -183,9 +183,7 @@ const DashboardDB: React.FC = () => {
           }
         >
           {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
-              <CircularProgress size={32} sx={{ color: c.primary }} />
-            </Box>
+            <SkeletonRows count={5} embedded />
           ) : loadError ? (
             <EmptyState
               title="Unable to load recent orders"
