@@ -5,12 +5,11 @@ import {
   AlertCircle,
   Calendar,
   ClipboardList,
-  Clock,
   Search,
   Truck,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Pagination, StatusPill, getStatusMeta } from '../shared/ui'
+import { Button, Pagination, SkeletonRows, StatusPill, getStatusMeta } from '../shared/ui'
 import { clientService, jobOrderService } from '../services'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign, Tone } from '../theme/design'
@@ -363,14 +362,18 @@ const DashboardDue: React.FC = () => {
         </Box>
 
         {isLoading ? (
-          <Box sx={{ p: '36px 20px', textAlign: 'center', color: c.textMute }}>
-            <Clock size={26} style={{ marginBottom: 8 }} aria-hidden />
-            <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>
-              Loading due dates...
-            </div>
-          </Box>
+          <SkeletonRows count={5} embedded variant="cases" />
         ) : paginatedItems.length === 0 ? (
-          <Box sx={{ p: '42px 20px', textAlign: 'center', color: c.textMute }}>
+          <Box
+            sx={{
+              p: '42px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              color: c.textMute,
+            }}
+          >
             <Calendar size={28} style={{ marginBottom: 8 }} aria-hidden />
             <div
               style={{
