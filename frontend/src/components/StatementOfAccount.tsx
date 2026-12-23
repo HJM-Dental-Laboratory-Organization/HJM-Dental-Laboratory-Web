@@ -414,7 +414,7 @@ const StatementOfAccount: React.FC = () => {
 
       {/* Ledger List */}
       {loading ? (
-        <SkeletonRows count={5} />
+        <SkeletonRows count={5} variant="soa" />
       ) : visibleRows.length === 0 ? (
         <Box
           sx={{

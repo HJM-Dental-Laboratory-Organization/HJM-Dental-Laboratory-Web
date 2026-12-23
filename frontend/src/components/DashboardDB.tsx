@@ -183,7 +183,7 @@ const DashboardDB: React.FC = () => {
           }
         >
           {loading ? (
-            <SkeletonRows count={5} embedded />
+            <SkeletonRows count={5} embedded variant="recent" />
           ) : loadError ? (
             <EmptyState
               title="Unable to load recent orders"

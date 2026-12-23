@@ -651,11 +651,48 @@ export const Pagination: React.FC<PaginationProps> = ({
 /* SkeletonRows (Doherty Threshold <400ms feedback)                    */
 /* ------------------------------------------------------------------ */
 
-export const SkeletonRows: React.FC<{ count?: number; embedded?: boolean }> = ({
-  count = 4,
-  embedded = false,
-}) => {
+type SkeletonVariant = 'recent' | 'cases' | 'dispatch' | 'soa' | 'clinics' | 'users'
+
+const SKELETON_GRIDS: Record<SkeletonVariant, { xs: string; md: string; headers: string[] }> = {
+  recent: {
+    xs: '1.5fr 0.8fr 0.6fr',
+    md: '1.6fr 0.8fr 0.6fr',
+    headers: ['45%', '50%', '48%'],
+  },
+  cases: {
+    xs: '1.4fr 1fr 0.7fr',
+    md: '1.2fr 1.2fr 0.8fr 0.8fr 0.6fr',
+    headers: ['45%', '55%', '50%', '48%', '45%'],
+  },
+  dispatch: {
+    xs: '1.4fr 1fr 0.7fr',
+    md: '1.3fr 1.1fr 0.8fr 0.8fr',
+    headers: ['50%', '52%', '48%', '55%'],
+  },
+  soa: {
+    xs: '1.2fr 1fr 0.8fr',
+    md: '0.9fr 1.4fr 0.7fr 0.7fr 0.7fr',
+    headers: ['55%', '48%', '50%', '45%', '50%'],
+  },
+  clinics: {
+    xs: '1.4fr 1fr 0.6fr',
+    md: '1.3fr 1.2fr 0.9fr 0.6fr',
+    headers: ['50%', '48%', '52%', '45%'],
+  },
+  users: {
+    xs: '1.5fr 0.8fr 0.6fr',
+    md: '1.5fr 0.8fr 0.7fr 0.7fr',
+    headers: ['45%', '48%', '48%', '50%'],
+  },
+}
+
+export const SkeletonRows: React.FC<{
+  count?: number
+  embedded?: boolean
+  variant?: SkeletonVariant
+}> = ({ count = 4, embedded = false, variant = 'dispatch' }) => {
   const { c } = useDesign()
+  const grid = SKELETON_GRIDS[variant]
   const barSx = {
     bgcolor: c.sunken,
     borderRadius: '6px',
@@ -683,11 +720,10 @@ export const SkeletonRows: React.FC<{ count?: number; embedded?: boolean }> = ({
             }),
       }}
     >
-      {/* Header strip */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1.4fr 1fr 0.7fr', md: '1.3fr 1.2fr 0.8fr 0.7fr' },
+          gridTemplateColumns: { xs: grid.xs, md: grid.md },
           gap: 2,
           px: 2.5,
           py: 1.5,
@@ -695,19 +731,26 @@ export const SkeletonRows: React.FC<{ count?: number; embedded?: boolean }> = ({
           borderBottom: `1px solid ${c.border}`,
         }}
       >
-        <Box sx={{ ...barSx, height: 10, width: '55%' }} />
-        <Box sx={{ ...barSx, height: 10, width: '48%' }} />
-        <Box sx={{ ...barSx, height: 10, width: '52%' }} />
-        <Box sx={{ ...barSx, height: 10, width: '45%', ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+        {grid.headers.map((w, idx) => (
+          <Box
+            key={idx}
+            sx={{
+              ...barSx,
+              height: 10,
+              width: w,
+              ml: idx === grid.headers.length - 1 ? 'auto' : 0,
+              display: idx >= 3 ? { xs: 'none', md: 'block' } : 'block',
+            }}
+          />
+        ))}
       </Box>
 
-      {/* Rows */}
       {Array.from({ length: count }).map((_, i) => (
         <Box
           key={i}
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1.4fr 1fr 0.7fr', md: '1.3fr 1.2fr 0.8fr 0.7fr' },
+            gridTemplateColumns: { xs: grid.xs, md: grid.md },
             gap: 2,
             px: 2.5,
             py: 2,
@@ -715,25 +758,59 @@ export const SkeletonRows: React.FC<{ count?: number; embedded?: boolean }> = ({
             borderBottom: i === count - 1 ? 'none' : `1px solid ${c.border}`,
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.9 }}>
-            <Box sx={{ ...barSx, height: 14, width: i % 2 === 0 ? '68%' : '56%' }} />
-            <Box sx={{ ...barSx, height: 10, width: '42%', opacity: 0.65 }} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.9 }}>
-            <Box sx={{ ...barSx, height: 13, width: i % 2 === 0 ? '74%' : '62%' }} />
-            <Box sx={{ ...barSx, height: 10, width: '46%', opacity: 0.65 }} />
-          </Box>
-          <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px' }} />
-          <Box
-            sx={{
-              ...barSx,
-              height: 32,
-              width: 88,
-              borderRadius: '8px',
-              ml: 'auto',
-              display: { xs: 'none', md: 'block' },
-            }}
-          />
+          {variant === 'users' ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ ...barSx, width: 34, height: 34, borderRadius: '50%', flexShrink: 0 }} />
+              <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.8 }}>
+                <Box sx={{ ...barSx, height: 13, width: '62%' }} />
+                <Box sx={{ ...barSx, height: 10, width: '48%', opacity: 0.65 }} />
+              </Box>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
+              <Box sx={{ ...barSx, height: 14, width: i % 2 === 0 ? '68%' : '56%' }} />
+              <Box sx={{ ...barSx, height: 10, width: '42%', opacity: 0.65 }} />
+            </Box>
+          )}
+
+          {variant === 'recent' ? (
+            <>
+              <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px' }} />
+              <Box sx={{ ...barSx, height: 30, width: 82, borderRadius: '8px', ml: 'auto' }} />
+            </>
+          ) : variant === 'soa' ? (
+            <>
+              <Box sx={{ ...barSx, height: 13, width: '75%' }} />
+              <Box sx={{ ...barSx, height: 14, width: 64, ml: 'auto' }} />
+              <Box sx={{ ...barSx, height: 14, width: 64, ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+              <Box sx={{ ...barSx, height: 14, width: 70, ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+            </>
+          ) : variant === 'cases' ? (
+            <>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
+                <Box sx={{ ...barSx, height: 13, width: '72%' }} />
+                <Box sx={{ ...barSx, height: 10, width: '45%', opacity: 0.65 }} />
+              </Box>
+              <Box sx={{ ...barSx, height: 13, width: 76 }} />
+              <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px', display: { xs: 'none', md: 'block' } }} />
+              <Box sx={{ ...barSx, height: 30, width: 72, borderRadius: '8px', ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+            </>
+          ) : variant === 'clinics' ? (
+            <>
+              <Box sx={{ ...barSx, height: 13, width: '74%' }} />
+              <Box sx={{ ...barSx, height: 13, width: '65%' }} />
+              <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1, ml: 'auto' }}>
+                <Box sx={{ ...barSx, height: 32, width: 32, borderRadius: '8px' }} />
+                <Box sx={{ ...barSx, height: 32, width: 32, borderRadius: '8px' }} />
+              </Box>
+            </>
+          ) : (
+            <>
+              <Box sx={{ ...barSx, height: 13, width: i % 2 === 0 ? '70%' : '58%' }} />
+              <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px' }} />
+              <Box sx={{ ...barSx, height: 32, width: 92, borderRadius: '8px', ml: 'auto', display: { xs: 'none', md: 'block' } }} />
+            </>
+          )}
         </Box>
       ))}
     </Box>

@@ -577,7 +577,7 @@ const DashboardOut: React.FC = () => {
 
       {/* Outbound Table / Responsive Cards */}
       {loading ? (
-        <SkeletonRows count={5} />
+        <SkeletonRows count={5} variant="dispatch" />
       ) : paginatedCases.length === 0 ? (
         <Box
           sx={{

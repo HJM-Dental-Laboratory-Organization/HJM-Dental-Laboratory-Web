@@ -399,7 +399,7 @@ const SysAdminPortal: React.FC = () => {
         </Box>
 
         {loading ? (
-          <SkeletonRows count={5} />
+          <SkeletonRows count={5} variant="users" />
         ) : (
           <>
         {/* TAB 1: USERS & ROLES */}

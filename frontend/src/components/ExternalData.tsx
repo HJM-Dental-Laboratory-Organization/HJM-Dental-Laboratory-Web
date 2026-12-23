@@ -217,7 +217,7 @@ const ExternalData: React.FC = () => {
 
       {/* Directory Table */}
       {loading ? (
-        <SkeletonRows count={5} />
+        <SkeletonRows count={5} variant="clinics" />
       ) : paginated.length === 0 ? (
         <Box
           sx={{
