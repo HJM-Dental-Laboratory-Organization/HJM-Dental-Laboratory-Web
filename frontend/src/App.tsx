@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import { Box, CircularProgress } from '@mui/material'
+import { Box } from '@mui/material'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 
@@ -35,14 +35,65 @@ const NotFound = lazy(() => import('./components/NotFound'))
 
 const RouteFallback = () => (
   <Box
+    role="status"
+    aria-label="Loading"
     sx={{
-      minHeight: '50vh',
+      minHeight: '100dvh',
       display: 'flex',
+      flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
+      gap: 1.5,
+      '@keyframes hjmToothSpin': {
+        '0%': { transform: 'rotate(0deg)' },
+        '100%': { transform: 'rotate(360deg)' },
+      },
+      '@keyframes hjmToothPulse': {
+        '0%, 100%': { transform: 'scale(1)', opacity: 0.95 },
+        '50%': { transform: 'scale(0.92)', opacity: 0.65 },
+      },
     }}
   >
-    <CircularProgress size={32} />
+    <Box
+      sx={{
+        position: 'relative',
+        width: 56,
+        height: 56,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          borderRadius: '50%',
+          border: '2.5px solid',
+          borderColor: 'divider',
+          borderTopColor: 'primary.main',
+          animation: 'hjmToothSpin 0.9s linear infinite',
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        }}
+      />
+      <svg
+        width="26"
+        height="26"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        style={{
+          color: '#0284C7',
+          animation: 'hjmToothPulse 1.4s ease-in-out infinite',
+        }}
+      >
+        <path d="M7 3C4.8 3 3 4.9 3 7.4c0 2.2.9 3.9 1.5 5.6.7 2 1 4.5 1.8 6.8.3.8 1 1.2 1.7 1.2.9 0 1.4-.7 1.8-2l.8-2.6c.3-.9.8-1.4 1.4-1.4s1.1.5 1.4 1.4l.8 2.6c.4 1.3.9 2 1.8 2 .7 0 1.4-.4 1.7-1.2.8-2.3 1.1-4.8 1.8-6.8.6-1.7 1.5-3.4 1.5-5.6C21 4.9 19.2 3 17 3c-1.8 0-3.2.8-5 .8S8.8 3 7 3Z" />
+      </svg>
+    </Box>
   </Box>
 )
 
