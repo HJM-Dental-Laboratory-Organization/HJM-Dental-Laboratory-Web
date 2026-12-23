@@ -155,6 +155,14 @@ export function toneColors(c: DesignColors, tone: Tone = 'neutral'): { bg: strin
   }
 }
 
+export const typeScale = {
+  tableHeader: '0.74rem',
+  tableCell: '0.88rem',
+  tableMeta: '0.84rem',
+  cardTitle: '1rem',
+  body: '0.9rem',
+} as const
+
 export function useDesign() {
   const { darkMode } = useTheme()
   const c = darkMode ? darkColors : lightColors
@@ -162,6 +170,7 @@ export function useDesign() {
     c,
     darkMode,
     fonts,
+    typeScale,
   }
 }
 
