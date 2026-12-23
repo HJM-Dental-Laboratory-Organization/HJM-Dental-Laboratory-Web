@@ -19,7 +19,9 @@ import { useTheme } from '../context/ThemeContext'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, ConfirmDialog, SkeletonRows, StatusPill, useToast } from '../shared/ui'
+import { Button, Card, ConfirmDialog, Pagination, SkeletonRows, StatusPill, useToast } from '../shared/ui'
+
+const PAGE_SIZE = 8
 
 type TabKey = 'users' | 'audit' | 'health'
 
@@ -87,7 +89,12 @@ const SysAdminPortal: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
   const [savingUserId, setSavingUserId] = useState<number | null>(null)
+  const [page, setPage] = useState(1)
   const [confirmLogout, setConfirmLogout] = useState(false)
+
+  useEffect(() => {
+    setPage(1)
+  }, [tab, search])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('hjm_sysadmin_sidebar_collapsed') === 'true'
   })
@@ -538,17 +545,17 @@ const SysAdminPortal: React.FC = () => {
 
       {/* Main Content */}
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', p: { xs: '16px', md: '24px 32px' } }}>
-        {/* Top Utility Bar */}
+        {/* Top Utility Bar (matching Admin Layout) */}
         <Box
           sx={{
-            display: 'flex',
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
             alignItems: 'center',
-            justifyContent: 'space-between',
             gap: '12px',
-            flexWrap: 'wrap',
           }}
         >
-          <Box sx={{ flex: 1, minWidth: 220, maxWidth: 420 }}>
+          <Box />
+          <Box sx={{ width: { xs: '100%', sm: 340, md: 420 } }}>
             {tab !== 'health' && (
               <Box
                 sx={{
@@ -560,6 +567,7 @@ const SysAdminPortal: React.FC = () => {
                   borderRadius: '999px',
                   px: 2,
                   height: 42,
+                  boxShadow: c.shadow,
                 }}
               >
                 <Search size={16} color={c.textMute} aria-hidden />
@@ -578,7 +586,7 @@ const SysAdminPortal: React.FC = () => {
                     outline: 'none',
                     background: 'transparent',
                     color: c.text,
-                    fontSize: '0.9rem',
+                    fontSize: '0.88rem',
                     fontFamily: fonts.body,
                   }}
                 />
@@ -586,16 +594,7 @@ const SysAdminPortal: React.FC = () => {
             )}
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Button
-              variant="secondary"
-              size="md"
-              icon={<RefreshCw size={15} aria-hidden />}
-              loading={loading}
-              onClick={() => loadTab(tab)}
-            >
-              Refresh
-            </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
             <Box
               component="button"
               type="button"
@@ -612,6 +611,7 @@ const SysAdminPortal: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
+                boxShadow: c.shadow,
               }}
             >
               {darkMode ? <Sun size={17} /> : <Moon size={17} />}
@@ -622,7 +622,17 @@ const SysAdminPortal: React.FC = () => {
         <DashboardHeader
           title={activeTabMeta.label}
           subtitle={activeTabMeta.subtitle}
-          action={null}
+          action={
+            <Button
+              variant="secondary"
+              size="md"
+              icon={<RefreshCw size={15} aria-hidden />}
+              loading={loading}
+              onClick={() => loadTab(tab)}
+            >
+              Refresh
+            </Button>
+          }
         />
 
         <Box>
@@ -656,35 +666,25 @@ const SysAdminPortal: React.FC = () => {
               <input
                 type="email"
                 required
+                className="hjm-input"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="name@clinic.com"
-                style={{
-                  flex: '1 1 220px',
-                  height: 40,
-                  padding: '0 12px',
-                  borderRadius: '10px',
-                  border: `1px solid ${c.border}`,
-                  backgroundColor: c.surfaceAlt,
-                  color: c.text,
-                  fontSize: '0.9rem',
-                  fontFamily: fonts.body,
-                }}
+                style={{ flex: '1 1 220px' }}
               />
               <Button type="submit" variant="primary" size="md" loading={inviting}>
                 Send Invitation
               </Button>
             </Box>
 
-            <Box
-              sx={{
-                bgcolor: c.surface,
-                border: `1px solid ${c.border}`,
-                borderRadius: '16px',
-                overflow: 'hidden',
-              }}
+            <Card
+              title="User Directory"
+              subtitle={`${filteredUsers.length} account${filteredUsers.length === 1 ? '' : 's'} on file`}
+              icon={<Users size={18} />}
             >
-              {filteredUsers.map((u) => {
+              {filteredUsers
+                .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+                .map((u) => {
                 const isSys = u.role.toLowerCase() === 'sysadmin'
                 const busy = savingUserId === u.userID
                 return (
@@ -723,20 +723,11 @@ const SysAdminPortal: React.FC = () => {
                       ) : (
                         <select
                           aria-label={`Role for ${u.email}`}
+                          className="hjm-input"
                           value={u.role}
                           disabled={busy}
                           onChange={(e) => handleRoleChange(u, e.target.value)}
-                          style={{
-                            height: 38,
-                            padding: '0 10px',
-                            borderRadius: '8px',
-                            border: `1px solid ${c.border}`,
-                            backgroundColor: c.surfaceAlt,
-                            color: c.text,
-                            fontWeight: 600,
-                            fontSize: '0.86rem',
-                            fontFamily: fonts.body,
-                          }}
+                          style={{ height: 38, padding: '0 10px', fontWeight: 600 }}
                         >
                           {ASSIGNABLE_ROLES.map((r) => (
                             <option key={r} value={r}>
@@ -775,21 +766,31 @@ const SysAdminPortal: React.FC = () => {
                   No users found.
                 </Box>
               )}
-            </Box>
+              {filteredUsers.length > PAGE_SIZE && (
+                <Box sx={{ pt: 2, borderTop: `1px solid ${c.border}` }}>
+                  <Pagination
+                    page={page}
+                    totalPages={Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE))}
+                    totalItems={filteredUsers.length}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setPage}
+                  />
+                </Box>
+              )}
+            </Card>
           </>
         )}
 
         {/* TAB 2: AUDIT LOGS */}
         {tab === 'audit' && (
-          <Box
-            sx={{
-              bgcolor: c.surface,
-              border: `1px solid ${c.border}`,
-              borderRadius: '16px',
-              overflow: 'hidden',
-            }}
+          <Card
+            title="Audit Trail"
+            subtitle={`${filteredAudits.length} recorded event${filteredAudits.length === 1 ? '' : 's'}`}
+            icon={<Activity size={18} />}
           >
-            {filteredAudits.map((a) => (
+            {filteredAudits
+              .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+              .map((a) => (
               <Box
                 key={a.logID}
                 sx={{
@@ -837,7 +838,18 @@ const SysAdminPortal: React.FC = () => {
                 No audit entries recorded yet. Perform a case or user action to see logs here.
               </Box>
             )}
-          </Box>
+            {filteredAudits.length > PAGE_SIZE && (
+              <Box sx={{ pt: 2, borderTop: `1px solid ${c.border}` }}>
+                <Pagination
+                  page={page}
+                  totalPages={Math.max(1, Math.ceil(filteredAudits.length / PAGE_SIZE))}
+                  totalItems={filteredAudits.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setPage}
+                />
+              </Box>
+            )}
+          </Card>
         )}
 
         {/* TAB 3: SYSTEM HEALTH */}
