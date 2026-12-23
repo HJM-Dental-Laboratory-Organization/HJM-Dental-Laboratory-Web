@@ -1,21 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Container } from '@mui/material'
+import { Box } from '@mui/material'
 import {
   Activity,
+  ChevronLeft,
+  ChevronRight,
   LogOut,
   MailPlus,
+  Moon,
   RefreshCw,
   Search,
   Server,
-  Shield,
+  Sun,
   Users,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
-import { Button, SkeletonRows, StatusPill, useToast } from '../shared/ui'
+import DashboardHeader from '../shared/components/DashboardHeader'
+import { Button, ConfirmDialog, SkeletonRows, StatusPill, useToast } from '../shared/ui'
 
 type TabKey = 'users' | 'audit' | 'health'
 
@@ -83,6 +87,18 @@ const SysAdminPortal: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
   const [savingUserId, setSavingUserId] = useState<number | null>(null)
+  const [confirmLogout, setConfirmLogout] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    return localStorage.getItem('hjm_sysadmin_sidebar_collapsed') === 'true'
+  })
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      localStorage.setItem('hjm_sysadmin_sidebar_collapsed', String(next))
+      return next
+    })
+  }
 
   useEffect(() => {
     const role = String(user?.role || '').toLowerCase()
@@ -214,107 +230,196 @@ const SysAdminPortal: React.FC = () => {
     )
   }, [audits, search])
 
-  const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
-    { key: 'users', label: 'Users & Roles', icon: Users },
-    { key: 'audit', label: 'Audit Logs', icon: Activity },
-    { key: 'health', label: 'System Health', icon: Server },
+  const tabs: { key: TabKey; label: string; subtitle: string; icon: React.ElementType }[] = [
+    {
+      key: 'users',
+      label: 'Users & Roles',
+      subtitle: 'Manage user accounts, role assignments, and invitations',
+      icon: Users,
+    },
+    {
+      key: 'audit',
+      label: 'Audit Logs',
+      subtitle: 'Track system activity, security events, and record changes',
+      icon: Activity,
+    },
+    {
+      key: 'health',
+      label: 'System Health',
+      subtitle: 'Monitor API uptime, memory usage, and database connectivity',
+      icon: Server,
+    },
   ]
+
+  const activeTabMeta = tabs.find((t) => t.key === tab) || tabs[0]
+  const u = user as any
+  const displayName =
+    u?.name ||
+    u?.fullName ||
+    u?.username ||
+    (u?.email ? u.email.split('@')[0] : 'System Administrator')
+  const initials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((w: string) => w[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase() || 'SA'
+
+  const handleLogout = () => {
+    setConfirmLogout(false)
+    logout()
+    navigate('/login')
+  }
 
   return (
     <Box
       sx={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
+        display: 'flex',
         bgcolor: c.bg,
         color: c.text,
         fontFamily: fonts.body,
       }}
     >
       {toast}
-      {/* Header */}
+
+      {/* Floating Left Sidebar (matching Admin Layout) */}
       <Box
-        component="header"
+        component="aside"
         sx={{
-          bgcolor: c.surface,
-          borderBottom: `1px solid ${c.border}`,
+          width: sidebarCollapsed ? 80 : 252,
+          minWidth: sidebarCollapsed ? 80 : 252,
+          margin: '14px 0 14px 14px',
+          height: 'calc(100dvh - 28px)',
+          position: 'sticky',
+          top: '14px',
+          bgcolor: c.sidebarBg,
+          border: `1px solid ${c.border}`,
+          borderRadius: '32px',
+          boxShadow: '0 4px 24px rgba(15, 23, 42, 0.05)',
+          display: 'flex',
+          flexDirection: 'column',
+          zIndex: 50,
+          transition:
+            'width 0.25s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        <Container
-          maxWidth="lg"
-          sx={{
-            py: 1.75,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 2,
-            flexWrap: 'wrap',
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Box
-              component="img"
-              src="/hjm-logo.png"
-              alt="HJM Dental Laboratory"
-              sx={{
-                width: 40,
-                height: 40,
-                borderRadius: '10px',
-                objectFit: 'contain',
-                bgcolor: '#fff',
-                p: 0.5,
-              }}
-            />
-            <Box>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  fontFamily: fonts.display,
-                  fontWeight: 800,
-                  fontSize: '1.05rem',
-                }}
-              >
-                <Shield size={17} color={c.primary} aria-hidden />
-                System Administrator Console
-              </Box>
-              <Box sx={{ fontSize: '0.82rem', color: c.textMute }}>
-                User Governance, Audit Trail &amp; Health (Cases are read-only)
-              </Box>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Button variant="secondary" size="md" onClick={() => setDarkMode(!darkMode)}>
-              {darkMode ? 'Light' : 'Dark'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              icon={<LogOut size={15} aria-hidden />}
-              onClick={() => {
-                logout()
-                navigate('/login')
-              }}
-            >
-              Sign Out
-            </Button>
-          </Box>
-        </Container>
-      </Box>
-
-      <Container maxWidth="lg" sx={{ py: 3.5 }}>
-        {/* Tab Bar + Search */}
         <Box
           sx={{
+            position: 'relative',
+            padding: sidebarCollapsed ? '20px 8px 16px' : '22px 16px 18px',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 1.5,
-            flexWrap: 'wrap',
-            mb: 2.5,
+            textAlign: 'center',
+            borderBottom: `1px solid ${c.border}`,
+            flexShrink: 0,
           }}
         >
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            style={{
+              position: 'absolute',
+              bottom: '-15px',
+              right: '-15px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '50%',
+              backgroundColor: c.surface,
+              border: `1px solid ${c.border}`,
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.12)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 60,
+              padding: 0,
+            }}
+          >
+            <div
+              style={{
+                width: '22px',
+                height: '22px',
+                borderRadius: '50%',
+                backgroundColor: c.primary,
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={13} strokeWidth={2.5} />
+              ) : (
+                <ChevronLeft size={13} strokeWidth={2.5} />
+              )}
+            </div>
+          </button>
+
+          <Box
+            sx={{
+              width: sidebarCollapsed ? 48 : 112,
+              height: sidebarCollapsed ? 44 : 74,
+              borderRadius: '14px',
+              bgcolor: '#FFFFFF',
+              p: sidebarCollapsed ? '4px' : '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.25s ease',
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src="/hjm-logo.png"
+              alt="HJM Dental Laboratory Logo"
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+            />
+          </Box>
+
+          {!sidebarCollapsed && (
+            <Box
+              sx={{
+                mt: '10px',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                maxWidth: '100%',
+                textAlign: 'center',
+              }}
+            >
+              <Box
+                sx={{
+                  fontSize: '0.96rem',
+                  fontWeight: 800,
+                  color: c.text,
+                  fontFamily: fonts.display,
+                  letterSpacing: '-0.01em',
+                  lineHeight: 1.25,
+                }}
+              >
+                HJM Dental Laboratory
+              </Box>
+              <Box sx={{ fontSize: '0.73rem', color: c.textMute, fontWeight: 500, mt: '3px' }}>
+                System Administrator
+              </Box>
+            </Box>
+          )}
+        </Box>
+
+        <Box
+          sx={{
+            flex: 1,
+            padding: sidebarCollapsed ? '16px 8px' : '14px 12px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          }}
+        >
+          {!sidebarCollapsed && <div className="hjm-sidebar-section-title">Main</div>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {tabs.map((t) => {
               const Icon = t.icon
               const active = tab === t.key
@@ -326,30 +431,124 @@ const SysAdminPortal: React.FC = () => {
                     setTab(t.key)
                     setSearch('')
                   }}
-                  style={{
-                    minHeight: 42,
-                    padding: '0 16px',
-                    borderRadius: '999px',
-                    border: `1px solid ${active ? c.primary : c.border}`,
-                    backgroundColor: active ? c.primary : c.surface,
-                    color: active ? c.onPrimary : c.textSoft,
-                    fontWeight: 700,
-                    fontSize: '0.9rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    cursor: 'pointer',
-                    fontFamily: fonts.body,
-                  }}
+                  className={`hjm-sidebar-pill-link ${active ? 'active' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
+                  title={sidebarCollapsed ? t.label : undefined}
+                  style={{ border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
                 >
-                  <Icon size={16} aria-hidden />
-                  {t.label}
+                  <Icon size={sidebarCollapsed ? 22 : 19} aria-hidden />
+                  {!sidebarCollapsed && <span>{t.label}</span>}
                 </button>
               )
             })}
-          </Box>
+          </div>
+        </Box>
 
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+        {/* User Profile & Sign Out Footer */}
+        <Box
+          sx={{
+            padding: sidebarCollapsed ? '12px 6px' : '14px 16px',
+            borderTop: `1px solid ${c.border}`,
+            bgcolor: c.surfaceAlt,
+            borderRadius: '0 0 32px 32px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+            gap: '8px',
+            flexShrink: 0,
+            overflow: 'hidden',
+          }}
+        >
+          {!sidebarCollapsed ? (
+            <>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    bgcolor: c.primary,
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials}
+                </Box>
+                <Box sx={{ minWidth: 0, lineHeight: 1.2 }}>
+                  <Box
+                    sx={{
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                      color: c.text,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {displayName}
+                  </Box>
+                  <Box sx={{ fontSize: '0.72rem', color: c.textMute }}>System Admin</Box>
+                </Box>
+              </Box>
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(true)}
+                style={{
+                  padding: '6px',
+                  borderRadius: '6px',
+                  border: `1px solid ${c.border}`,
+                  background: 'transparent',
+                  color: c.textMute,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Sign out"
+              >
+                <LogOut size={16} />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmLogout(true)}
+              style={{
+                padding: '8px',
+                borderRadius: '8px',
+                border: `1px solid ${c.border}`,
+                background: 'transparent',
+                color: c.textMute,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              title="Sign out"
+            >
+              <LogOut size={18} />
+            </button>
+          )}
+        </Box>
+      </Box>
+
+      {/* Main Content */}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', p: { xs: '16px', md: '24px 32px' } }}>
+        {/* Top Utility Bar */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 220, maxWidth: 420 }}>
             {tab !== 'health' && (
               <Box
                 sx={{
@@ -358,10 +557,9 @@ const SysAdminPortal: React.FC = () => {
                   gap: 1,
                   bgcolor: c.surface,
                   border: `1px solid ${c.border}`,
-                  borderRadius: '10px',
-                  px: 1.5,
+                  borderRadius: '999px',
+                  px: 2,
                   height: 42,
-                  minWidth: 240,
                 }}
               >
                 <Search size={16} color={c.textMute} aria-hidden />
@@ -386,6 +584,9 @@ const SysAdminPortal: React.FC = () => {
                 />
               </Box>
             )}
+          </Box>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Button
               variant="secondary"
               size="md"
@@ -395,8 +596,36 @@ const SysAdminPortal: React.FC = () => {
             >
               Refresh
             </Button>
+            <Box
+              component="button"
+              type="button"
+              onClick={() => setDarkMode(!darkMode)}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              sx={{
+                minWidth: 42,
+                height: 42,
+                borderRadius: '999px',
+                border: `1px solid ${c.border}`,
+                bgcolor: c.surface,
+                color: c.textSoft,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+            </Box>
           </Box>
         </Box>
+
+        <DashboardHeader
+          title={activeTabMeta.label}
+          subtitle={activeTabMeta.subtitle}
+          action={null}
+        />
+
+        <Box>
 
         {loading ? (
           <SkeletonRows count={5} variant="users" />
@@ -676,7 +905,17 @@ const SysAdminPortal: React.FC = () => {
         )}
           </>
         )}
-      </Container>
+        </Box>
+      </Box>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Sign out"
+        message="Are you sure you want to sign out of the System Administrator Console?"
+        confirmLabel="Sign out"
+        onConfirm={handleLogout}
+        onCancel={() => setConfirmLogout(false)}
+      />
     </Box>
   )
 }
