@@ -730,7 +730,10 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
                   Print Report
                 </Button>
               )}
-              {onRequestPickup && selectedCase.jobOrderStatus !== 'completed' && (
+              {onRequestPickup &&
+                ['new', 'needs-review', 'needs review'].includes(
+                  String(selectedCase.jobOrderStatus || '').toLowerCase()
+                ) && (
                 <Button
                   variant="secondary"
                   size="md"

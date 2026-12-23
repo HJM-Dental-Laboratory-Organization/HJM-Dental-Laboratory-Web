@@ -401,27 +401,34 @@ export const PickupRequests: React.FC<PickupRequestsProps> = ({
                 </Box>
               )}
 
-              {cases.length > 0 && (
-                <Field label="Link to Existing Case (Optional)">
-                  <select
-                    className="hjm-input"
-                    value={jobOrderID}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        jobOrderID: e.target.value ? Number(e.target.value) : '',
-                      }))
-                    }
-                  >
-                    <option value="">-- General Clinic Pick-up --</option>
-                    {cases.map((jo) => (
-                      <option key={jo.jobOrderID} value={jo.jobOrderID}>
-                        Case #{jo.jobOrderID} • {jo.patientName || 'Patient'}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
+              {(() => {
+                const eligibleCases = cases.filter((jo) =>
+                  ['new', 'needs-review', 'needs review'].includes(
+                    String(jo.jobOrderStatus || '').toLowerCase()
+                  )
+                )
+                return eligibleCases.length > 0 ? (
+                  <Field label="Link to Existing Case (Optional)">
+                    <select
+                      className="hjm-input"
+                      value={jobOrderID}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          jobOrderID: e.target.value ? Number(e.target.value) : '',
+                        }))
+                      }
+                    >
+                      <option value="">-- General Clinic Pick-up --</option>
+                      {eligibleCases.map((jo) => (
+                        <option key={jo.jobOrderID} value={jo.jobOrderID}>
+                          Case #{jo.jobOrderID} • {jo.patientName || 'Patient'}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : null
+              })()}
 
               <Field label="Clinic Branch Name" required>
                 <input
