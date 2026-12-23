@@ -66,6 +66,7 @@ const Login: React.FC = () => {
   return (
     <Box
       sx={{
+        position: 'relative',
         minHeight: '100dvh',
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' },
@@ -73,6 +74,37 @@ const Login: React.FC = () => {
         color: c.text,
       }}
     >
+      {/* ---------- Mobile fading background (behind sign-in card) ---------- */}
+      <Box
+        aria-hidden
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          position: 'fixed',
+          inset: 0,
+          zIndex: 0,
+          bgcolor: c.navBg,
+          pointerEvents: 'none',
+        }}
+      >
+        <div className="slideshow-container">
+          {slideImages.map((image, index) => (
+            <div
+              key={`mob-${image}`}
+              className="slideshow-slide"
+              style={{ backgroundImage: `url(${image})`, animationDelay: `${index * 6}s` }}
+            />
+          ))}
+        </div>
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 2,
+            background:
+              'linear-gradient(180deg, rgba(12,74,110,0.62) 0%, rgba(7,42,72,0.92) 76%)',
+          }}
+        />
+      </Box>
       {/* ---------- Welcome panel with fading background ---------- */}
       <Box
         sx={{
@@ -168,6 +200,8 @@ const Login: React.FC = () => {
       <Box
         component="main"
         sx={{
+          position: 'relative',
+          zIndex: 3,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

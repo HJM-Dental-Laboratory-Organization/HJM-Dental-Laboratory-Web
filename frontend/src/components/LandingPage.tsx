@@ -96,6 +96,7 @@ const LandingPage: React.FC = () => {
     <Box
       sx={{
         minHeight: '100vh',
+        overflowX: 'hidden',
         bgcolor: c.bg,
         color: c.text,
         fontFamily: fonts.body,
@@ -117,45 +118,55 @@ const LandingPage: React.FC = () => {
         <Container
           maxWidth="lg"
           sx={{
-            py: 1.5,
+            py: { xs: 1.25, sm: 1.5 },
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 2,
+            gap: { xs: 1, sm: 2 },
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, minWidth: 0 }}>
             <Box
               component="img"
               src="/hjm-logo.png"
               alt="HJM Dental Laboratory"
               sx={{
-                width: 42,
-                height: 42,
+                width: { xs: 36, sm: 42 },
+                height: { xs: 36, sm: 42 },
+                flexShrink: 0,
                 borderRadius: '10px',
                 objectFit: 'contain',
                 bgcolor: '#fff',
                 p: 0.5,
               }}
             />
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Box
                 sx={{
                   fontFamily: fonts.display,
                   fontWeight: 800,
-                  fontSize: '1rem',
+                  fontSize: { xs: '0.92rem', sm: '1rem' },
                   lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
                 HJM Dental Laboratory
               </Box>
-              <Box sx={{ fontSize: '0.78rem', color: c.textMute }}>
+              <Box
+                sx={{
+                  display: { xs: 'none', sm: 'block' },
+                  fontSize: '0.78rem',
+                  color: c.textMute,
+                }}
+              >
                 Precision Prosthodontics &amp; Case MIS
               </Box>
             </Box>
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.25 }, flexShrink: 0 }}>
             <Box
               component="button"
               type="button"
@@ -187,14 +198,16 @@ const LandingPage: React.FC = () => {
               </Button>
             ) : (
               <>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  icon={<UserPlus size={16} aria-hidden />}
-                  onClick={() => navigate('/register')}
-                >
-                  Register
-                </Button>
+                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={<UserPlus size={16} aria-hidden />}
+                    onClick={() => navigate('/register')}
+                  >
+                    Register
+                  </Button>
+                </Box>
                 <Button
                   variant="primary"
                   size="md"
