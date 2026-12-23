@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Box } from '@mui/material'
-import {
-  AlertCircle,
-  ArrowRight,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
-import { Button, Card, EmptyState, SkeletonRows, StatusPill, getStatusMeta } from '../shared/ui'
+import DraftBanner from '../shared/components/DraftBanner'
+import { Card, EmptyState, SkeletonRows, StatusPill, getStatusMeta, useToast } from '../shared/ui'
 import { useDesign } from '../theme/design'
+import { useAuth } from '../context/AuthContext'
 import { useEventStream } from '../hooks/useEventStream'
+import { useOnlineStatus, useOfflineOutbox } from '../shared/hooks'
+import { cachedFetch } from '../shared/utils/queryCache'
 import { api } from '../services/axiosInstance'
 
 interface Summary {
@@ -42,69 +43,68 @@ const emptySummary: Summary = {
 
 const DashboardDB: React.FC = () => {
   const { c } = useDesign()
+  const { user } = useAuth()
+  const { show, toast } = useToast()
+  const isOnline = useOnlineStatus()
+  const userId = (user as any)?.userID || (user as any)?.id
 
   const [summary, setSummary] = useState<Summary>(emptySummary)
   const [recent, setRecent] = useState<RecentOrder[]>([])
   const [daily, setDaily] = useState<DailyPoint[]>([])
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadError, setLoadError] = useState(false)
 
-  const load = useCallback(
-    async (manual = false) => {
-      if (manual) setRefreshing(true)
-      const [overview, recentRes, dailyRes] = await Promise.allSettled([
-        api.get('/dashboard/status-overview'),
-        api.get('/dashboard/recent-job-orders?limit=8'),
-        api.get('/dashboard/daily-cases?days=10'),
-      ])
+  const load = useCallback(async () => {
+    const [overview, recentRes, dailyRes] = await Promise.allSettled([
+      cachedFetch('dashboard:overview', () => api.get('/dashboard/status-overview').then((r) => r.data)),
+      cachedFetch('dashboard:recent:8', () => api.get('/dashboard/recent-job-orders?limit=8').then((r) => r.data)),
+      cachedFetch('dashboard:daily:10', () => api.get('/dashboard/daily-cases?days=10').then((r) => r.data)),
+    ])
 
-      if (overview.status === 'fulfilled') {
-        const s = overview.value.data?.data?.summary || overview.value.data?.data || {}
-        setSummary({
-          total: s.totalCases ?? s.totalJobOrders ?? 0,
-          accepted: s.accepted ?? 0,
-          pending: s.pending ?? 0,
-          declined: s.declined ?? 0,
-          completionRate: typeof s.completionRate === 'number' ? s.completionRate : null,
-        })
-        setLoadError(false)
-      } else {
-        setLoadError(true)
+    if (overview.status === 'fulfilled') {
+      const s = overview.value?.data?.summary || overview.value?.data || {}
+      setSummary({
+        total: s.totalCases ?? s.totalJobOrders ?? 0,
+        accepted: s.accepted ?? 0,
+        pending: s.pending ?? 0,
+        declined: s.declined ?? 0,
+        completionRate: typeof s.completionRate === 'number' ? s.completionRate : null,
+      })
+    }
+
+    if (recentRes.status === 'fulfilled') {
+      const list = recentRes.value?.data || recentRes.value || []
+      setRecent(Array.isArray(list) ? list : [])
+    }
+
+    if (dailyRes.status === 'fulfilled') {
+      const d = dailyRes.value?.data || []
+      if (Array.isArray(d)) {
+        setDaily(
+          d.map((pt: any) => ({
+            date: String(pt.date || ''),
+            count: Number(pt.count || 0),
+            day: pt.date ? new Date(pt.date).toLocaleDateString([], { weekday: 'narrow' }) : '',
+          }))
+        )
       }
+    }
 
-      if (recentRes.status === 'fulfilled') {
-        const list = recentRes.value.data?.data || recentRes.value.data || []
-        setRecent(Array.isArray(list) ? list : [])
-      }
-
-      if (dailyRes.status === 'fulfilled') {
-        const d = dailyRes.value.data?.data || []
-        if (Array.isArray(d)) {
-          setDaily(
-            d.map((pt: any) => ({
-              date: String(pt.date || ''),
-              count: Number(pt.count || 0),
-              day: pt.date ? new Date(pt.date).toLocaleDateString([], { weekday: 'narrow' }) : '',
-            }))
-          )
-        }
-      }
-
-      setLoading(false)
-      setRefreshing(false)
-    },
-    []
-  )
+    setLoading(false)
+  }, [])
 
   useEffect(() => {
     load()
-    const interval = setInterval(() => load(false), 60000)
+    const interval = setInterval(() => load(), 60000)
     return () => clearInterval(interval)
   }, [load])
 
+  const { pendingCount, syncing } = useOfflineOutbox(userId, (syncedCount) => {
+    show(`Synced ${syncedCount} queued case${syncedCount > 1 ? 's' : ''} to server.`, 'success')
+    load()
+  })
+
   useEventStream(() => {
-    load(false)
+    load()
   })
 
   const value = (n: number) => (loading ? '…' : n)
@@ -123,33 +123,14 @@ const DashboardDB: React.FC = () => {
         ]}
       />
 
-      {loadError && (
-        <Box
-          role="alert"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 18px',
-            borderRadius: '8px',
-            bgcolor: c.warningSoft,
-            border: `1px solid ${c.warning}`,
-            color: c.text,
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.9rem' }}>
-            <AlertCircle size={20} color={c.warning} />
-            <span>
-              {typeof navigator !== 'undefined' && !navigator.onLine
-                ? 'You are offline. Live statistics will refresh when your connection returns.'
-                : 'Could not refresh live statistics. Please try again.'}
-            </span>
-          </Box>
-          <Button variant="secondary" size="md" onClick={() => load(true)} loading={refreshing}>
-            Retry
-          </Button>
-        </Box>
-      )}
+      <DraftBanner
+        isOnline={isOnline}
+        restoredFromDraft={false}
+        lastSavedAt={null}
+        pendingSyncCount={pendingCount}
+        syncing={syncing}
+        onDiscard={() => {}}
+      />
 
       {/* Main 2-Column Clinical Layout */}
       <Box
@@ -184,11 +165,6 @@ const DashboardDB: React.FC = () => {
         >
           {loading ? (
             <SkeletonRows count={5} embedded variant="recent" />
-          ) : loadError ? (
-            <EmptyState
-              title="Unable to load recent orders"
-              message="Use the Retry button above once your session or connection is restored."
-            />
           ) : recent.length === 0 ? (
             <EmptyState
               title="No active cases found"
@@ -368,6 +344,7 @@ const DashboardDB: React.FC = () => {
           )}
         </Box>
       </Box>
+      {toast}
     </Box>
   )
 }
