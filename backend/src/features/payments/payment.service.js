@@ -29,12 +29,35 @@ class PaymentService {
         throw new ValidationError('Job order not found');
       }
 
-      const billingID =
-        paymentData.billingID ||
-        (await this.paymentRepository.ensureBillingForJobOrder(
-          paymentData.jobOrderID,
-          paymentData.status
-        ));
+      let billingID = paymentData.billingID;
+      let isFullyPaid = false;
+
+      if (!billingID) {
+        const summary =
+          await this.paymentRepository.getBillingSummaryForJobOrder(
+            paymentData.jobOrderID,
+            paymentData.caseTotal,
+            paymentData.status
+          );
+        billingID = summary.billingID;
+
+        if (summary.totalAmount > 0) {
+          if (summary.paidAmount >= summary.totalAmount) {
+            throw new ValidationError('Case is already fully paid and closed');
+          }
+          if (
+            summary.paidAmount + Number(paymentData.amount) >
+            summary.totalAmount
+          ) {
+            throw new ValidationError(
+              'Payment amount exceeds remaining balance'
+            );
+          }
+          isFullyPaid =
+            summary.paidAmount + Number(paymentData.amount) >=
+            summary.totalAmount;
+        }
+      }
 
       const rawDate = paymentData.paymentDate || new Date();
       const paymentDate =
@@ -52,6 +75,10 @@ class PaymentService {
       };
 
       const created = await this.paymentRepository.create(payment);
+
+      if (isFullyPaid) {
+        await this.paymentRepository.markBillingPaid(billingID);
+      }
 
       logger.info('Payment created', {
         paymentId: created.paymentID,

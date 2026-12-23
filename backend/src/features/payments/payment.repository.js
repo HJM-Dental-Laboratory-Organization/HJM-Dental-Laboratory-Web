@@ -28,22 +28,71 @@ class PaymentRepository extends BaseRepository {
    * @param {number} jobOrderId - Job order ID
    * @returns {Promise<number>}
    */
-  async ensureBillingForJobOrder(jobOrderId, status) {
+  async ensureBillingForJobOrder(jobOrderId, status, caseTotal = 0) {
     let connection;
     try {
       connection = await this.pool.getConnection();
       const [rows] = await connection.execute(
-        'SELECT billingID FROM billing WHERE jobOrderID = ? LIMIT 1',
+        'SELECT billingID, totalAmount FROM billing WHERE jobOrderID = ? LIMIT 1',
         [jobOrderId]
       );
-      if (rows.length > 0) return rows[0].billingID;
+      if (rows.length > 0) {
+        if (Number(rows[0].totalAmount) <= 0 && Number(caseTotal) > 0) {
+          await connection.execute(
+            'UPDATE billing SET totalAmount = ? WHERE billingID = ?',
+            [Number(caseTotal), rows[0].billingID]
+          );
+        }
+        return rows[0].billingID;
+      }
 
       const [res] = await connection.execute(
         'INSERT INTO billing (jobOrderID, totalAmount, billingDate, status) ' +
-          'VALUES (?, 0, CURDATE(), ?)',
-        [jobOrderId, mapStatusToBilling(status)]
+          'VALUES (?, ?, CURDATE(), ?)',
+        [jobOrderId, Number(caseTotal) || 0, mapStatusToBilling(status)]
       );
       return res.insertId;
+    } finally {
+      if (connection) connection.release();
+    }
+  }
+
+  async getBillingSummaryForJobOrder(jobOrderId, caseTotal = 0, status) {
+    const billingID = await this.ensureBillingForJobOrder(
+      jobOrderId,
+      status,
+      caseTotal
+    );
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      const [rows] = await connection.execute(
+        'SELECT b.billingID, b.totalAmount, b.status, ' +
+          'COALESCE(SUM(p.amountPaid), 0) AS paidAmount ' +
+          'FROM billing b LEFT JOIN payment p ON p.billingID = b.billingID ' +
+          'WHERE b.billingID = ? GROUP BY b.billingID',
+        [billingID]
+      );
+      const row = rows[0] || {};
+      return {
+        billingID,
+        totalAmount: Number(row.totalAmount) || 0,
+        paidAmount: Number(row.paidAmount) || 0,
+        status: row.status || 'pending'
+      };
+    } finally {
+      if (connection) connection.release();
+    }
+  }
+
+  async markBillingPaid(billingID) {
+    let connection;
+    try {
+      connection = await this.pool.getConnection();
+      await connection.execute(
+        "UPDATE billing SET status = 'paid' WHERE billingID = ?",
+        [billingID]
+      );
     } finally {
       if (connection) connection.release();
     }

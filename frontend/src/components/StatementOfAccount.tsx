@@ -297,6 +297,7 @@ const StatementOfAccount: React.FC = () => {
         {
           jobOrderID: Number(payOrderId),
           amount: amt,
+          caseTotal: selectedBal.total,
           status: 'completed',
           paymentDate: new Date().toISOString(),
           notes,
@@ -306,8 +307,8 @@ const StatementOfAccount: React.FC = () => {
       show(`Recorded ₱${amt.toLocaleString()} (${payMode}) payment.`, 'success')
       setPayModalOpen(false)
       await loadData()
-    } catch {
-      show('Failed to record payment.', 'error')
+    } catch (err: any) {
+      show(err?.response?.data?.message || 'Failed to record payment.', 'error')
     } finally {
       setSubmitting(false)
     }

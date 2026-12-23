@@ -16,6 +16,9 @@ const createPaymentSchema = z.object({
     .positive('Job Order ID must be positive'),
   amount: z.number()
     .positive('Amount must be positive'),
+  caseTotal: z.number()
+    .positive('Case total must be positive')
+    .optional(),
   status: paymentStatusEnum.optional(),
   paymentDate: z.string()
     .datetime('Payment date must be a valid ISO 8601 datetime')
