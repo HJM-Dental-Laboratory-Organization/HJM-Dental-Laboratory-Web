@@ -62,6 +62,25 @@ export default function Layout() {
   useEffect(() => {
     setSettingsOpen(false)
   }, [location.pathname])
+
+  // Prefetch admin route chunks in background after shell mounts to avoid spinner flashes
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        import('./DashboardIn'),
+        import('./DashboardNewCase'),
+        import('./DashboardOut'),
+        import('./DashboardPrices'),
+        import('./DashboardDue'),
+        import('./StatementOfAccount'),
+        import('./ExternalData'),
+        import('./Settings'),
+        import('./About'),
+        import('./AdminRegister'),
+      ]).catch(() => {})
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [])
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('hjm_sidebar_collapsed') === 'true'
