@@ -26,7 +26,7 @@ const sampleProducts: Product[] = LAB_SERVICES.map((s) => ({
   category: s.category,
 }))
 
-const DashboardPrices: React.FC = () => {
+const DashboardPrices: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { c } = useDesign()
   const { toast } = useToast()
 
@@ -47,11 +47,12 @@ const DashboardPrices: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header matching Playwright locator: 'Welcome to Price List!' */}
-      <DashboardHeader
-        title="Price List"
-        subtitle="Standard laboratory rates, catalog items, and turn-around pricing"
-      />
+      {!embedded && (
+        <DashboardHeader
+          title="Price List"
+          subtitle="Standard laboratory rates, catalog items, and turn-around pricing"
+        />
+      )}
 
       {/* Main Pricing Catalog Card */}
       <Card

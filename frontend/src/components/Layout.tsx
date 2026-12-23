@@ -4,7 +4,6 @@ import { Box } from '@mui/material'
 import {
   Home,
   Inbox,
-  FileText,
   Calendar,
   BarChart3,
   Database,
@@ -35,7 +34,6 @@ const mainNav: NavItem[] = [
   { text: 'Home', path: '/admin', icon: Home },
   { text: 'In-Cases', path: '/admin/in', icon: Inbox },
   { text: 'Dispatch & Logistics', path: '/admin/out', icon: Truck },
-  { text: 'Price List', path: '/admin/prices', icon: FileText },
   { text: 'Due Date', path: '/admin/due', icon: Calendar },
   { text: 'Statement of Account', path: '/admin/statement', icon: BarChart3 },
   { text: 'Dentists', path: '/admin/external', icon: Database },
@@ -70,7 +68,6 @@ export default function Layout() {
         import('./DashboardIn'),
         import('./DashboardNewCase'),
         import('./DashboardOut'),
-        import('./DashboardPrices'),
         import('./DashboardDue'),
         import('./StatementOfAccount'),
         import('./ExternalData'),

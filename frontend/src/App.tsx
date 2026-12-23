@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { Box } from '@mui/material'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
@@ -22,7 +22,6 @@ const DashboardDB = lazy(() => import('./components/DashboardDB'))
 const DashboardIn = lazy(() => import('./components/DashboardIn'))
 const DashboardNewCase = lazy(() => import('./components/DashboardNewCase'))
 const DashboardOut = lazy(() => import('./components/DashboardOut'))
-const DashboardPrices = lazy(() => import('./components/DashboardPrices'))
 const DashboardDue = lazy(() => import('./components/DashboardDue'))
 const PickupMonitoring = lazy(() => import('./components/PickupMonitoring'))
 const StatementOfAccount = lazy(() => import('./components/StatementOfAccount'))
@@ -175,7 +174,7 @@ function ThemedApp() {
           <Route path="in" element={<DashboardIn />} />
           <Route path="in/new" element={<DashboardNewCase />} />
           <Route path="out" element={<DashboardOut />} />
-          <Route path="prices" element={<DashboardPrices />} />
+          <Route path="prices" element={<Navigate to="/admin/external?tab=prices" replace />} />
           <Route path="due" element={<DashboardDue />} />
           <Route path="statement" element={<StatementOfAccount />} />
           <Route path="pickup" element={<PickupMonitoring />} />

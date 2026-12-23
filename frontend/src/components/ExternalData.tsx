@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Box } from '@mui/material'
 import {
   Search,
@@ -8,8 +9,10 @@ import {
   Building2,
   Phone,
   MapPin,
+  Tag,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
+import DashboardPrices from './DashboardPrices'
 import { clinicService, clientService } from '../services'
 import { useDesign } from '../theme/design'
 import {
@@ -40,6 +43,8 @@ const GRID_COLS = {
 const ExternalData: React.FC = () => {
   const { c, fonts } = useDesign()
   const { show, toast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') === 'prices' ? 'prices' : 'clinics'
 
   const [clinics, setClinics] = useState<Clinic[]>([])
   const [loading, setLoading] = useState(true)
@@ -179,8 +184,58 @@ const ExternalData: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <DashboardHeader
         title="Partner Dentists & Clinics"
-        subtitle="Manage partner dental clinics, lead dentists, and contact details"
+        subtitle="Manage partner dental clinics, lead dentists, contact details, and standard lab rates"
       />
+
+      {/* Section Tabs */}
+      <Box
+        sx={{
+          display: 'inline-flex',
+          alignSelf: 'flex-start',
+          gap: '4px',
+          p: '4px',
+          bgcolor: c.surface,
+          borderRadius: '12px',
+          border: `1px solid ${c.border}`,
+        }}
+      >
+        {[
+          { key: 'clinics', label: 'Partner Clinics', icon: Building2 },
+          { key: 'prices', label: 'Price List', icon: Tag },
+        ].map(({ key, label, icon: Icon }) => {
+          const active = activeTab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSearchParams(key === 'prices' ? { tab: 'prices' } : {})}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: 700,
+                fontSize: '0.86rem',
+                minHeight: 38,
+                backgroundColor: active ? c.primary : 'transparent',
+                color: active ? '#FFFFFF' : c.textSoft,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          )
+        })}
+      </Box>
+
+      {activeTab === 'prices' ? (
+        <DashboardPrices embedded />
+      ) : (
+        <>
 
       {/* Search & Add Bar */}
       <Box
@@ -380,6 +435,8 @@ const ExternalData: React.FC = () => {
       />
 
       {toast}
+        </>
+      )}
     </div>
   )
 }
