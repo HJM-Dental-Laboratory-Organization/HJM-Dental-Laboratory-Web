@@ -429,7 +429,7 @@ const DashboardIn: React.FC = () => {
               <Layers size={14} style={{ color: c.primary }} />
               <span style={{ color: c.textMute, fontWeight: 500 }}>Cases on file:</span>
               <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {ordersLoading ? 'â€¦' : orders.length}
+                {ordersLoading ? '…' : orders.length}
               </strong>
             </Box>
 
@@ -449,7 +449,7 @@ const DashboardIn: React.FC = () => {
               <Stethoscope size={14} style={{ color: c.info }} />
               <span style={{ color: c.textMute, fontWeight: 500 }}>Dentists:</span>
               <strong style={{ color: c.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {clientsLoading ? 'â€¦' : clients.length}
+                {clientsLoading ? '…' : clients.length}
               </strong>
             </Box>
           </Box>
@@ -526,13 +526,13 @@ const DashboardIn: React.FC = () => {
                 style={{ height: 38, fontSize: '0.85rem', minWidth: 175 }}
                 aria-label="Sort cases"
               >
-                <option value="id-desc">Sort: Case ID (High â†’ Low)</option>
-                <option value="id-asc">Sort: Case ID (Low â†’ High)</option>
+                <option value="id-desc">Sort: Case ID (High → Low)</option>
+                <option value="id-asc">Sort: Case ID (Low → High)</option>
                 <option value="received-desc">Sort: Received (Newest First)</option>
                 <option value="received-asc">Sort: Received (Oldest First)</option>
                 <option value="dueDate-asc">Sort: Due Date (Earliest First)</option>
-                <option value="patient-asc">Sort: Patient Name (A â†’ Z)</option>
-                <option value="patient-desc">Sort: Patient Name (Z â†’ A)</option>
+                <option value="patient-asc">Sort: Patient Name (A → Z)</option>
+                <option value="patient-desc">Sort: Patient Name (Z → A)</option>
                 <option value="dentist-asc">Sort: Dentist (A â†’ Z)</option>
                 <option value="specs-asc">Sort: Specs (A â†’ Z)</option>
                 <option value="status-asc">Sort: Status</option>
@@ -667,10 +667,10 @@ const DashboardIn: React.FC = () => {
                         {getCaseSpecs(order)}
                       </td>
                       <td style={{ color: c.textMute, fontSize: '0.84rem' }}>
-                        {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : 'â€”'}
+                        {order.dateAdded ? new Date(order.dateAdded).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
                       </td>
                       <td style={{ color: c.textMute, fontSize: '0.84rem' }}>
-                        {order.dueDate ? new Date(order.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : 'â€”'}
+                        {order.dueDate ? new Date(order.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
                       </td>
                       <td>
                         <StatusPill tone={meta.tone}>{meta.label}</StatusPill>

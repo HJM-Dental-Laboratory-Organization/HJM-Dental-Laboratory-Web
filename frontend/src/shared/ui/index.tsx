@@ -651,7 +651,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 /* SkeletonRows (Doherty Threshold <400ms feedback)                    */
 /* ------------------------------------------------------------------ */
 
-type SkeletonVariant = 'recent' | 'cases' | 'dispatch' | 'soa' | 'clinics' | 'users'
+type SkeletonVariant = 'recent' | 'cases' | 'dispatch' | 'soa' | 'clinics' | 'users' | 'due'
 
 const SKELETON_GRIDS: Record<SkeletonVariant, { xs: string; md: string; headers: string[] }> = {
   recent: {
@@ -663,6 +663,11 @@ const SKELETON_GRIDS: Record<SkeletonVariant, { xs: string; md: string; headers:
     xs: '1.4fr 1fr 0.7fr',
     md: '1.2fr 1.2fr 0.8fr 0.8fr 0.6fr',
     headers: ['45%', '55%', '50%', '48%', '45%'],
+  },
+  due: {
+    xs: '1.2fr 1fr 0.7fr',
+    md: '0.8fr 1.3fr 0.9fr 0.8fr 0.7fr 0.7fr',
+    headers: ['45%', '52%', '48%', '50%', '48%', '45%'],
   },
   dispatch: {
     xs: '1.4fr 1fr 0.7fr',
@@ -689,10 +694,12 @@ const SKELETON_GRIDS: Record<SkeletonVariant, { xs: string; md: string; headers:
 export const SkeletonRows: React.FC<{
   count?: number
   embedded?: boolean
+  hideHeader?: boolean
   variant?: SkeletonVariant
-}> = ({ count = 4, embedded = false, variant = 'dispatch' }) => {
+}> = ({ count = 4, embedded = false, hideHeader, variant = 'dispatch' }) => {
   const { c } = useDesign()
   const grid = SKELETON_GRIDS[variant]
+  const showHeader = !(hideHeader ?? embedded)
   const barSx = {
     bgcolor: c.sunken,
     borderRadius: '6px',
@@ -720,30 +727,32 @@ export const SkeletonRows: React.FC<{
             }),
       }}
     >
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: grid.xs, md: grid.md },
-          gap: 2,
-          px: 2.5,
-          py: 1.5,
-          bgcolor: c.surfaceAlt,
-          borderBottom: `1px solid ${c.border}`,
-        }}
-      >
-        {grid.headers.map((w, idx) => (
-          <Box
-            key={idx}
-            sx={{
-              ...barSx,
-              height: 10,
-              width: w,
-              ml: idx === grid.headers.length - 1 ? 'auto' : 0,
-              display: idx >= 3 ? { xs: 'none', md: 'block' } : 'block',
-            }}
-          />
-        ))}
-      </Box>
+      {showHeader && (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: grid.xs, md: grid.md },
+            gap: 2,
+            px: 2.5,
+            py: 1.5,
+            bgcolor: c.surfaceAlt,
+            borderBottom: `1px solid ${c.border}`,
+          }}
+        >
+          {grid.headers.map((w, idx) => (
+            <Box
+              key={idx}
+              sx={{
+                ...barSx,
+                height: 10,
+                width: w,
+                ml: idx === grid.headers.length - 1 ? 'auto' : 0,
+                display: idx >= 3 ? { xs: 'none', md: 'block' } : 'block',
+              }}
+            />
+          ))}
+        </Box>
+      )}
 
       {Array.from({ length: count }).map((_, i) => (
         <Box
@@ -758,12 +767,20 @@ export const SkeletonRows: React.FC<{
             borderBottom: i === count - 1 ? 'none' : `1px solid ${c.border}`,
           }}
         >
-          {variant === 'users' ? (
+          {variant === 'users' || variant === 'clinics' ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ ...barSx, width: 34, height: 34, borderRadius: '50%', flexShrink: 0 }} />
+              <Box
+                sx={{
+                  ...barSx,
+                  width: 34,
+                  height: 34,
+                  borderRadius: variant === 'users' ? '50%' : '10px',
+                  flexShrink: 0,
+                }}
+              />
               <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.8 }}>
-                <Box sx={{ ...barSx, height: 13, width: '62%' }} />
-                <Box sx={{ ...barSx, height: 10, width: '48%', opacity: 0.65 }} />
+                <Box sx={{ ...barSx, height: 13, width: '64%' }} />
+                <Box sx={{ ...barSx, height: 10, width: '46%', opacity: 0.65 }} />
               </Box>
             </Box>
           ) : (
@@ -777,6 +794,17 @@ export const SkeletonRows: React.FC<{
             <>
               <Box sx={{ ...barSx, height: 24, width: 84, borderRadius: '999px' }} />
               <Box sx={{ ...barSx, height: 30, width: 82, borderRadius: '8px', ml: 'auto' }} />
+            </>
+          ) : variant === 'due' ? (
+            <>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
+                <Box sx={{ ...barSx, height: 13, width: '70%' }} />
+                <Box sx={{ ...barSx, height: 10, width: '45%', opacity: 0.65 }} />
+              </Box>
+              <Box sx={{ ...barSx, height: 24, width: 82, borderRadius: '999px' }} />
+              <Box sx={{ ...barSx, height: 13, width: 72, display: { xs: 'none', md: 'block' } }} />
+              <Box sx={{ ...barSx, height: 24, width: 74, borderRadius: '999px', display: { xs: 'none', md: 'block' } }} />
+              <Box sx={{ ...barSx, height: 30, width: 86, borderRadius: '8px', ml: 'auto', display: { xs: 'none', md: 'block' } }} />
             </>
           ) : variant === 'soa' ? (
             <>

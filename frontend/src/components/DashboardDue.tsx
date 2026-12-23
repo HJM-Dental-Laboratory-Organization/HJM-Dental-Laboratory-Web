@@ -362,7 +362,7 @@ const DashboardDue: React.FC = () => {
         </Box>
 
         {isLoading ? (
-          <SkeletonRows count={5} embedded variant="cases" />
+          <SkeletonRows count={5} embedded variant="due" />
         ) : paginatedItems.length === 0 ? (
           <Box
             sx={{
