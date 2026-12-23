@@ -7,12 +7,14 @@ import {
   ChevronRight,
   LogOut,
   MailPlus,
+  Menu,
   Moon,
   RefreshCw,
   Search,
   Server,
   Sun,
   Users,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -91,6 +93,7 @@ const SysAdminPortal: React.FC = () => {
   const [savingUserId, setSavingUserId] = useState<number | null>(null)
   const [page, setPage] = useState(1)
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     setPage(1)
@@ -292,21 +295,35 @@ const SysAdminPortal: React.FC = () => {
     >
       {toast}
 
+      {mobileMenuOpen && (
+        <Box
+          onClick={() => setMobileMenuOpen(false)}
+          sx={{
+            position: 'fixed',
+            inset: 0,
+            bgcolor: 'rgba(0,0,0,0.45)',
+            zIndex: 45,
+            display: { xs: 'block', md: 'none' },
+          }}
+        />
+      )}
+
       {/* Floating Left Sidebar (matching Admin Layout) */}
       <Box
         component="aside"
         sx={{
           width: sidebarCollapsed ? 80 : 252,
           minWidth: sidebarCollapsed ? 80 : 252,
-          margin: '14px 0 14px 14px',
-          height: 'calc(100dvh - 28px)',
-          position: 'sticky',
+          margin: { xs: 0, md: '14px 0 14px 14px' },
+          height: { xs: 'calc(100dvh - 28px)', md: 'calc(100dvh - 28px)' },
+          position: { xs: 'fixed', md: 'sticky' },
           top: '14px',
+          left: { xs: '14px', md: 'auto' },
           bgcolor: c.sidebarBg,
           border: `1px solid ${c.border}`,
           borderRadius: '32px',
           boxShadow: '0 4px 24px rgba(15, 23, 42, 0.05)',
-          display: 'flex',
+          display: { xs: mobileMenuOpen ? 'flex' : 'none', md: 'flex' },
           flexDirection: 'column',
           zIndex: 50,
           transition:
@@ -437,6 +454,7 @@ const SysAdminPortal: React.FC = () => {
                   onClick={() => {
                     setTab(t.key)
                     setSearch('')
+                    setMobileMenuOpen(false)
                   }}
                   className={`hjm-sidebar-pill-link ${active ? 'active' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
                   title={sidebarCollapsed ? t.label : undefined}
@@ -549,13 +567,23 @@ const SysAdminPortal: React.FC = () => {
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: '1fr auto 1fr',
+            gridTemplateColumns: { xs: 'auto 1fr auto', md: '1fr auto 1fr' },
             alignItems: 'center',
             gap: '12px',
           }}
         >
-          <Box />
-          <Box sx={{ width: { xs: '100%', sm: 340, md: 420 } }}>
+          <Box sx={{ display: { xs: 'inline-flex', md: 'none' } }}>
+            <button
+              type="button"
+              className="hjm-icon-pill-btn"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label="Toggle navigation"
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </Box>
+          <Box sx={{ display: { xs: 'none', md: 'block' } }} />
+          <Box sx={{ width: { xs: '100%', sm: 340, md: 420 }, minWidth: 0 }}>
             {tab !== 'health' && (
               <Box
                 sx={{
