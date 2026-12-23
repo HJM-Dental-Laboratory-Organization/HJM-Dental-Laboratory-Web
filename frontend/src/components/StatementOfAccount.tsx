@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Box } from '@mui/material'
-import { Plus, Download, Printer, Search, CreditCard } from 'lucide-react'
+import {
+  Plus,
+  Download,
+  Printer,
+  Search,
+  CreditCard,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+} from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { clientService, jobOrderService } from '../services'
 import { api } from '../services/axiosInstance'
@@ -17,6 +26,7 @@ import { Button, Field, Modal, SkeletonRows, StatusPill, useToast } from '../sha
 
 const PAYMENT_MODES = ['Cash', 'GCash', 'Bank Transfer', 'Check'] as const
 type PaymentMode = (typeof PAYMENT_MODES)[number]
+const LEDGER_PAGE_SIZE = 8
 
 interface LedgerRow {
   key: string
@@ -35,15 +45,6 @@ interface LedgerRow {
   status: string
 }
 
-const toList = (res: any): any[] =>
-  Array.isArray(res?.data)
-    ? res.data
-    : Array.isArray(res?.value)
-      ? res.value
-      : Array.isArray(res)
-        ? res
-        : []
-
 const parsePaymentMode = (notes?: string | null): string => {
   const m = String(notes || '').match(/Method:\s*([^|]+)/i)
   return m ? m[1].trim() : 'Cash'
@@ -59,6 +60,21 @@ const StatementOfAccount: React.FC = () => {
   const [payments, setPayments] = useState<any[]>([])
   const [filterType, setFilterType] = useState<'all' | 'charge' | 'payment'>('all')
   const [searchTerm, setSearchTerm] = useState('')
+  const [page, setPage] = useState(1)
+  const [expandedOrderIds, setExpandedOrderIds] = useState<Set<number>>(new Set())
+
+  useEffect(() => {
+    setPage(1)
+  }, [selectedClientId, filterType, searchTerm])
+
+  const toggleOrderExpand = (jobOrderID: number) => {
+    setExpandedOrderIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(jobOrderID)) next.delete(jobOrderID)
+      else next.add(jobOrderID)
+      return next
+    })
+  }
 
   const [payModalOpen, setPayModalOpen] = useState(false)
   const [payOrderId, setPayOrderId] = useState<number | ''>('')
@@ -195,6 +211,53 @@ const StatementOfAccount: React.FC = () => {
       )
     })
   }, [ledgerRows, filterType, searchTerm])
+
+  const caseGroups = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim()
+    const paymentsByOrder = new Map<number, LedgerRow[]>()
+    for (const r of ledgerRows) {
+      if (r.type !== 'payment') continue
+      const id = Number(r.jobOrderID)
+      const arr = paymentsByOrder.get(id) || []
+      arr.push(r)
+      paymentsByOrder.set(id, arr)
+    }
+
+    return ledgerRows
+      .filter((r) => r.type === 'charge')
+      .map((charge) => {
+        const id = Number(charge.jobOrderID)
+        const orderPayments = paymentsByOrder.get(id) || []
+        const bal = caseBalances.get(id) || {
+          total: charge.amount,
+          paid: 0,
+          remaining: charge.amount,
+        }
+        return { charge, payments: orderPayments, ...bal }
+      })
+      .filter(({ charge, payments: orderPayments }) => {
+        if (!q) return true
+        const matchCharge =
+          charge.description.toLowerCase().includes(q) ||
+          charge.patient.toLowerCase().includes(q) ||
+          charge.drNo.toLowerCase().includes(q) ||
+          String(charge.jobOrderID).includes(q)
+        const matchPayment = orderPayments.some(
+          (p) =>
+            (p.mode || '').toLowerCase().includes(q) ||
+            p.remark.toLowerCase().includes(q)
+        )
+        return matchCharge || matchPayment
+      })
+  }, [ledgerRows, caseBalances, searchTerm])
+
+  const activeItemsCount =
+    filterType === 'payment' ? visibleRows.length : caseGroups.length
+  const totalPages = Math.max(1, Math.ceil(activeItemsCount / LEDGER_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pageStart = (safePage - 1) * LEDGER_PAGE_SIZE
+  const pagedPayments = visibleRows.slice(pageStart, pageStart + LEDGER_PAGE_SIZE)
+  const pagedGroups = caseGroups.slice(pageStart, pageStart + LEDGER_PAGE_SIZE)
 
   const openPaymentModal = () => {
     const firstOrder =
@@ -433,7 +496,7 @@ const StatementOfAccount: React.FC = () => {
       {/* Ledger List */}
       {loading ? (
         <SkeletonRows count={5} variant="soa" />
-      ) : visibleRows.length === 0 ? (
+      ) : activeItemsCount === 0 ? (
         <Box
           sx={{
             p: '48px 24px',
@@ -458,54 +521,220 @@ const StatementOfAccount: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          {visibleRows.map((row, idx) => {
-            const isPay = row.type === 'payment'
-            const isLast = idx === visibleRows.length - 1
-            return (
-              <Box
-                key={row.key}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                  px: '20px',
-                  py: '14px',
-                  borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
-                }}
-              >
-                <Box sx={{ minWidth: 200, flex: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <StatusPill tone={isPay ? 'success' : 'warning'}>
-                      {isPay ? `DEPOSIT • ${row.mode}` : `DR ${row.drNo}`}
-                    </StatusPill>
-                    <span style={{ fontWeight: 700, color: c.text, fontSize: '0.92rem' }}>
-                      {row.description}
-                      {row.patient ? ` — ${row.patient}` : ''}
-                    </span>
-                  </Box>
-                  <Box sx={{ fontSize: '0.78rem', color: c.textSoft, mt: '3px' }}>
-                    {formatShortDate(row.date)}
-                    {row.jobCode ? ` · JobCode #${row.jobCode}` : ''}
-                    {` · Qty ${row.qty} × ₱${row.price.toLocaleString()}`}
-                    {row.remark ? ` · ${row.remark}` : ''}
-                  </Box>
-                </Box>
+          {filterType === 'payment'
+            ? pagedPayments.map((row, idx) => {
+                const isLast = idx === pagedPayments.length - 1
+                return (
+                  <Box
+                    key={row.key}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      px: '20px',
+                      py: '14px',
+                      borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
+                    }}
+                  >
+                    <Box sx={{ minWidth: 200, flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <StatusPill tone="success">DEPOSIT • {row.mode}</StatusPill>
+                        <span style={{ fontWeight: 700, color: c.text, fontSize: '0.92rem' }}>
+                          {row.description}
+                        </span>
+                      </Box>
+                      <Box sx={{ fontSize: '0.78rem', color: c.textSoft, mt: '3px' }}>
+                        {formatShortDate(row.date)}
+                        {` · Case #${row.jobOrderID}`}
+                        {row.remark ? ` · ${row.remark}` : ''}
+                      </Box>
+                    </Box>
 
-                <Box
-                  sx={{
-                    fontFamily: fonts.display,
-                    fontWeight: 800,
-                    fontSize: '1.05rem',
-                    color: isPay ? c.success : c.text,
-                  }}
-                >
-                  {isPay ? '-' : ''}₱{Math.abs(row.amount).toLocaleString()}
-                </Box>
+                    <Box
+                      sx={{
+                        fontFamily: fonts.display,
+                        fontWeight: 800,
+                        fontSize: '1.05rem',
+                        color: c.success,
+                      }}
+                    >
+                      -₱{Math.abs(row.amount).toLocaleString()}
+                    </Box>
+                  </Box>
+                )
+              })
+            : pagedGroups.map(({ charge, payments: groupPayments, total, paid, remaining }, idx) => {
+                const orderId = Number(charge.jobOrderID)
+                const isLast = idx === pagedGroups.length - 1
+                const canExpand = filterType === 'all' && groupPayments.length > 0
+                const isExpanded = canExpand && expandedOrderIds.has(orderId)
+
+                return (
+                  <Box
+                    key={charge.key}
+                    sx={{ borderBottom: isLast ? 'none' : `1px solid ${c.border}` }}
+                  >
+                    <Box
+                      onClick={canExpand ? () => toggleOrderExpand(orderId) : undefined}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                        px: '20px',
+                        py: '14px',
+                        cursor: canExpand ? 'pointer' : 'default',
+                        '&:hover': canExpand ? { bgcolor: c.surfaceAlt } : undefined,
+                      }}
+                    >
+                      <Box sx={{ minWidth: 200, flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <StatusPill tone="warning">DR {charge.drNo}</StatusPill>
+                          {remaining <= 0 ? (
+                            <StatusPill tone="success">Settled</StatusPill>
+                          ) : paid > 0 ? (
+                            <StatusPill tone="info">
+                              Bal: ₱{remaining.toLocaleString()}
+                            </StatusPill>
+                          ) : null}
+                          <span style={{ fontWeight: 700, color: c.text, fontSize: '0.92rem' }}>
+                            {charge.description}
+                            {charge.patient ? ` — ${charge.patient}` : ''}
+                          </span>
+                        </Box>
+                        <Box sx={{ fontSize: '0.78rem', color: c.textSoft, mt: '3px' }}>
+                          {formatShortDate(charge.date)}
+                          {` · JobCode #${charge.jobCode}`}
+                          {` · Qty ${charge.qty} × ₱${charge.price.toLocaleString()}`}
+                          {groupPayments.length > 0
+                            ? ` · ${groupPayments.length} payment${groupPayments.length > 1 ? 's' : ''} (₱${paid.toLocaleString()} paid)`
+                            : ''}
+                          {charge.remark ? ` · ${charge.remark}` : ''}
+                        </Box>
+                      </Box>
+
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Box
+                          sx={{
+                            fontFamily: fonts.display,
+                            fontWeight: 800,
+                            fontSize: '1.05rem',
+                            color: c.text,
+                          }}
+                        >
+                          ₱{total.toLocaleString()}
+                        </Box>
+                        {canExpand && (
+                          <Box
+                            sx={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              color: c.textSoft,
+                            }}
+                            aria-label={isExpanded ? 'Collapse payments' : 'Expand payments'}
+                          >
+                            {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                          </Box>
+                        )}
+                      </Box>
+                    </Box>
+
+                    {isExpanded && (
+                      <Box
+                        sx={{
+                          bgcolor: c.surfaceAlt,
+                          borderTop: `1px solid ${c.border}`,
+                          px: '20px',
+                          py: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                        }}
+                      >
+                        {groupPayments.map((pay) => (
+                          <Box
+                            key={pay.key}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: '8px',
+                              pl: '12px',
+                              py: '6px',
+                              borderLeft: `3px solid ${c.success}`,
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <StatusPill tone="success">DEPOSIT • {pay.mode}</StatusPill>
+                              <span style={{ fontSize: '0.82rem', color: c.textSoft }}>
+                                {formatShortDate(pay.date)}
+                                {pay.remark ? ` · ${pay.remark}` : ''}
+                              </span>
+                            </Box>
+                            <Box
+                              sx={{
+                                fontFamily: fonts.display,
+                                fontWeight: 700,
+                                fontSize: '0.92rem',
+                                color: c.success,
+                              }}
+                            >
+                              -₱{Math.abs(pay.amount).toLocaleString()}
+                            </Box>
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                )
+              })}
+
+          {totalPages > 1 && (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '10px',
+                px: '20px',
+                py: '12px',
+                borderTop: `1px solid ${c.border}`,
+                bgcolor: c.surfaceAlt,
+              }}
+            >
+              <Box sx={{ fontSize: '0.8rem', color: c.textSoft }}>
+                Showing {pageStart + 1}–{Math.min(pageStart + LEDGER_PAGE_SIZE, activeItemsCount)} of{' '}
+                {activeItemsCount} {filterType === 'payment' ? 'payments' : 'cases'}
               </Box>
-            )
-          })}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  icon={<ChevronLeft size={14} />}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Prev
+                </Button>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: c.text }}>
+                  Page {safePage} of {totalPages}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </Box>
+            </Box>
+          )}
         </Box>
       )}
 
