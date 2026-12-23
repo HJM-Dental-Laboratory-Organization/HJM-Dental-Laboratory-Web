@@ -386,28 +386,32 @@ export const EmptyState: React.FC<{
 }> = ({ title, message, icon, action }) => {
   const { c, fonts } = useDesign()
   return (
-    <Box sx={{ textAlign: 'center', padding: '40px 20px' }}>
+    <Box sx={{ textAlign: 'center', padding: '42px 20px' }}>
       <Box
         aria-hidden
         sx={{
-          width: 72,
-          height: 72,
-          borderRadius: '50%',
-          bgcolor: c.sunken,
-          color: c.textSoft,
+          width: 48,
+          height: 48,
+          borderRadius: '12px',
+          bgcolor: c.surfaceAlt,
+          color: c.textMute,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          margin: '0 auto 16px',
+          margin: '0 auto 12px',
         }}
       >
-        {icon ?? <Inbox size={32} />}
+        {icon ?? <Inbox size={26} />}
       </Box>
-      <Box sx={{ fontFamily: fonts.display, fontSize: '1.3rem', fontWeight: 700, color: c.text }}>
+      <Box sx={{ fontFamily: fonts.display, fontSize: '1rem', fontWeight: 700, color: c.text }}>
         {title}
       </Box>
-      {message && <Box sx={{ color: c.textSoft, marginTop: '6px' }}>{message}</Box>}
-      {action && <Box sx={{ marginTop: '18px' }}>{action}</Box>}
+      {message && (
+        <Box sx={{ fontSize: '0.86rem', color: c.textMute, marginTop: '4px' }}>
+          {message}
+        </Box>
+      )}
+      {action && <Box sx={{ marginTop: '16px' }}>{action}</Box>}
     </Box>
   )
 }
