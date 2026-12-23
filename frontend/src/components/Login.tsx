@@ -381,12 +381,9 @@ const Login: React.FC = () => {
                 }}
               >
                 Don&apos;t have an account?{' '}
-                <Link
-                  to="/register"
-                  style={{ color: c.primary, fontWeight: 600, textDecoration: 'none' }}
-                >
-                  Register
-                </Link>
+                <span style={{ color: c.text, fontWeight: 600 }}>
+                  Contact the laboratory for access.
+                </span>
               </Box>
             </form>
           </Box>
