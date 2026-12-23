@@ -4,12 +4,34 @@ interface CacheEntry<T> {
 }
 
 const DEFAULT_TTL_MS = import.meta.env.MODE === 'test' ? 0 : 15_000
+const STORAGE_PREFIX = 'hjm_qcache:'
 
 const store = new Map<string, CacheEntry<unknown>>()
 const inFlight = new Map<string, Promise<unknown>>()
 
+const readPersisted = <T>(key: string): T | undefined => {
+  try {
+    const raw = localStorage.getItem(`${STORAGE_PREFIX}${key}`)
+    return raw ? (JSON.parse(raw) as T) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const writePersisted = <T>(key: string, data: T): void => {
+  try {
+    localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data))
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+const getFallback = <T>(key: string, hit?: CacheEntry<T>): T | undefined =>
+  hit !== undefined ? hit.data : readPersisted<T>(key)
+
 /**
- * Deduplicates concurrent requests and caches results in memory for `ttlMs`.
+ * Deduplicates concurrent requests, caches in memory for `ttlMs`,
+ * and falls back to stale/persisted cache when offline.
  */
 export async function cachedFetch<T>(
   key: string,
@@ -22,6 +44,11 @@ export async function cachedFetch<T>(
     return hit.data
   }
 
+  if (ttlMs > 0 && typeof navigator !== 'undefined' && !navigator.onLine) {
+    const offlineData = getFallback(key, hit)
+    if (offlineData !== undefined) return offlineData
+  }
+
   const pending = inFlight.get(key) as Promise<T> | undefined
   if (pending) {
     return pending
@@ -31,8 +58,16 @@ export async function cachedFetch<T>(
     .then((data) => {
       if (ttlMs > 0) {
         store.set(key, { data, expiresAt: Date.now() + ttlMs })
+        writePersisted(key, data)
       }
       return data
+    })
+    .catch((err) => {
+      if (ttlMs > 0 && !err?.response) {
+        const offlineData = getFallback(key, hit)
+        if (offlineData !== undefined) return offlineData
+      }
+      throw err
     })
     .finally(() => {
       inFlight.delete(key)
@@ -48,11 +83,24 @@ export async function cachedFetch<T>(
 export function invalidateCache(prefix?: string): void {
   if (!prefix) {
     store.clear()
-    return
-  }
-  for (const key of store.keys()) {
-    if (key.startsWith(prefix)) {
-      store.delete(key)
+  } else {
+    for (const key of store.keys()) {
+      if (key.startsWith(prefix)) {
+        store.delete(key)
+      }
     }
+  }
+
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i)
+      if (!k || !k.startsWith(STORAGE_PREFIX)) continue
+      const cacheKey = k.slice(STORAGE_PREFIX.length)
+      if (!prefix || cacheKey.startsWith(prefix)) {
+        localStorage.removeItem(k)
+      }
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
