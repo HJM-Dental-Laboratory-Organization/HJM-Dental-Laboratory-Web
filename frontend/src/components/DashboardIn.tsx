@@ -15,9 +15,12 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
+import DraftBanner from '../shared/components/DraftBanner'
 import { Button, Card, EmptyState, SkeletonRows, StatusPill, getStatusMeta, useToast, Pagination } from '../shared/ui'
 import { useDesign } from '../theme/design'
+import { useAuth } from '../context/AuthContext'
 import { useEventStream } from '../hooks/useEventStream'
+import { useOnlineStatus, useOfflineOutbox, isNetworkError } from '../shared/hooks'
 import { clientService, jobOrderService } from '../services'
 import { Client } from '../types/api'
 
@@ -40,9 +43,11 @@ import { CaseDetailModal } from '../features/inCases/CaseDetailModal'
 
 const DashboardIn: React.FC = () => {
   const { c, fonts } = useDesign()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const { show, toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
+  const isOnline = useOnlineStatus()
 
   // Auto-redirect if accessed with legacy ?new=1 or ?action=new
   useEffect(() => {
@@ -128,7 +133,12 @@ const DashboardIn: React.FC = () => {
       setViewingCase((prev) => (prev && prev.jobOrderID === order.jobOrderID ? { ...prev, jobOrderStatus: 'in-progress' } : prev))
       show(`Case #${order.jobOrderID} approved and set to In Progress.`, 'success')
     } catch (err: any) {
-      show(errorMessage(err, 'Failed to approve case. Please try again.'), 'error')
+      show(
+        isNetworkError(err)
+          ? 'Offline — reconnect to update case status.'
+          : errorMessage(err, 'Failed to approve case. Please try again.'),
+        'error'
+      )
     } finally {
       setUpdatingStatus(false)
     }
@@ -145,7 +155,12 @@ const DashboardIn: React.FC = () => {
       setViewingCase((prev) => (prev && prev.jobOrderID === order.jobOrderID ? { ...prev, jobOrderStatus: 'declined' } : prev))
       show(`Case #${order.jobOrderID} has been declined.`, 'error')
     } catch (err: any) {
-      show(errorMessage(err, 'Failed to decline case. Please try again.'), 'error')
+      show(
+        isNetworkError(err)
+          ? 'Offline — reconnect to update case status.'
+          : errorMessage(err, 'Failed to decline case. Please try again.'),
+        'error'
+      )
     } finally {
       setUpdatingStatus(false)
     }
@@ -165,7 +180,12 @@ const DashboardIn: React.FC = () => {
       setViewingCase((prev) => (prev && prev.jobOrderID === order.jobOrderID ? { ...prev, jobOrderStatus: 'completed' } : prev))
       show(`Case #${order.jobOrderID} marked as Completed!`, 'success')
     } catch (err: any) {
-      show(errorMessage(err, 'Failed to complete case. Please try again.'), 'error')
+      show(
+        isNetworkError(err)
+          ? 'Offline — reconnect to update case status.'
+          : errorMessage(err, 'Failed to complete case. Please try again.'),
+        'error'
+      )
     } finally {
       setUpdatingStatus(false)
     }
@@ -211,6 +231,18 @@ const DashboardIn: React.FC = () => {
     loadClients()
     loadOrders()
   }, [loadClients, loadOrders])
+
+  const userId = (user as any)?.userID || (user as any)?.id
+  const { pendingCount, syncing } = useOfflineOutbox(userId, (syncedCount) => {
+    show(`Synced ${syncedCount} queued case${syncedCount > 1 ? 's' : ''} to server.`, 'success')
+    loadOrders()
+  })
+
+  useEffect(() => {
+    if (isOnline && ordersFailed) {
+      loadOrders()
+    }
+  }, [isOnline, ordersFailed, loadOrders])
 
   // Auto-open case modal when navigated from Due Date Monitoring (?caseId=...)
   useEffect(() => {
@@ -402,6 +434,15 @@ const DashboardIn: React.FC = () => {
             <span>+ New Job Order</span>
           </Link>
         }
+      />
+
+      <DraftBanner
+        isOnline={isOnline}
+        restoredFromDraft={false}
+        lastSavedAt={null}
+        pendingSyncCount={pendingCount}
+        syncing={syncing}
+        onDiscard={() => {}}
       />
 
       {/* ====================================================================
