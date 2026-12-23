@@ -370,24 +370,6 @@ const Login: React.FC = () => {
               <Button type="submit" loading={isLoading} fullWidth size="lg">
                 {isLoading ? 'Signing in…' : 'Sign in'}
               </Button>
-
-              <Box
-                sx={{
-                  textAlign: 'center',
-                  pt: '8px',
-                  borderTop: `1px solid ${c.border}`,
-                  fontSize: '0.84rem',
-                  color: c.textSoft,
-                }}
-              >
-                New partner clinic?{' '}
-                <Link
-                  to="/register"
-                  style={{ color: c.primary, fontWeight: 600, textDecoration: 'none' }}
-                >
-                  Request access
-                </Link>
-              </Box>
             </form>
           </Box>
         </Box>

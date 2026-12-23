@@ -8,14 +8,10 @@ import {
   FileText,
   LogIn,
   MapPin,
-  Moon,
   Phone,
-  Sun,
   Truck,
-  UserPlus,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
 import { useDesign } from '../theme/design'
 import { Button } from '../shared/ui'
 
@@ -85,7 +81,6 @@ const CAPABILITIES = [
 
 const LandingPage: React.FC = () => {
   const { c, fonts } = useDesign()
-  const { darkMode, setDarkMode } = useTheme()
   const { isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
 
@@ -170,26 +165,6 @@ const LandingPage: React.FC = () => {
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.25 }, flexShrink: 0 }}>
-            <Box
-              component="button"
-              type="button"
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={() => setDarkMode(!darkMode)}
-              sx={{
-                minWidth: 44,
-                minHeight: 44,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '10px',
-                border: `1px solid ${c.border}`,
-                bgcolor: c.surfaceAlt,
-                color: c.textSoft,
-                cursor: 'pointer',
-              }}
-            >
-              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-            </Box>
             {isAuthenticated ? (
               <Button
                 variant="primary"
@@ -200,26 +175,14 @@ const LandingPage: React.FC = () => {
                 Open Workspace
               </Button>
             ) : (
-              <>
-                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    icon={<UserPlus size={16} aria-hidden />}
-                    onClick={() => navigate('/register')}
-                  >
-                    Register
-                  </Button>
-                </Box>
-                <Button
-                  variant="primary"
-                  size="md"
-                  icon={<LogIn size={16} aria-hidden />}
-                  onClick={() => navigate('/login')}
-                >
-                  Sign In
-                </Button>
-              </>
+              <Button
+                variant="primary"
+                size="md"
+                icon={<LogIn size={16} aria-hidden />}
+                onClick={() => navigate('/login')}
+              >
+                Sign In
+              </Button>
             )}
           </Box>
         </Container>
@@ -286,7 +249,7 @@ const LandingPage: React.FC = () => {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'auto auto' },
+                gridTemplateColumns: { xs: '1fr', sm: 'auto' },
                 justifyContent: { sm: 'start' },
                 gap: 1.25,
               }}
@@ -301,24 +264,14 @@ const LandingPage: React.FC = () => {
                   Continue to Workspace
                 </Button>
               ) : (
-                <>
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    icon={<LogIn size={18} aria-hidden />}
-                    onClick={() => navigate('/login')}
-                  >
-                    Sign In to Portal
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    icon={<UserPlus size={18} aria-hidden />}
-                    onClick={() => navigate('/register')}
-                  >
-                    Register Clinic
-                  </Button>
-                </>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<LogIn size={18} aria-hidden />}
+                  onClick={() => navigate('/login')}
+                >
+                  Sign In to Portal
+                </Button>
               )}
             </Box>
           </Box>
