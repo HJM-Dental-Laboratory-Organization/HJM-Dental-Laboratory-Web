@@ -168,6 +168,19 @@ const StatementOfAccount: React.FC = () => {
     return { charges, paid, balance: Math.max(0, charges - paid) }
   }, [ledgerRows])
 
+  const caseBalances = useMemo(() => {
+    const map = new Map<number, { total: number; paid: number; remaining: number }>()
+    for (const o of clientOrders) {
+      const id = Number(o.jobOrderID)
+      const { total } = estimateCaseUnitAndTotal(o.jobOrderDescription, o.jobOrderQuantity)
+      const paid = payments
+        .filter((p) => Number(p.jobOrderID) === id)
+        .reduce((sum, p) => sum + Math.abs(Number(p.amount) || 0), 0)
+      map.set(id, { total, paid, remaining: Math.max(0, total - paid) })
+    }
+    return map
+  }, [clientOrders, payments])
+
   const visibleRows = useMemo(() => {
     const q = searchTerm.toLowerCase().trim()
     return ledgerRows.filter((r) => {
@@ -184,27 +197,31 @@ const StatementOfAccount: React.FC = () => {
   }, [ledgerRows, filterType, searchTerm])
 
   const openPaymentModal = () => {
-    const firstOrder = clientOrders[0]
+    const firstOrder =
+      clientOrders.find((o) => (caseBalances.get(Number(o.jobOrderID))?.remaining ?? 0) > 0) ||
+      clientOrders[0]
+    const bal = firstOrder ? caseBalances.get(Number(firstOrder.jobOrderID))?.remaining ?? 0 : 0
     setPayOrderId(firstOrder ? firstOrder.jobOrderID : '')
-    setPayAmount(
-      firstOrder
-        ? String(
-            estimateCaseUnitAndTotal(
-              firstOrder.jobOrderDescription,
-              firstOrder.jobOrderQuantity
-            ).total || ''
-          )
-        : ''
-    )
+    setPayAmount(bal > 0 ? String(bal) : '')
     setPayMode('Cash')
     setPayRef('')
     setPayModalOpen(true)
   }
 
   const handleRecordPayment = async () => {
+    if (submitting) return
     const amt = Number(payAmount)
     if (!payOrderId || !amt || amt <= 0) {
       show('Select a case and enter a valid amount.', 'error')
+      return
+    }
+    const selectedBal = caseBalances.get(Number(payOrderId))
+    if (!selectedBal || selectedBal.remaining <= 0) {
+      show('This case is already fully paid.', 'error')
+      return
+    }
+    if (amt > selectedBal.remaining) {
+      show(`Amount exceeds remaining balance (₱${selectedBal.remaining.toLocaleString()}).`, 'error')
       return
     }
     setSubmitting(true)
@@ -404,7 +421,7 @@ const StatementOfAccount: React.FC = () => {
             variant="primary"
             size="md"
             icon={<Plus size={15} />}
-            disabled={clientOrders.length === 0}
+            disabled={clientOrders.length === 0 || totals.balance <= 0}
             onClick={openPaymentModal}
             style={{ minHeight: 40 }}
           >
@@ -521,13 +538,21 @@ const StatementOfAccount: React.FC = () => {
             <select
               className="hjm-input"
               value={payOrderId}
-              onChange={(e) => setPayOrderId(e.target.value ? Number(e.target.value) : '')}
+              onChange={(e) => {
+                const nextId = e.target.value ? Number(e.target.value) : ''
+                setPayOrderId(nextId)
+                const nextBal = nextId ? caseBalances.get(Number(nextId))?.remaining ?? 0 : 0
+                setPayAmount(nextBal > 0 ? String(nextBal) : '')
+              }}
             >
-              {clientOrders.map((o) => (
-                <option key={o.jobOrderID} value={o.jobOrderID}>
-                  Case #{o.jobOrderID} • {o.patientName || 'Patient'}
-                </option>
-              ))}
+              {clientOrders.map((o) => {
+                const bal = caseBalances.get(Number(o.jobOrderID))?.remaining ?? 0
+                return (
+                  <option key={o.jobOrderID} value={o.jobOrderID} disabled={bal <= 0}>
+                    Case #{o.jobOrderID} • {o.patientName || 'Patient'} ({bal <= 0 ? 'Settled' : `Bal: ₱${bal.toLocaleString()}`})
+                  </option>
+                )
+              })}
             </select>
           </Field>
 
@@ -561,6 +586,7 @@ const StatementOfAccount: React.FC = () => {
             <input
               type="number"
               min="1"
+              max={payOrderId ? caseBalances.get(Number(payOrderId))?.remaining || undefined : undefined}
               className="hjm-input"
               value={payAmount}
               onChange={(e) => setPayAmount(e.target.value)}
