@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Box } from '@mui/material'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useDesign } from '../theme/design'
 import { Button, Field } from '../shared/ui'
@@ -73,14 +73,14 @@ const Login: React.FC = () => {
         color: c.text,
       }}
     >
-      {/* ---------- Welcome panel ---------- */}
+      {/* ---------- Welcome panel with fading background ---------- */}
       <Box
         sx={{
           position: 'relative',
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
-          justifyContent: 'flex-end',
-          padding: '56px',
+          justifyContent: 'space-between',
+          padding: '44px 52px 56px',
           overflow: 'hidden',
           bgcolor: c.navBg,
           color: '#FFFFFF',
@@ -101,48 +101,75 @@ const Login: React.FC = () => {
             position: 'absolute',
             inset: 0,
             zIndex: 2,
-            background: 'linear-gradient(180deg, rgba(12,74,110,0.58) 0%, rgba(7,42,72,0.94) 76%)',
+            background:
+              'linear-gradient(180deg, rgba(12,74,110,0.56) 0%, rgba(7,42,72,0.92) 76%)',
           }}
         />
-        <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 480 }}>
+
+        <Box sx={{ position: 'relative', zIndex: 3 }}>
+          <Link
+            to="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              color: '#E0F2FE',
+              textDecoration: 'none',
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              padding: '8px 14px',
+              borderRadius: '999px',
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            <ArrowLeft size={15} />
+            Back to home
+          </Link>
+        </Box>
+
+        <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 460 }}>
           <Box
             aria-hidden
             sx={{
-              width: 132,
-              height: 88,
-              borderRadius: '16px',
-              bgcolor: '#FFFFFF',
+              width: 112,
+              height: 68,
+              borderRadius: '14px',
+              bgcolor: 'rgba(255, 255, 255, 0.94)',
+              border: '1px solid rgba(255, 255, 255, 0.35)',
+              backdropFilter: 'blur(8px)',
               p: '8px 14px',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              marginBottom: '26px',
+              mb: '22px',
+              boxShadow: '0 8px 24px rgba(2, 16, 36, 0.28)',
             }}
           >
             <img
               src="/hjm-logo.png"
               alt="HJM Dental Laboratory Logo"
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                display: 'block',
-              }}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
             />
           </Box>
           <Box
-            component="p"
+            component="h2"
             sx={{
               m: 0,
               fontFamily: fonts.display,
-              fontSize: '2.5rem',
+              fontSize: '2.35rem',
               fontWeight: 700,
               lineHeight: 1.15,
+              letterSpacing: '-0.02em',
             }}
           >
             HJM Dental Laboratory
           </Box>
-          <Box component="p" sx={{ margin: '12px 0 0', fontSize: '1.08rem', color: '#BAE6FD', lineHeight: 1.55 }}>
+          <Box
+            component="p"
+            sx={{ m: '10px 0 0', fontSize: '1.02rem', color: '#BAE6FD', lineHeight: 1.55 }}
+          >
             Every case, partner clinic, and due date in one place.
           </Box>
         </Box>
@@ -158,71 +185,95 @@ const Login: React.FC = () => {
           padding: { xs: '24px 16px', md: '48px' },
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 480 }}>
+        <Box sx={{ width: '100%', maxWidth: 420 }}>
           <Box
             sx={{
               bgcolor: c.surface,
               border: `1px solid ${c.border}`,
-              borderRadius: '24px',
+              borderRadius: '20px',
               boxShadow: c.shadow,
-              padding: { xs: '28px 22px', sm: '40px' },
+              padding: { xs: '28px 22px', sm: '36px 34px' },
             }}
           >
             <Box
-              aria-hidden
               sx={{
                 display: { xs: 'flex', md: 'none' },
-                width: 112,
-                height: 74,
-                borderRadius: '14px',
-                bgcolor: '#FFFFFF',
-                p: '6px 10px',
                 alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 18px',
+                justifyContent: 'space-between',
+                mb: '20px',
               }}
             >
+              <Link
+                to="/"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.84rem',
+                  color: c.textSoft,
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                }}
+              >
+                <ArrowLeft size={15} />
+                Home
+              </Link>
               <img
                 src="/hjm-logo.png"
-                alt="HJM Dental Laboratory Logo"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  display: 'block',
-                }}
+                alt="HJM Dental Laboratory"
+                style={{ height: 34, objectFit: 'contain' }}
               />
+            </Box>
+
+            <Box
+              sx={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: c.primary,
+                mb: '6px',
+              }}
+            >
+              HJM Lab Portal
             </Box>
             <Box
               component="h1"
-              sx={{ m: 0, fontFamily: fonts.display, fontSize: '1.85rem', lineHeight: 1.2, color: c.text }}
+              sx={{
+                m: 0,
+                fontFamily: fonts.display,
+                fontSize: '1.65rem',
+                fontWeight: 800,
+                lineHeight: 1.2,
+                color: c.text,
+              }}
             >
-              Dental Laboratory Management System
+              Welcome back
             </Box>
-            <Box sx={{ margin: '10px 0 28px', fontSize: '1rem', color: c.textSoft }}>
+            <Box sx={{ margin: '6px 0 24px', fontSize: '0.92rem', color: c.textSoft }}>
               Sign in to your clinic or laboratory account.
             </Box>
 
-            <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '22px' }}>
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '18px' }}>
               {error && (
                 <Box
                   id="form-error"
                   role="alert"
                   sx={{
                     display: 'flex',
-                    gap: '12px',
+                    gap: '10px',
                     alignItems: 'flex-start',
-                    padding: '16px 18px',
-                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
                     bgcolor: c.dangerSoft,
-                    border: `2px solid ${c.danger}`,
+                    border: `1px solid ${c.danger}`,
                     color: c.danger,
-                    fontSize: '1rem',
-                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    fontWeight: 600,
                     lineHeight: 1.4,
                   }}
                 >
-                  <AlertCircle size={22} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
+                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
                   <span>{error}</span>
                 </Box>
               )}
@@ -242,7 +293,7 @@ const Login: React.FC = () => {
               </Field>
 
               <Field label="Password" htmlFor="password-input">
-                <Box sx={{ display: 'flex', gap: '10px' }}>
+                <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <input
                     id="password-input"
                     className="hjm-input"
@@ -253,26 +304,65 @@ const Login: React.FC = () => {
                     placeholder="Your password"
                     aria-describedby={error ? 'form-error' : undefined}
                     aria-invalid={error ? true : undefined}
+                    style={{ paddingRight: '48px' }}
                   />
-                  <Button
-                    variant="secondary"
-                    size="md"
+                  <button
+                    type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    style={{ minWidth: 92, minHeight: 56 }}
+                    style={{
+                      position: 'absolute',
+                      right: '4px',
+                      width: 44,
+                      height: 44,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'transparent',
+                      border: 'none',
+                      color: c.textSoft,
+                      cursor: 'pointer',
+                      borderRadius: '8px',
+                    }}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </Button>
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
                 </Box>
               </Field>
 
-              <Button type="submit" loading={isLoading} fullWidth>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: '-6px' }}>
+                <Link
+                  to="/forgot-password"
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: c.primary,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Forgot your password?
+                </Link>
+              </Box>
+
+              <Button type="submit" loading={isLoading} fullWidth size="lg">
                 {isLoading ? 'Signing in…' : 'Sign in'}
               </Button>
 
-              <Box sx={{ textAlign: 'center' }}>
-                <Link to="/forgot-password" style={{ fontSize: '1.02rem' }}>
-                  Forgot your password?
+              <Box
+                sx={{
+                  textAlign: 'center',
+                  pt: '8px',
+                  borderTop: `1px solid ${c.border}`,
+                  fontSize: '0.84rem',
+                  color: c.textSoft,
+                }}
+              >
+                New partner clinic?{' '}
+                <Link
+                  to="/register"
+                  style={{ color: c.primary, fontWeight: 600, textDecoration: 'none' }}
+                >
+                  Request access
                 </Link>
               </Box>
             </form>
