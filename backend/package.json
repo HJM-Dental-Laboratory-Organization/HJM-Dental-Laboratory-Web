@@ -7,7 +7,6 @@
     "start": "node index.js",
     "dev": "node --watch src/server.js",
     "seed": "node migrations/seed.js",
-    "seed:fakes": "node scripts/seed-fakes.js",
     "seed:admin": "node scripts/seed-admin.js",
     "create-sysadmin": "node scripts/create-sysadmin.js",
     "migrate": "node migrations/cli.js run",
@@ -25,7 +24,6 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@faker-js/faker": "^10.3.0",
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.20.2",
     "compression": "^1.7.4",
