@@ -26,8 +26,8 @@ const config = {
 };
 
 // Admin credentials from .env
-const adminEmail = process.env.ADMIN_EMAIL || 'admin@hjmclinic.com';
-const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+const adminEmail = process.env.ADMIN_EMAIL || 'admin1@gmail.com';
+const adminPassword = process.env.ADMIN_PASSWORD || 'Password123*';
 const adminUsername = 'admin';
 
 let pool;

@@ -114,4 +114,4 @@ INSERT INTO statementofaccount (clientID, paymentDate, totalAmount) VALUES
 
 -- Insert fake admin user
 INSERT INTO user (username, email, password_hash, fullName, role, status) VALUES
-('admin', 'admin@hjmclinic.com', '$2a$10$LV74A38CeNfbydV9BFZRw.FYn/72ulDJCyjEBLJL6zVNGhRLC7ha.', 'Administrator', 'admin', 'active');
+('admin', 'admin1@gmail.com', '$2a$10$kAk8Jd7B52Un/jHhLR.jzOI5Qy.WiA95DQSl8Yglp7cUaxzu0zNIi', 'Administrator', 'admin', 'active');
