@@ -145,14 +145,17 @@ const LandingPage: React.FC = () => {
                 sx={{
                   fontFamily: fonts.display,
                   fontWeight: 800,
-                  fontSize: { xs: '0.92rem', sm: '1rem' },
+                  fontSize: { xs: '0.95rem', sm: '1rem' },
                   lineHeight: 1.2,
                   whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
                 }}
               >
-                HJM Dental Laboratory
+                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                  HJM Dental
+                </Box>
+                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                  HJM Dental Laboratory
+                </Box>
               </Box>
               <Box
                 sx={{
@@ -223,26 +226,26 @@ const LandingPage: React.FC = () => {
       </Box>
 
       {/* Split Hero */}
-      <Container maxWidth="lg" sx={{ py: { xs: 5, md: 8 }, flex: 1 }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 3.5, md: 8 }, px: { xs: 2, sm: 3 }, flex: 1 }}>
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' },
-            gap: { xs: 4, md: 6 },
+            gap: { xs: 3.5, md: 6 },
             alignItems: 'center',
-            mb: { xs: 6, md: 8 },
+            mb: { xs: 5, md: 8 },
           }}
         >
           {/* Left Copy & CTA */}
           <Box>
             <Box
               sx={{
-                fontSize: '0.78rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 color: c.primary,
-                mb: 1.5,
+                mb: 1.25,
               }}
             >
               Pasay City • Partner Clinic &amp; Lab Portal
@@ -253,12 +256,12 @@ const LandingPage: React.FC = () => {
               sx={{
                 m: 0,
                 fontFamily: fonts.display,
-                fontSize: { xs: '2rem', md: '2.75rem' },
+                fontSize: { xs: '1.7rem', sm: '2.25rem', md: '2.75rem' },
                 fontWeight: 800,
-                lineHeight: 1.12,
+                lineHeight: 1.15,
                 letterSpacing: '-0.025em',
                 color: c.text,
-                mb: 2,
+                mb: 1.75,
               }}
             >
               Digital case tracking from clinic impression to final delivery.
@@ -268,10 +271,10 @@ const LandingPage: React.FC = () => {
               component="p"
               sx={{
                 m: 0,
-                fontSize: '1.02rem',
-                lineHeight: 1.65,
+                fontSize: { xs: '0.95rem', sm: '1.02rem' },
+                lineHeight: 1.6,
                 color: c.textSoft,
-                mb: 3.5,
+                mb: { xs: 2.5, sm: 3.5 },
                 maxWidth: 540,
               }}
             >
@@ -280,7 +283,14 @@ const LandingPage: React.FC = () => {
               in one unified workspace.
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'auto auto' },
+                justifyContent: { sm: 'start' },
+                gap: 1.25,
+              }}
+            >
               {isAuthenticated ? (
                 <Button
                   variant="primary"
@@ -403,6 +413,7 @@ const LandingPage: React.FC = () => {
                     </Box>
                     <Box
                       sx={{
+                        display: { xs: 'none', sm: 'block' },
                         fontSize: '0.72rem',
                         fontWeight: 700,
                         color: c.textMute,
