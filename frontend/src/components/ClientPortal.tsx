@@ -27,6 +27,7 @@ import { api } from '../services/axiosInstance'
 import { jobOrderService } from '../services'
 import { JobOrder } from '../types/api'
 import { ConfirmDialog, Button, useToast } from '../shared/ui'
+import DashboardHeader from '../shared/components/DashboardHeader'
 import { formatShortDate } from '../shared/utils/dateUtils'
 import {
   CaseTracker,
@@ -262,55 +263,72 @@ export default function ClientPortal() {
           width: sidebarWidth,
           flexShrink: 0,
           position: 'fixed',
-          top: 16,
-          bottom: 16,
-          left: 16,
+          top: 14,
+          bottom: 14,
+          left: 14,
           zIndex: 50,
           bgcolor: c.sidebarBg,
-          border: `1px solid ${c.sidebarBorder}`,
-          borderRadius: '20px',
-          boxShadow: c.shadow,
+          border: `1px solid ${c.border}`,
+          borderRadius: '32px',
+          boxShadow: '0 4px 24px rgba(15, 23, 42, 0.05)',
           display: { xs: mobileMenuOpen ? 'flex' : 'none', md: 'flex' },
           flexDirection: 'column',
-          transition: 'width 0.25s ease',
+          transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        {/* Collapse Toggle */}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          style={{
-            position: 'absolute',
-            right: -13,
-            top: 96,
-            width: 26,
-            height: 26,
-            borderRadius: '50%',
-            border: `1px solid ${c.border}`,
-            backgroundColor: c.surface,
-            color: c.primary,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-            zIndex: 10,
-          }}
-        >
-          {sidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </button>
-
         {/* Brand Crest */}
         <Box
           sx={{
-            p: sidebarCollapsed ? '18px 10px' : '22px 18px 16px',
+            position: 'relative',
+            p: sidebarCollapsed ? '20px 8px 16px' : '22px 16px 18px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            borderBottom: `1px solid ${c.sidebarBorder}`,
+            borderBottom: `1px solid ${c.border}`,
           }}
         >
+          {/* Collapse Toggle (Admin style on divider line) */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            style={{
+              position: 'absolute',
+              bottom: '-15px',
+              right: '-15px',
+              width: '30px',
+              height: '30px',
+              borderRadius: '50%',
+              backgroundColor: c.surface,
+              border: `1px solid ${c.border}`,
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.12)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 60,
+              padding: 0,
+            }}
+          >
+            <div
+              style={{
+                width: '22px',
+                height: '22px',
+                borderRadius: '50%',
+                backgroundColor: c.primary,
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={13} strokeWidth={2.5} />
+              ) : (
+                <ChevronLeft size={13} strokeWidth={2.5} />
+              )}
+            </div>
+          </button>
           <Box
             sx={{
               width: sidebarCollapsed ? 48 : 112,
@@ -349,9 +367,7 @@ export default function ClientPortal() {
         {/* Navigation Links (4 clean items) */}
         <Box sx={{ flex: 1, p: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {!sidebarCollapsed && (
-            <Box sx={{ fontSize: '0.7rem', fontWeight: 800, color: c.sidebarMute, px: '10px', mb: '4px', letterSpacing: '0.06em' }}>
-              CLINIC PORTAL
-            </Box>
+            <div className="hjm-sidebar-section-title">Clinic Portal</div>
           )}
           {navItems.map((item) => {
             const Icon = item.icon
@@ -362,26 +378,16 @@ export default function ClientPortal() {
                 type="button"
                 onClick={() => changeTab(item.id)}
                 title={sidebarCollapsed ? item.label : undefined}
+                className={`hjm-sidebar-pill-link ${active ? 'active' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: sidebarCollapsed ? 'center' : 'space-between',
-                  gap: '10px',
-                  width: '100%',
-                  minHeight: 44,
-                  padding: sidebarCollapsed ? '10px' : '10px 14px',
-                  borderRadius: '12px',
                   border: 'none',
-                  backgroundColor: active ? c.primary : 'transparent',
-                  color: active ? '#FFFFFF' : c.sidebarText,
-                  fontSize: '0.9rem',
-                  fontWeight: active ? 700 : 500,
+                  width: '100%',
+                  justifyContent: sidebarCollapsed ? 'center' : 'space-between',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-                  <Icon size={18} />
+                  <Icon size={sidebarCollapsed ? 22 : 19} />
                   {!sidebarCollapsed && <span>{item.label}</span>}
                 </span>
                 {!sidebarCollapsed && item.badge !== undefined && (
@@ -414,8 +420,10 @@ export default function ClientPortal() {
         {/* Account Footer */}
         <Box
           sx={{
-            p: sidebarCollapsed ? '12px 10px' : '14px 16px',
-            borderTop: `1px solid ${c.sidebarBorder}`,
+            p: sidebarCollapsed ? '12px 6px' : '14px 16px',
+            borderTop: `1px solid ${c.border}`,
+            bgcolor: c.surfaceAlt,
+            borderRadius: '0 0 32px 32px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: sidebarCollapsed ? 'center' : 'space-between',
@@ -423,21 +431,57 @@ export default function ClientPortal() {
           }}
         >
           {!sidebarCollapsed && (
-            <Box sx={{ minWidth: 0 }}>
-              <Box sx={{ fontSize: '0.84rem', fontWeight: 700, color: c.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {displayName}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <Box
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  bgcolor: c.primary,
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {(displayName || 'CL')
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((w: string) => w[0])
+                  .join('')
+                  .substring(0, 2)
+                  .toUpperCase()}
               </Box>
-              <Box sx={{ fontSize: '0.72rem', color: c.textMute, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user?.email || 'Partner Clinic'}
+              <Box sx={{ minWidth: 0, lineHeight: 1.2 }}>
+                <Box sx={{ fontSize: '0.86rem', fontWeight: 600, color: c.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {displayName}
+                </Box>
+                <Box sx={{ fontSize: '0.72rem', color: c.textMute, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user?.email || 'Partner Clinic'}
+                </Box>
               </Box>
             </Box>
           )}
           <button
             type="button"
-            className="hjm-icon-pill-btn"
             onClick={() => setConfirmLogout(true)}
             aria-label="Sign out"
             title="Sign out"
+            style={{
+              padding: '6px',
+              borderRadius: '6px',
+              border: `1px solid ${c.border}`,
+              background: 'transparent',
+              color: c.textMute,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
           >
             <LogOut size={16} />
           </button>
@@ -471,19 +515,15 @@ export default function ClientPortal() {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <button
-              type="button"
-              className="hjm-icon-pill-btn"
-              onClick={() => setMobileMenuOpen((o) => !o)}
-              aria-label="Toggle navigation"
-              style={{ display: 'inline-flex' }}
-            >
-              <Box sx={{ display: { xs: 'inline-flex', md: 'none' } }}>
+            <Box sx={{ display: { xs: 'inline-flex', md: 'none' } }}>
+              <button
+                type="button"
+                className="hjm-icon-pill-btn"
+                onClick={() => setMobileMenuOpen((o) => !o)}
+                aria-label="Toggle navigation"
+              >
                 {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-              </Box>
-            </button>
-            <Box sx={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: fonts.display, color: c.text }}>
-              {navItems.find((n) => n.id === activeTab)?.label || 'Client Portal'}
+              </button>
             </Box>
           </Box>
 
@@ -740,35 +780,40 @@ export default function ClientPortal() {
             gap: '20px',
           }}
         >
-          {/* Accurate KPI Strip (Only on My Cases view for focus) */}
-          {activeTab === 'cases' && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: '14px' }}>
-              {[
-                { label: 'Total Cases', value: metrics.total, color: c.text },
-                { label: 'Needs Review', value: metrics.pending, color: c.warning },
-                { label: 'In Production', value: metrics.inProgress, color: c.primary },
-                { label: 'Completed', value: metrics.completed, color: c.success },
-              ].map((stat) => (
-                <Box
-                  key={stat.label}
-                  sx={{
-                    bgcolor: c.surface,
-                    borderRadius: '14px',
-                    p: '16px 20px',
-                    border: `1px solid ${c.border}`,
-                    boxShadow: c.shadow,
-                  }}
+          <DashboardHeader
+            title={navItems.find((n) => n.id === activeTab)?.label || 'Client Portal'}
+            subtitle={
+              activeTab === 'cases'
+                ? 'Track submitted prescriptions, bench progress, and estimated due dates'
+                : activeTab === 'new-rx'
+                  ? 'Submit a new digital dental laboratory prescription'
+                  : activeTab === 'pickups'
+                    ? 'Schedule and monitor impression pick-ups from your clinic'
+                    : 'Standard laboratory rates for partner clinics'
+            }
+            stats={
+              activeTab === 'cases'
+                ? [
+                    { label: 'Total Cases', value: metrics.total, tone: 'primary' },
+                    { label: 'Needs Review', value: metrics.pending, tone: 'warning' },
+                    { label: 'In Production', value: metrics.inProgress, tone: 'primary' },
+                    { label: 'Completed', value: metrics.completed, tone: 'success' },
+                  ]
+                : undefined
+            }
+            action={
+              activeTab === 'cases' ? (
+                <Button
+                  variant="primary"
+                  size="md"
+                  icon={<PlusCircle size={16} />}
+                  onClick={() => changeTab('new-rx')}
                 >
-                  <Box sx={{ fontSize: '0.74rem', fontWeight: 700, color: c.textMute, textTransform: 'uppercase' }}>
-                    {stat.label}
-                  </Box>
-                  <Box sx={{ fontSize: '1.65rem', fontWeight: 800, color: stat.color, fontFamily: fonts.display, mt: '4px' }}>
-                    {stat.value}
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          )}
+                  New Digital Rx
+                </Button>
+              ) : null
+            }
+          />
 
           {rxSuccessMsg && (
             <Box
