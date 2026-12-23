@@ -386,9 +386,19 @@ export default function ClientPortal() {
                   cursor: 'pointer',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-                  <Icon size={sidebarCollapsed ? 22 : 19} />
-                  {!sidebarCollapsed && <span>{item.label}</span>}
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flex: sidebarCollapsed ? undefined : 1,
+                    minWidth: 0,
+                  }}
+                >
+                  <Icon size={sidebarCollapsed ? 22 : 19} style={{ flexShrink: 0 }} />
+                  {!sidebarCollapsed && (
+                    <span style={{ whiteSpace: 'nowrap' }}>{item.label}</span>
+                  )}
                 </span>
                 {!sidebarCollapsed && item.badge !== undefined && (
                   <span
@@ -555,7 +565,10 @@ export default function ClientPortal() {
                 title="Notifications"
                 style={{ position: 'relative' }}
               >
-                <Bell size={16} />
+                <Bell
+                  size={16}
+                  className={unreadAlertsCount > 0 ? 'hjm-bell-pending' : undefined}
+                />
                 {unreadAlertsCount > 0 && (
                   <span
                     style={{

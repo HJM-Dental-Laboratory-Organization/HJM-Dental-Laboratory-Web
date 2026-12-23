@@ -217,7 +217,10 @@ export const NotificationCenter: React.FC<{
           style={{ position: 'relative' }}
           title="Notifications"
         >
-          <Bell size={16} />
+          <Bell
+            size={16}
+            className={unreadCount > 0 ? 'hjm-bell-pending' : undefined}
+          />
           {unreadCount > 0 && (
             <span
               style={{
