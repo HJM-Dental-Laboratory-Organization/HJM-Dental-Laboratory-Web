@@ -228,6 +228,9 @@ class JobOrderService {
       if (updateData.dueDate !== undefined) {
         updateData.dueDate = toMysqlDate(updateData.dueDate);
       }
+      if (updateData.completionDate !== undefined) {
+        updateData.completionDate = toMysqlDate(updateData.completionDate);
+      }
 
       // Update job order
       const updatedJobOrder = await this.jobOrderRepository.update(jobOrderId, updateData);

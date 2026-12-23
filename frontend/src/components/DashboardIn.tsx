@@ -157,7 +157,7 @@ const DashboardIn: React.FC = () => {
     try {
       await jobOrderService.update(order.jobOrderID, {
         jobOrderStatus: 'completed' as any,
-        completionDate: new Date().toISOString(),
+        completionDate: new Date().toISOString().split('T')[0],
       })
       setOrders((prev) =>
         prev.map((o) => (o.jobOrderID === order.jobOrderID ? { ...o, jobOrderStatus: 'completed' } : o))
@@ -575,7 +575,7 @@ const DashboardIn: React.FC = () => {
         </Box>
 
         {ordersLoading ? (
-          <SkeletonRows count={6} embedded />
+          <SkeletonRows count={6} embedded variant="cases" />
         ) : ordersFailed ? (
           <EmptyState
             title="We could not load the cases"
