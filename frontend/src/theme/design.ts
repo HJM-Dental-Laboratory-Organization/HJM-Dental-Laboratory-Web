@@ -157,8 +157,8 @@ export function toneColors(c: DesignColors, tone: Tone = 'neutral'): { bg: strin
 
 export const typeScale = {
   tableHeader: '0.74rem',
-  tableCell: '0.88rem',
-  tableMeta: '0.84rem',
+  tableCell: '0.84rem',
+  tableMeta: '0.8rem',
   cardTitle: '1rem',
   body: '0.9rem',
 } as const

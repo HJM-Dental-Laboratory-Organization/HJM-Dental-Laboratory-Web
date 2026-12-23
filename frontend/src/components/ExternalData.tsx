@@ -41,7 +41,7 @@ const GRID_COLS = {
 }
 
 const ExternalData: React.FC = () => {
-  const { c, fonts, typeScale } = useDesign()
+  const { c, fonts } = useDesign()
   const { show, toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') === 'prices' ? 'prices' : 'clinics'
@@ -308,7 +308,7 @@ const ExternalData: React.FC = () => {
               py: '12px',
               bgcolor: c.surfaceAlt,
               borderBottom: `1px solid ${c.border}`,
-              fontSize: typeScale.tableHeader,
+              fontSize: '0.74rem',
               fontWeight: 700,
               textTransform: 'uppercase',
               color: c.textMute,
@@ -332,21 +332,21 @@ const ExternalData: React.FC = () => {
                   alignItems: { md: 'center' },
                   gap: { xs: '8px', md: '16px' },
                   px: { xs: '16px', md: '20px' },
-                  py: '14px',
+                  py: '11px',
                   borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
                 }}
               >
-                <Box sx={{ fontSize: typeScale.tableCell, fontWeight: 600, color: c.text }}>
+                <Box sx={{ fontWeight: 700, color: c.text, fontFamily: fonts.display }}>
                   {cl.clinicName}
                 </Box>
-                <Box sx={{ fontSize: typeScale.tableCell, color: c.textSoft }}>
+                <Box sx={{ fontSize: '0.88rem', color: c.textSoft }}>
                   {cl.dentistName || '—'}
                 </Box>
-                <Box sx={{ fontSize: typeScale.tableMeta, color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Box sx={{ fontSize: '0.84rem', color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MapPin size={14} style={{ color: c.primary, flexShrink: 0 }} />
                   <span>{cl.clinicAddress || 'On file'}</span>
                 </Box>
-                <Box sx={{ fontSize: typeScale.tableMeta, color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Box sx={{ fontSize: '0.84rem', color: c.textSoft, display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Phone size={14} style={{ color: c.primary, flexShrink: 0 }} />
                   <span>{cl.phone || cl.email || 'On file'}</span>
                 </Box>
