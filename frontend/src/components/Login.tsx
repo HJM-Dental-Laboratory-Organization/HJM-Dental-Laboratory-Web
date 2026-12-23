@@ -130,29 +130,18 @@ const Login: React.FC = () => {
         </Box>
 
         <Box sx={{ position: 'relative', zIndex: 3, maxWidth: 460 }}>
-          <Box
-            aria-hidden
-            sx={{
-              width: 112,
-              height: 68,
-              borderRadius: '14px',
-              bgcolor: 'rgba(255, 255, 255, 0.94)',
-              border: '1px solid rgba(255, 255, 255, 0.35)',
-              backdropFilter: 'blur(8px)',
-              p: '8px 14px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              mb: '22px',
-              boxShadow: '0 8px 24px rgba(2, 16, 36, 0.28)',
+          <img
+            src="/hjm-logo.png"
+            alt="HJM Dental Laboratory Logo"
+            style={{
+              height: 58,
+              width: 'auto',
+              objectFit: 'contain',
+              display: 'block',
+              marginBottom: '18px',
+              filter: 'brightness(0) invert(1) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35))',
             }}
-          >
-            <img
-              src="/hjm-logo.png"
-              alt="HJM Dental Laboratory Logo"
-              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
-            />
-          </Box>
+          />
           <Box
             component="h2"
             sx={{
