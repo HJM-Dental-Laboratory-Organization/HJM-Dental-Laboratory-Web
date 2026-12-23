@@ -23,6 +23,7 @@ import { useDesign } from '../theme/design'
 import { ConfirmDialog } from '../shared/ui'
 import GlobalSearch from './GlobalSearch'
 import { NotificationCenter } from '../features/layout/NotificationCenter'
+import { clientService, jobOrderService } from '../services'
 
 interface NavItem {
   text: string
@@ -61,7 +62,7 @@ export default function Layout() {
     setSettingsOpen(false)
   }, [location.pathname])
 
-  // Prefetch admin route chunks in background after shell mounts to avoid spinner flashes
+  // Prefetch admin route chunks & core data in background after shell mounts
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void Promise.all([
@@ -74,6 +75,8 @@ export default function Layout() {
         import('./Settings'),
         import('./About'),
         import('./AdminRegister'),
+        jobOrderService.getAll(),
+        clientService.getAll(),
       ]).catch(() => {})
     }, 350)
     return () => window.clearTimeout(timer)

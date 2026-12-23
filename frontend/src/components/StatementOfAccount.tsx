@@ -16,6 +16,7 @@ import { api } from '../services/axiosInstance'
 import { useDesign } from '../theme/design'
 import { formatShortDate } from '../shared/utils/dateUtils'
 import { extractList, makeIdempotencyKey } from '../shared/utils/apiHelpers'
+import { cachedFetch, invalidateCache } from '../shared/utils/queryCache'
 import {
   deriveDrNo,
   estimateCaseUnitAndTotal,
@@ -89,7 +90,9 @@ const StatementOfAccount: React.FC = () => {
       const [cliRes, ordRes, payRes] = await Promise.all([
         clientService.getAll(),
         jobOrderService.getAll(),
-        api.get('/payments').catch(() => ({ data: [] })),
+        cachedFetch('payments:all', () =>
+          api.get('/payments').catch(() => ({ data: [] }))
+        ),
       ])
       const cliList = extractList(cliRes)
       setClients(cliList)
@@ -305,6 +308,7 @@ const StatementOfAccount: React.FC = () => {
         { headers: { 'Idempotency-Key': makeIdempotencyKey() } },
       )
       show(`Recorded ₱${amt.toLocaleString()} (${payMode}) payment.`, 'success')
+      invalidateCache('payments:')
       setPayModalOpen(false)
       await loadData()
     } catch (err: any) {
