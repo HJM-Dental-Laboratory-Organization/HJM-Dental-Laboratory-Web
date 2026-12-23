@@ -212,6 +212,7 @@ const DashboardDue: React.FC = () => {
       <DashboardHeader
         title="Due Date Monitoring"
         subtitle="Track overdue cases, today's deadlines, and upcoming milestones"
+        action={null}
         stats={[
           { label: 'Overdue', value: counts.overdue },
           { label: 'Due Today', value: counts.today },

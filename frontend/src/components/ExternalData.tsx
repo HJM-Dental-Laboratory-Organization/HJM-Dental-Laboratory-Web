@@ -183,8 +183,9 @@ const ExternalData: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <DashboardHeader
-        title="Partner Dentists & Clinics"
+        title="Partner Clinics & Lab Rates"
         subtitle="Manage partner dental clinics, lead dentists, contact details, and standard lab rates"
+        action={null}
       />
 
       {/* Section Tabs */}

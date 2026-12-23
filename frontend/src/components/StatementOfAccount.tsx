@@ -277,6 +277,7 @@ const StatementOfAccount: React.FC = () => {
       <DashboardHeader
         title="Statement of Account & Payments"
         subtitle="Track clinic case charges, payment modes (Cash, GCash, Bank, Check), and balances"
+        action={null}
       />
 
       {/* Clinic Selector & Summary Cards */}

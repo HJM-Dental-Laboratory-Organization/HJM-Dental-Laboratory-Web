@@ -368,6 +368,7 @@ const DashboardOut: React.FC = () => {
       <DashboardHeader
         title="Dispatch & Logistics"
         subtitle="Manage outbound case deliveries, clinic sign-offs, and inbound impression pick-ups"
+        action={null}
       />
 
       {/* Unified Logistics Tabs */}

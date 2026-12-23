@@ -36,7 +36,7 @@ const mainNav: NavItem[] = [
   { text: 'Dispatch & Logistics', path: '/admin/out', icon: Truck },
   { text: 'Due Date', path: '/admin/due', icon: Calendar },
   { text: 'Statement of Account', path: '/admin/statement', icon: BarChart3 },
-  { text: 'Dentists', path: '/admin/external', icon: Database },
+  { text: 'Clinics & Rates', path: '/admin/external', icon: Database },
 ]
 
 const systemNav: NavItem[] = [
