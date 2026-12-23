@@ -402,11 +402,13 @@ export default function ClientPortal() {
                 </span>
                 {!sidebarCollapsed && item.badge !== undefined && (
                   <span
+                    className="hjm-sidebar-badge"
                     style={{
                       padding: '2px 8px',
                       borderRadius: '10px',
                       fontSize: '0.72rem',
                       fontWeight: 700,
+                      flexShrink: 0,
                       backgroundColor: active ? 'rgba(255,255,255,0.22)' : c.surfaceAlt,
                       color: active ? '#FFFFFF' : c.textMute,
                     }}

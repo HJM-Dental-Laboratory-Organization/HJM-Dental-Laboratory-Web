@@ -140,11 +140,15 @@ aside *::-webkit-scrollbar {
   overflow: hidden !important;
 }
 
-.hjm-sidebar-pill-link span {
+.hjm-sidebar-pill-link > span:not(.hjm-sidebar-badge) {
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   flex: 1;
+}
+
+.hjm-sidebar-badge {
+  flex: 0 0 auto;
 }
 
 .hjm-sidebar-pill-link svg {
