@@ -172,7 +172,7 @@ const DashboardIn: React.FC = () => {
     try {
       await jobOrderService.update(order.jobOrderID, {
         jobOrderStatus: 'completed' as any,
-        completionDate: new Date().toISOString().split('T')[0],
+        completionDate: new Date().toISOString(),
       })
       setOrders((prev) =>
         prev.map((o) => (o.jobOrderID === order.jobOrderID ? { ...o, jobOrderStatus: 'completed' } : o))
