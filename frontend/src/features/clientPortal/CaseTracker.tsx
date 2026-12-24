@@ -10,8 +10,11 @@ import {
   ClipboardList,
   Truck,
   Printer,
+  XCircle,
 } from 'lucide-react'
-import { Button, StatusPill, Pagination } from '../../shared/ui'
+import { Button, Field, StatusPill, Pagination } from '../../shared/ui'
+import { api } from '../../services/axiosInstance'
+import { invalidateCache } from '../../shared/utils/queryCache'
 import { useDesign } from '../../theme/design'
 import { JobOrder } from '../../types/api'
 import { printCaseReport } from '../../shared/utils/printCaseReport'
@@ -104,14 +107,50 @@ const PIPELINE_STEPS = [
   { id: 4, key: 'completed', label: 'Delivered' },
 ]
 
-export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup }) => {
+export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRefresh, onRequestPickup }) => {
   const { c, fonts } = useDesign()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null)
   const selectedCase = cases.find((c) => c.jobOrderID === selectedCaseId) || null
   const [currentPage, setCurrentPage] = useState(1)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelError, setCancelError] = useState('')
+  const [cancelling, setCancelling] = useState(false)
   const pageSize = 8
+
+  const resetCancelState = () => {
+    setCancelOpen(false)
+    setCancelReason('')
+    setCancelError('')
+  }
+
+  const handleConfirmCancel = async () => {
+    if (!selectedCase || cancelling) return
+    const reason = cancelReason.trim()
+    if (reason.length < 3) {
+      setCancelError('Please provide a reason for cancellation (at least 3 characters).')
+      return
+    }
+    setCancelling(true)
+    setCancelError('')
+    try {
+      await api.post(`/joborders/${selectedCase.jobOrderID}/cancel`, { reason })
+      invalidateCache('jobOrders:')
+      resetCancelState()
+      setSelectedCaseId(null)
+      onRefresh?.()
+    } catch (err: any) {
+      setCancelError(
+        err?.response?.data?.error?.message ||
+          err?.response?.data?.message ||
+          'Failed to cancel case. Please try again.'
+      )
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   const getStepIndex = (status?: string) => {
     switch (String(status || '').toLowerCase()) {
@@ -688,7 +727,71 @@ export const CaseTracker: React.FC<CaseTrackerProps> = ({ cases, onRequestPickup
               </Box>
             </Box>
 
+            {cancelOpen && (
+              <Box
+                sx={{
+                  p: '14px 16px',
+                  borderRadius: '12px',
+                  border: `1px solid ${c.danger}`,
+                  bgcolor: `${c.danger}10`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <Field label="Reason for Cancellation" required>
+                  <textarea
+                    className="hjm-input"
+                    rows={2}
+                    value={cancelReason}
+                    onChange={(e) => {
+                      setCancelReason(e.target.value)
+                      if (cancelError) setCancelError('')
+                    }}
+                    placeholder="e.g. Patient postponed treatment / wrong shade requested"
+                  />
+                </Field>
+                {cancelError && (
+                  <Box sx={{ fontSize: '0.82rem', fontWeight: 600, color: c.danger }}>
+                    {cancelError}
+                  </Box>
+                )}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={resetCancelState}
+                    disabled={cancelling}
+                  >
+                    Keep Case
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="md"
+                    loading={cancelling}
+                    onClick={handleConfirmCancel}
+                  >
+                    Confirm Cancel
+                  </Button>
+                </Box>
+              </Box>
+            )}
+
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+              {!cancelOpen &&
+                ['new', 'needs-review', 'in-progress', 'in progress'].includes(
+                  String(selectedCase.jobOrderStatus || '').toLowerCase()
+                ) && (
+                  <Button
+                    variant="danger"
+                    size="md"
+                    icon={<XCircle size={15} />}
+                    onClick={() => setCancelOpen(true)}
+                    style={{ minHeight: '44px' }}
+                  >
+                    Cancel Case
+                  </Button>
+                )}
               {String(selectedCase.jobOrderStatus || '').toLowerCase() === 'completed' && (
                 <Button
                   variant="secondary"

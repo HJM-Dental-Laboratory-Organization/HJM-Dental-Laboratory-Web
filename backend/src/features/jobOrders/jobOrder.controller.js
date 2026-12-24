@@ -3,7 +3,7 @@ const { sendSuccess, sendError } = require('../../shared/utils/response');
 const { broadcastJobOrderEvent } = require('../../shared/utils/eventStream');
 const { recordAudit } = require('../../shared/utils/auditLog');
 const { isClientRole } = require('../../shared/constants/roles');
-const { AuthorizationError, NotFoundError } = require('../../shared/utils/errors');
+const { AuthorizationError, NotFoundError, ValidationError } = require('../../shared/utils/errors');
 const logger = require('../../shared/utils/logger');
 
 /**
@@ -178,6 +178,56 @@ class JobOrderController {
       });
 
       return sendSuccess(res, jobOrder, 200);
+    } catch (error) {
+      return sendError(res, error, req);
+    }
+  }
+
+  /**
+   * Cancel job order with reason (client or staff)
+   * POST /api/joborders/:id/cancel
+   */
+  async cancelJobOrder(req, res) {
+    try {
+      const jobOrderId = parseInt(req.params.id, 10);
+      const existing = await this.jobOrderService.getJobOrderById(jobOrderId);
+
+      if (
+        isClientRole(req.user) &&
+        req.user?.clientID &&
+        Number(existing.clientID) !== Number(req.user.clientID)
+      ) {
+        throw new NotFoundError('Job order');
+      }
+
+      const raw = String(existing.jobOrderStatus || '').toLowerCase().trim();
+      if (!['new', 'needs-review', 'in-progress', 'in progress'].includes(raw)) {
+        throw new ValidationError(
+          'Only pending or in-production cases can be cancelled'
+        );
+      }
+
+      const entry = `[CANCELLED BY CLIENT] Reason: ${req.body.reason}`;
+      const mergedRemarks = existing.remarks
+        ? `${existing.remarks} • ${entry}`
+        : entry;
+
+      const updated = await this.jobOrderService.updateJobOrder(jobOrderId, {
+        jobOrderStatus: 'cancelled',
+        remarks: mergedRemarks,
+      });
+
+      broadcastJobOrderEvent('joborder:updated', updated);
+      recordAudit({
+        req,
+        action: 'joborder.cancel',
+        tableName: 'joborder',
+        recordID: jobOrderId,
+        description: `Cancelled Case #${jobOrderId}: ${req.body.reason}`,
+        changes: { status: 'cancelled', reason: req.body.reason },
+      });
+
+      return sendSuccess(res, updated, 200);
     } catch (error) {
       return sendError(res, error, req);
     }

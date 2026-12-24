@@ -190,8 +190,8 @@ const DashboardOut: React.FC = () => {
 
   const isDispatchable = useCallback(
     (jo: JobOrder) =>
-      !isCaseSignedOff(jo) &&
-      String(jo.jobOrderStatus || '').toLowerCase() !== 'accepted',
+      String(jo.jobOrderStatus || '').toLowerCase() === 'completed' &&
+      !isCaseSignedOff(jo),
     []
   )
 
@@ -875,7 +875,7 @@ const DashboardOut: React.FC = () => {
                   >
                     DR
                   </Button>
-                  {!isCompleted && !isDispatched && (
+                  {!isCompleted && isDispatchable(jo) && (
                     <Button
                       variant="secondary"
                       size="md"
@@ -886,17 +886,7 @@ const DashboardOut: React.FC = () => {
                       Dispatch
                     </Button>
                   )}
-                  {!isCompleted ? (
-                    <Button
-                      variant="primary"
-                      size="md"
-                      icon={<ClipboardCheck size={15} />}
-                      onClick={() => openSignOffModal(jo, 'deliver')}
-                      style={{ minHeight: '44px' }}
-                    >
-                      Sign Off
-                    </Button>
-                  ) : (
+                  {isCompleted ? (
                     <span
                       style={{
                         display: 'inline-flex',
@@ -910,7 +900,17 @@ const DashboardOut: React.FC = () => {
                     >
                       <CheckCircle2 size={15} /> Signed Off
                     </span>
-                  )}
+                  ) : isDispatchable(jo) || isDispatched ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      icon={<ClipboardCheck size={15} />}
+                      onClick={() => openSignOffModal(jo, 'deliver')}
+                      style={{ minHeight: '44px' }}
+                    >
+                      Sign Off
+                    </Button>
+                  ) : null}
                 </Box>
               </Box>
             )

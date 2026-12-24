@@ -132,8 +132,16 @@ const updateJobOrderSchema = z.object({
   }
 );
 
+const cancelJobOrderSchema = z.object({
+  reason: z.string()
+    .trim()
+    .min(3, 'Cancellation reason must be at least 3 characters')
+    .max(300, 'Cancellation reason must not exceed 300 characters')
+});
+
 module.exports = {
   createJobOrderSchema,
   updateJobOrderSchema,
+  cancelJobOrderSchema,
   jobOrderStatusEnum
 };

@@ -10,7 +10,8 @@ const {
 const { CASE_WRITE_ROLES, CLIENT_ROLES } = require('../../shared/constants/roles');
 const {
   createJobOrderSchema,
-  updateJobOrderSchema
+  updateJobOrderSchema,
+  cancelJobOrderSchema
 } = require('./jobOrder.validator');
 
 const router = express.Router();
@@ -93,6 +94,14 @@ router.get(
  * Update job order status
  * Requires authentication
  */
+router.post(
+  '/:id/cancel',
+  authenticateToken,
+  requireRole([...CASE_WRITE_ROLES, ...CLIENT_ROLES]),
+  validateBody(cancelJobOrderSchema),
+  (req, res) => jobOrderController.cancelJobOrder(req, res)
+);
+
 router.put(
   '/:id/status',
   authenticateToken,
@@ -118,6 +127,14 @@ router.patch(
  * Requires authentication
  * Validates: Requirements 6.4, 6.5, 6.6, 6.9
  */
+router.post(
+  '/:id/cancel',
+  authenticateToken,
+  requireRole([...CASE_WRITE_ROLES, ...CLIENT_ROLES]),
+  validateBody(cancelJobOrderSchema),
+  (req, res) => jobOrderController.cancelJobOrder(req, res)
+);
+
 router.put(
   '/:id',
   authenticateToken,
