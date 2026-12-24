@@ -45,7 +45,7 @@ const OUTBOUND_STATUSES = new Set(['accepted', 'in-progress', 'completed'])
 
 const GRID_COLS = {
   xs: '1fr',
-  md: '32px 1fr 1.1fr 1.4fr 0.85fr 0.85fr auto',
+  md: '32px 0.95fr 1.1fr 1.25fr 0.8fr 0.95fr 210px',
 }
 
 const parseTitle = (desc?: string) => {
@@ -865,7 +865,7 @@ const DashboardOut: React.FC = () => {
                 </Box>
 
                 {/* Action */}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
                   <Button
                     variant="secondary"
                     size="md"
@@ -875,17 +875,6 @@ const DashboardOut: React.FC = () => {
                   >
                     DR
                   </Button>
-                  {!isCompleted && isDispatchable(jo) && (
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      icon={<Truck size={15} />}
-                      onClick={() => openSignOffModal(jo, 'dispatch')}
-                      style={{ minHeight: '44px' }}
-                    >
-                      Dispatch
-                    </Button>
-                  )}
                   {isCompleted ? (
                     <span
                       style={{
@@ -900,7 +889,7 @@ const DashboardOut: React.FC = () => {
                     >
                       <CheckCircle2 size={15} /> Signed Off
                     </span>
-                  ) : isDispatchable(jo) || isDispatched ? (
+                  ) : isDispatched ? (
                     <Button
                       variant="primary"
                       size="md"
@@ -909,6 +898,16 @@ const DashboardOut: React.FC = () => {
                       style={{ minHeight: '44px' }}
                     >
                       Sign Off
+                    </Button>
+                  ) : isDispatchable(jo) ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      icon={<Truck size={15} />}
+                      onClick={() => openSignOffModal(jo, 'dispatch')}
+                      style={{ minHeight: '44px' }}
+                    >
+                      Dispatch
                     </Button>
                   ) : null}
                 </Box>
