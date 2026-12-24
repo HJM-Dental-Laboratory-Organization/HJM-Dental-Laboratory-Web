@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo } from 'react'
+import { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useMemo } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Box } from '@mui/material'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
@@ -96,6 +96,61 @@ const RouteFallback = () => (
   </Box>
 )
 
+/** Prevents a white screen on chunk-load or render failures by offering one-click recovery. */
+class RouteErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    const isChunkError =
+      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+        error?.message || '',
+      )
+    const key = 'hjm_chunk_reloaded'
+    if (isChunkError && !sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1')
+      window.location.reload()
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <Box
+          sx={{
+            minHeight: '100dvh',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 2,
+            p: 3,
+            textAlign: 'center',
+          }}
+        >
+          <Box sx={{ fontSize: '1.1rem', fontWeight: 700 }}>
+            Something went wrong loading this view.
+          </Box>
+          <button
+            type="button"
+            className="hjm-btn hjm-btn--primary hjm-btn--md"
+            onClick={() => window.location.reload()}
+          >
+            Reload Page
+          </button>
+        </Box>
+      )
+    }
+    return this.props.children
+  }
+}
+
 /** Builds the MUI theme from the same tokens the rest of the UI uses. */
 function ThemedApp() {
   const { darkMode } = useTheme()
@@ -132,8 +187,9 @@ function ThemedApp() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <NetworkStatusToast />
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
+      <RouteErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -184,8 +240,9 @@ function ThemedApp() {
           <Route path="invite" element={<AdminRegister />} />
         </Route>
         <Route path="*" element={<NotFound />} />
-      </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
     </ThemeProvider>
   )
 }

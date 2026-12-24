@@ -268,12 +268,21 @@ if (fs.existsSync(frontendDistPath)) {
       immutable: true,
     }),
   );
-  app.use(express.static(frontendDistPath, { maxAge: 0 }));
+  app.use(
+    express.static(frontendDistPath, {
+      maxAge: 0,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+      },
+    }),
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/health')) {
       return next();
     }
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     return res.sendFile(path.join(frontendDistPath, 'index.html'));
   });
 }
