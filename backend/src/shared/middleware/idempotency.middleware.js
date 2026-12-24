@@ -4,6 +4,7 @@
  */
 const store = new Map();
 const TTL_MS = 5 * 60 * 1000;
+const MAX_ENTRIES = 500;
 
 function idempotency(req, res, next) {
   const key = req.headers['idempotency-key'];
@@ -25,6 +26,10 @@ function idempotency(req, res, next) {
   const origJson = res.json.bind(res);
   res.json = (body) => {
     if (res.statusCode >= 200 && res.statusCode < 300) {
+      if (store.size >= MAX_ENTRIES) {
+        const oldestKey = store.keys().next().value;
+        if (oldestKey) store.delete(oldestKey);
+      }
       store.set(cacheKey, {
         statusCode: res.statusCode,
         body,

@@ -7,12 +7,21 @@ const { isLabReadRole, isClientRole } = require('../constants/roles');
 
 const clients = new Set();
 
+function removeClient(entry) {
+  if (entry.heartbeat) {
+    clearInterval(entry.heartbeat);
+    entry.heartbeat = null;
+  }
+  clients.delete(entry);
+}
+
 function addSseClient(res, user) {
   const entry = {
     res,
     userID: user?.userID || null,
     role: String(user?.role || '').toLowerCase(),
     clientID: user?.clientID ? Number(user.clientID) : null,
+    heartbeat: null,
   };
   clients.add(entry);
 
@@ -20,15 +29,14 @@ function addSseClient(res, user) {
     try {
       res.write(': ping\n\n');
     } catch {
-      clearInterval(heartbeat);
-      clients.delete(entry);
+      removeClient(entry);
     }
   }, 25000);
+  heartbeat.unref?.();
+  entry.heartbeat = heartbeat;
 
-  res.on('close', () => {
-    clearInterval(heartbeat);
-    clients.delete(entry);
-  });
+  res.on('close', () => removeClient(entry));
+  res.on('error', () => removeClient(entry));
 }
 
 function writeEvent(entry, eventName, payload) {
@@ -37,7 +45,7 @@ function writeEvent(entry, eventName, payload) {
     entry.res.write(`data: ${JSON.stringify(payload)}\n\n`);
     entry.res.flush?.();
   } catch {
-    clients.delete(entry);
+    removeClient(entry);
   }
 }
 
@@ -85,6 +93,10 @@ function getSseClientCount() {
 
 function closeAllSseClients() {
   for (const entry of clients) {
+    if (entry.heartbeat) {
+      clearInterval(entry.heartbeat);
+      entry.heartbeat = null;
+    }
     try {
       entry.res.end();
     } catch {
