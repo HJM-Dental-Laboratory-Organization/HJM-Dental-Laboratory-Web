@@ -87,6 +87,8 @@ const DashboardOut: React.FC = () => {
   const [clientsMap, setClientsMap] = useState<Record<number, string>>({})
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<OutboundFilter>('all')
+  const [clinicFilter, setClinicFilter] = useState('')
+  const [sortBy, setSortBy] = useState<'newest' | 'due' | 'clinic'>('newest')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [batchCases, setBatchCases] = useState<JobOrder[]>([])
@@ -164,8 +166,14 @@ const DashboardOut: React.FC = () => {
     [clientsMap]
   )
 
+  const clinicOptions = useMemo(() => {
+    const names = new Set<string>()
+    cases.forEach((jo) => names.add(getClinicLabel(jo)))
+    return Array.from(names).sort((a, b) => a.localeCompare(b))
+  }, [cases, getClinicLabel])
+
   const filteredCases = useMemo(() => {
-    return cases.filter((jo) => {
+    const list = cases.filter((jo) => {
       const status = String(jo.jobOrderStatus || '').toLowerCase()
       const signedOff = isCaseSignedOff(jo)
       const matchesStatus =
@@ -176,6 +184,7 @@ const DashboardOut: React.FC = () => {
         (statusFilter === 'completed' && signedOff)
 
       if (!matchesStatus) return false
+      if (clinicFilter && getClinicLabel(jo) !== clinicFilter) return false
       if (!searchQuery.trim()) return true
 
       const q = searchQuery.toLowerCase().trim()
@@ -186,7 +195,20 @@ const DashboardOut: React.FC = () => {
         (jo.jobOrderDescription || '').toLowerCase().includes(q)
       )
     })
-  }, [cases, statusFilter, searchQuery, getClinicLabel])
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'due') {
+        return (
+          new Date(a.dueDate || '9999-12-31').getTime() -
+          new Date(b.dueDate || '9999-12-31').getTime()
+        )
+      }
+      if (sortBy === 'clinic') {
+        return getClinicLabel(a).localeCompare(getClinicLabel(b))
+      }
+      return b.jobOrderID - a.jobOrderID
+    })
+  }, [cases, statusFilter, clinicFilter, searchQuery, sortBy, getClinicLabel])
 
   const isDispatchable = useCallback(
     (jo: JobOrder) =>
@@ -585,6 +607,40 @@ const DashboardOut: React.FC = () => {
               setCurrentPage(1)
             }}
           />
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Filter by clinic"
+            className="hjm-input"
+            value={clinicFilter}
+            onChange={(e) => {
+              setClinicFilter(e.target.value)
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 170, height: 38, padding: '0 10px' }}
+          >
+            <option value="">All Clinics</option>
+            {clinicOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sort outbound cases"
+            className="hjm-input"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as 'newest' | 'due' | 'clinic')
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 155, height: 38, padding: '0 10px' }}
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="due">Sort: Due Date</option>
+            <option value="clinic">Sort: Clinic (A–Z)</option>
+          </select>
         </Box>
 
         <Box

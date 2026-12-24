@@ -81,6 +81,8 @@ const DashboardDue: React.FC = () => {
   const [dueItems, setDueItems] = useState<DueItem[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all')
+  const [clinicFilter, setClinicFilter] = useState('')
+  const [sortBy, setSortBy] = useState<'soonest' | 'latest' | 'id'>('soonest')
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -177,10 +179,18 @@ const DashboardDue: React.FC = () => {
     return { all: dueItems.length, overdue, today, upcoming, week }
   }, [dueItems])
 
+  const clinicOptions = useMemo(
+    () => Array.from(new Set(dueItems.map((i) => i.dentist))).sort((a, b) => a.localeCompare(b)),
+    [dueItems]
+  )
+
   const filteredItems = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
-    return dueItems.filter((item) => {
+    const list = dueItems.filter((item) => {
       if (urgencyFilter !== 'all' && item.urgency !== urgencyFilter) {
+        return false
+      }
+      if (clinicFilter && item.dentist !== clinicFilter) {
         return false
       }
       if (!q) return true
@@ -191,7 +201,15 @@ const DashboardDue: React.FC = () => {
         item.patient.toLowerCase().includes(q)
       )
     })
-  }, [dueItems, searchTerm, urgencyFilter])
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'latest') {
+        return new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime()
+      }
+      if (sortBy === 'id') return b.id - a.id
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
+    })
+  }, [dueItems, searchTerm, urgencyFilter, clinicFilter, sortBy])
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -269,6 +287,40 @@ const DashboardDue: React.FC = () => {
               fontFamily: fonts.body,
             }}
           />
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Filter due cases by clinic"
+            className="hjm-input"
+            value={clinicFilter}
+            onChange={(e) => {
+              setClinicFilter(e.target.value)
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 170, height: 40, padding: '0 10px' }}
+          >
+            <option value="">All Clinics</option>
+            {clinicOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sort due cases"
+            className="hjm-input"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as 'soonest' | 'latest' | 'id')
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 170, height: 40, padding: '0 10px' }}
+          >
+            <option value="soonest">Due Date: Soonest</option>
+            <option value="latest">Due Date: Latest</option>
+            <option value="id">Case ID: High → Low</option>
+          </select>
         </Box>
 
         <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>

@@ -49,6 +49,7 @@ const ExternalData: React.FC = () => {
   const [clinics, setClinics] = useState<Clinic[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
+  const [sortBy, setSortBy] = useState<'name-asc' | 'name-desc' | 'dentist'>('name-asc')
   const [currentPage, setCurrentPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Clinic | null>(null)
@@ -96,15 +97,25 @@ const ExternalData: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = searchTerm.toLowerCase().trim()
-    if (!q) return clinics
-    return clinics.filter(
-      (cl) =>
-        (cl.clinicName || '').toLowerCase().includes(q) ||
-        (cl.dentistName || '').toLowerCase().includes(q) ||
-        (cl.clinicAddress || '').toLowerCase().includes(q) ||
-        (cl.phone || '').toLowerCase().includes(q)
-    )
-  }, [clinics, searchTerm])
+    const list = !q
+      ? clinics
+      : clinics.filter(
+          (cl) =>
+            (cl.clinicName || '').toLowerCase().includes(q) ||
+            (cl.dentistName || '').toLowerCase().includes(q) ||
+            (cl.clinicAddress || '').toLowerCase().includes(q) ||
+            (cl.phone || '').toLowerCase().includes(q)
+        )
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name-desc') {
+        return (b.clinicName || '').localeCompare(a.clinicName || '')
+      }
+      if (sortBy === 'dentist') {
+        return (a.dentistName || '').localeCompare(b.dentistName || '')
+      }
+      return (a.clinicName || '').localeCompare(b.clinicName || '')
+    })
+  }, [clinics, searchTerm, sortBy])
 
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -266,9 +277,25 @@ const ExternalData: React.FC = () => {
             }}
           />
         </Box>
-        <Button variant="primary" size="md" icon={<Plus size={16} />} onClick={openAdd} style={{ minHeight: 44 }}>
-          Add Clinic / Dentist
-        </Button>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Sort clinics"
+            className="hjm-input"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as 'name-asc' | 'name-desc' | 'dentist')
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 165, height: 42, padding: '0 10px' }}
+          >
+            <option value="name-asc">Clinic: A → Z</option>
+            <option value="name-desc">Clinic: Z → A</option>
+            <option value="dentist">Dentist: A → Z</option>
+          </select>
+          <Button variant="primary" size="md" icon={<Plus size={16} />} onClick={openAdd} style={{ minHeight: 44 }}>
+            Add Clinic / Dentist
+          </Button>
+        </Box>
       </Box>
 
       {/* Directory Table */}

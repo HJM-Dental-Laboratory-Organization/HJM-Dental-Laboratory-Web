@@ -72,6 +72,8 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [clinicFilter, setClinicFilter] = useState('')
+  const [sortBy, setSortBy] = useState<'newest' | 'date' | 'clinic'>('newest')
   const [currentPage, setCurrentPage] = useState(1)
   const [editing, setEditing] = useState<AdminPickupRecord | null>(null)
   const [riderName, setRiderName] = useState('')
@@ -141,19 +143,34 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
     }
   }
 
-  const filtered = pickups.filter((p) => {
-    if (statusFilter !== 'all' && p.status !== statusFilter) return false
-    const q = searchQuery.toLowerCase().trim()
-    if (!q) return true
-    return (
-      `pu-${p.pickupID}`.includes(q) ||
-      String(p.pickupID).includes(q) ||
-      (p.jobOrderID ? String(p.jobOrderID).includes(q) : false) ||
-      p.clinicName.toLowerCase().includes(q) ||
-      p.address.toLowerCase().includes(q) ||
-      (p.riderName || '').toLowerCase().includes(q)
-    )
-  })
+  const clinicOptions = Array.from(new Set(pickups.map((p) => p.clinicName))).sort(
+    (a, b) => a.localeCompare(b)
+  )
+
+  const filtered = pickups
+    .filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false
+      if (clinicFilter && p.clinicName !== clinicFilter) return false
+      const q = searchQuery.toLowerCase().trim()
+      if (!q) return true
+      return (
+        `pu-${p.pickupID}`.includes(q) ||
+        String(p.pickupID).includes(q) ||
+        (p.jobOrderID ? String(p.jobOrderID).includes(q) : false) ||
+        p.clinicName.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q) ||
+        (p.riderName || '').toLowerCase().includes(q)
+      )
+    })
+    .sort((a, b) => {
+      if (sortBy === 'date') {
+        return new Date(a.pickupDate).getTime() - new Date(b.pickupDate).getTime()
+      }
+      if (sortBy === 'clinic') {
+        return a.clinicName.localeCompare(b.clinicName)
+      }
+      return b.pickupID - a.pickupID
+    })
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, totalPages)
@@ -199,6 +216,40 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
               setCurrentPage(1)
             }}
           />
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Filter pick-ups by clinic"
+            className="hjm-input"
+            value={clinicFilter}
+            onChange={(e) => {
+              setClinicFilter(e.target.value)
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 170, height: 38, padding: '0 10px' }}
+          >
+            <option value="">All Clinics</option>
+            {clinicOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sort pick-ups"
+            className="hjm-input"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as 'newest' | 'date' | 'clinic')
+              setCurrentPage(1)
+            }}
+            style={{ width: 'auto', minWidth: 165, height: 38, padding: '0 10px' }}
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="date">Sort: Pick-up Date</option>
+            <option value="clinic">Sort: Clinic (A–Z)</option>
+          </select>
         </Box>
 
         <Box
