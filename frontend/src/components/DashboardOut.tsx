@@ -56,9 +56,14 @@ const parseTitle = (desc?: string) => {
 
 const formatDate = (iso?: string | null) => formatShortDate(iso, 'N/A')
 
-const getOutboundBadge = (status?: string) => {
-  const s = String(status || '').toLowerCase()
-  if (s === 'completed') return { label: 'DELIVERED', tone: 'success' as const }
+const isCaseSignedOff = (jo: JobOrder) =>
+  String(jo.jobOrderStatus || '').toLowerCase() === 'completed' &&
+  /\[SIGNED OFF/i.test(String(jo.remarks || ''))
+
+const getOutboundBadge = (jo: JobOrder) => {
+  if (isCaseSignedOff(jo)) return { label: 'DELIVERED', tone: 'success' as const }
+  const s = String(jo.jobOrderStatus || '').toLowerCase()
+  if (s === 'completed') return { label: 'READY TO SHIP', tone: 'info' as const }
   if (s === 'accepted') return { label: 'OUT FOR DELIVERY', tone: 'primary' as const }
   return { label: 'IN PRODUCTION', tone: 'warning' as const }
 }
@@ -160,11 +165,13 @@ const DashboardOut: React.FC = () => {
   const filteredCases = useMemo(() => {
     return cases.filter((jo) => {
       const status = String(jo.jobOrderStatus || '').toLowerCase()
+      const signedOff = isCaseSignedOff(jo)
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'ready' && status === 'accepted') ||
-        (statusFilter === 'in-progress' && status === 'in-progress') ||
-        (statusFilter === 'completed' && status === 'completed')
+        (statusFilter === 'in-progress' &&
+          (status === 'in-progress' || (status === 'completed' && !signedOff))) ||
+        (statusFilter === 'completed' && signedOff)
 
       if (!matchesStatus) return false
       if (!searchQuery.trim()) return true
@@ -271,9 +278,7 @@ const DashboardOut: React.FC = () => {
   const readyCount = cases.filter(
     (jo) => String(jo.jobOrderStatus).toLowerCase() === 'accepted'
   ).length
-  const deliveredCount = cases.filter(
-    (jo) => String(jo.jobOrderStatus).toLowerCase() === 'completed'
-  ).length
+  const deliveredCount = cases.filter((jo) => isCaseSignedOff(jo)).length
 
   const handlePrintDr = (jo: JobOrder) => {
     const specs = parseOrderSpecs(jo.jobOrderDescription)
@@ -632,8 +637,8 @@ const DashboardOut: React.FC = () => {
           </Box>
 
           {paginatedCases.map((jo, idx) => {
-            const badge = getOutboundBadge(jo.jobOrderStatus)
-            const isCompleted = String(jo.jobOrderStatus).toLowerCase() === 'completed'
+            const badge = getOutboundBadge(jo)
+            const isCompleted = isCaseSignedOff(jo)
             const isDispatched = String(jo.jobOrderStatus).toLowerCase() === 'accepted'
             const isLast = idx === paginatedCases.length - 1
 
