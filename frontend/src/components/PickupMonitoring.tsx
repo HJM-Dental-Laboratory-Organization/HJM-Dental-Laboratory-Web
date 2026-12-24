@@ -9,13 +9,29 @@ import {
   CheckCircle2,
   Trash2,
   UserCheck,
+  Search,
 } from 'lucide-react'
 import DashboardHeader from '../shared/components/DashboardHeader'
 import { api } from '../services/axiosInstance'
 import { useEventStream } from '../hooks/useEventStream'
 import { useDesign } from '../theme/design'
-import { Button, Field, Modal, StatusPill, ConfirmDialog, useToast } from '../shared/ui'
+import {
+  Button,
+  Field,
+  Modal,
+  SkeletonRows,
+  StatusPill,
+  ConfirmDialog,
+  Pagination,
+  useToast,
+} from '../shared/ui'
 import { formatShortDate } from '../shared/utils/dateUtils'
+
+const GRID_COLS = {
+  xs: '1fr',
+  md: '0.85fr 1.25fr 1.2fr 0.9fr 0.85fr auto',
+}
+const PAGE_SIZE = 8
 
 interface AdminPickupRecord {
   pickupID: number
@@ -53,7 +69,10 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
   const { show, toast } = useToast()
 
   const [pickups, setPickups] = useState<AdminPickupRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [currentPage, setCurrentPage] = useState(1)
   const [editing, setEditing] = useState<AdminPickupRecord | null>(null)
   const [riderName, setRiderName] = useState('')
   const [riderPhone, setRiderPhone] = useState('')
@@ -69,6 +88,8 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
       if (Array.isArray(rows)) setPickups(rows)
     } catch {
       // Handled by auth interceptor
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -120,8 +141,25 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
     }
   }
 
-  const filtered = pickups.filter(
-    (p) => statusFilter === 'all' || p.status === statusFilter
+  const filtered = pickups.filter((p) => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false
+    const q = searchQuery.toLowerCase().trim()
+    if (!q) return true
+    return (
+      `pu-${p.pickupID}`.includes(q) ||
+      String(p.pickupID).includes(q) ||
+      (p.jobOrderID ? String(p.jobOrderID).includes(q) : false) ||
+      p.clinicName.toLowerCase().includes(q) ||
+      p.address.toLowerCase().includes(q) ||
+      (p.riderName || '').toLowerCase().includes(q)
+    )
+  })
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(currentPage, totalPages)
+  const paginated = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
   )
 
   return (
@@ -133,40 +171,86 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
         />
       )}
 
-      {/* Filter Chips */}
-      <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {[
-          { id: 'all', label: `All (${pickups.length})` },
-          { id: 'requested', label: 'Requested' },
-          { id: 'rider_assigned', label: 'Rider Dispatched' },
-          { id: 'received_at_lab', label: 'Received at Lab' },
-        ].map((tab) => {
-          const active = statusFilter === tab.id
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              style={{
-                padding: '6px 14px',
-                minHeight: '36px',
-                borderRadius: '20px',
-                border: active ? `1px solid ${c.primary}` : `1px solid ${c.border}`,
-                backgroundColor: active ? c.primary : c.surface,
-                color: active ? '#FFFFFF' : c.textSoft,
-                fontSize: '0.82rem',
-                fontWeight: active ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              {tab.label}
-            </button>
-          )
-        })}
+      {/* Search & Filters Bar (Matches Outbound Deliveries) */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
+          p: '16px 20px',
+          bgcolor: c.surface,
+          borderRadius: '16px',
+          border: `1px solid ${c.border}`,
+          boxShadow: c.shadow,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '240px' }}>
+          <Search size={18} style={{ color: c.textSoft }} />
+          <input
+            type="text"
+            className="hjm-input"
+            style={{ border: 'none', background: 'transparent', padding: '6px 0' }}
+            placeholder="Search by PU #, clinic, case #, rider, or address..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setCurrentPage(1)
+            }}
+          />
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            maxWidth: '100%',
+            pb: { xs: '2px', md: 0 },
+          }}
+        >
+          {[
+            { id: 'all', label: `All (${pickups.length})` },
+            { id: 'requested', label: 'Requested' },
+            { id: 'rider_assigned', label: 'Rider Dispatched' },
+            { id: 'received_at_lab', label: 'Received at Lab' },
+          ].map((tab) => {
+            const active = statusFilter === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.id)
+                  setCurrentPage(1)
+                }}
+                style={{
+                  padding: '6px 14px',
+                  minHeight: '36px',
+                  borderRadius: '20px',
+                  border: active ? `1px solid ${c.primary}` : `1px solid ${c.border}`,
+                  backgroundColor: active ? c.primary : c.surfaceAlt,
+                  color: active ? '#FFFFFF' : c.textSoft,
+                  fontSize: '0.82rem',
+                  fontWeight: active ? 700 : 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </Box>
       </Box>
 
-      {/* Pickup List */}
-      {filtered.length === 0 ? (
+      {/* Unified Pickup Table / Responsive Cards */}
+      {loading ? (
+        <SkeletonRows count={5} variant="dispatch" />
+      ) : paginated.length === 0 ? (
         <Box
           sx={{
             textAlign: 'center',
@@ -185,110 +269,197 @@ const PickupMonitoring: React.FC<PickupMonitoringProps> = ({ embedded = false })
           </Box>
         </Box>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {filtered.map((p) => {
+        <Box
+          sx={{
+            bgcolor: c.surface,
+            border: `1px solid ${c.border}`,
+            borderRadius: '16px',
+            boxShadow: c.shadow,
+            overflow: 'hidden',
+          }}
+        >
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'grid' },
+              gridTemplateColumns: GRID_COLS,
+              gap: '16px',
+              px: '20px',
+              py: '12px',
+              bgcolor: c.surfaceAlt,
+              borderBottom: `1px solid ${c.border}`,
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: c.textMute,
+            }}
+          >
+            <span>Pick-up &amp; Case</span>
+            <span>Clinic &amp; Address</span>
+            <span>Schedule &amp; Items</span>
+            <span>Rider / Receipt</span>
+            <span>Status</span>
+            <span style={{ textAlign: 'right' }}>Action</span>
+          </Box>
+
+          {paginated.map((p, idx) => {
             const badge = getStatusBadge(p.status)
             const dateStr = formatShortDate(p.pickupDate, 'N/A')
+            const isLast = idx === paginated.length - 1
+            const isClosed = p.status === 'cancelled' || p.status === 'received_at_lab'
 
             return (
               <Box
                 key={p.pickupID}
                 sx={{
-                  bgcolor: c.surface,
-                  border: `1px solid ${c.border}`,
-                  borderRadius: '16px',
-                  p: '18px 22px',
-                  boxShadow: c.shadow,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
+                  display: 'grid',
+                  gridTemplateColumns: GRID_COLS,
+                  alignItems: { md: 'center' },
+                  gap: { xs: '10px', md: '16px' },
+                  px: { xs: '16px', md: '20px' },
+                  py: { xs: '16px', md: '14px' },
+                  borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.05rem', color: c.primary }}>
+                {/* PU # & Case */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: fonts.display, fontWeight: 700, color: c.primary }}>
                       PU-{p.pickupID}
                     </span>
-                    <span style={{ fontWeight: 600, color: c.text }}>{p.clinicName}</span>
                     {p.jobOrderID && (
                       <span
                         style={{
-                          fontSize: '0.75rem',
+                          fontSize: '0.74rem',
                           fontWeight: 700,
                           color: c.primary,
                           backgroundColor: `${c.primary}18`,
-                          padding: '2px 8px',
+                          padding: '2px 7px',
                           borderRadius: '6px',
                         }}
                       >
                         Case #{p.jobOrderID}
                       </span>
                     )}
+                  </Box>
+                  <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
                     <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
                   </Box>
+                </Box>
 
-                  <Box sx={{ display: 'flex', gap: '8px' }}>
+                {/* Clinic & Address */}
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ fontWeight: 600, fontSize: '0.88rem', color: c.text }}>
+                    {p.clinicName}
+                  </Box>
+                  <Box
+                    sx={{
+                      fontSize: '0.78rem',
+                      color: c.textSoft,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      mt: '2px',
+                    }}
+                  >
+                    <MapPin size={12} style={{ color: c.primary, flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.address}
+                    </span>
+                  </Box>
+                </Box>
+
+                {/* Schedule & Items */}
+                <Box sx={{ minWidth: 0, fontSize: '0.8rem', color: c.textSoft }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', color: c.text, fontWeight: 500 }}>
+                    <Calendar size={13} style={{ color: c.primary, flexShrink: 0 }} />
+                    <span>{dateStr}</span>
+                    <span>•</span>
+                    <Clock size={12} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.timeSlot}
+                    </span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '5px', mt: '2px' }}>
+                    <Package size={12} style={{ color: c.primary, flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <strong>{p.boxCount} Box(es):</strong> {p.items.join(', ')}
+                    </span>
+                  </Box>
+                </Box>
+
+                {/* Rider / Receipt */}
+                <Box sx={{ fontSize: '0.8rem', minWidth: 0 }}>
+                  {p.riderName ? (
+                    <Box sx={{ color: c.primary, fontWeight: 600 }}>
+                      {p.riderName} {p.riderPhone ? `(${p.riderPhone})` : ''}
+                    </Box>
+                  ) : (
+                    <Box sx={{ color: c.textMute }}>Unassigned</Box>
+                  )}
+                  {p.receivedBy && (
+                    <Box sx={{ color: c.success, fontWeight: 600, fontSize: '0.76rem', mt: '2px' }}>
+                      Recv: {p.receivedBy}
+                    </Box>
+                  )}
+                </Box>
+
+                {/* Desktop Status */}
+                <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+                  <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                </Box>
+
+                {/* Actions */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+                  {!isClosed && (
                     <Button
                       variant="primary"
                       size="md"
-                      icon={p.status === 'received_at_lab' ? <CheckCircle2 size={15} /> : <UserCheck size={15} />}
+                      icon={<UserCheck size={15} />}
                       onClick={() => openManageModal(p)}
                       style={{ minHeight: '44px' }}
                     >
                       {p.status === 'requested' ? 'Assign Rider' : 'Update Status'}
                     </Button>
-                    <Button
-                      variant="danger"
-                      size="md"
-                      icon={<Trash2 size={15} />}
-                      onClick={() => setDeleteTarget(p)}
-                      style={{ minHeight: '44px' }}
+                  )}
+                  {p.status === 'received_at_lab' && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: c.success,
+                        minHeight: '44px',
+                      }}
                     >
-                      Delete
-                    </Button>
-                  </Box>
-                </Box>
-
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' },
-                    gap: '12px',
-                    bgcolor: c.surfaceAlt,
-                    p: '12px 16px',
-                    borderRadius: '10px',
-                    border: `1px solid ${c.border}`,
-                    fontSize: '0.84rem',
-                  }}
-                >
-                  <div>
-                    <div style={{ color: c.text, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <MapPin size={14} style={{ color: c.primary }} /> {p.address}
-                    </div>
-                    <div style={{ color: c.textSoft, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Calendar size={13} /> {dateStr} • <Clock size={13} /> {p.timeSlot}
-                    </div>
-                  </div>
-                  <div>
-                    <div style={{ color: c.text, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Package size={14} style={{ color: c.primary }} />
-                      <strong>{p.boxCount} Box(es):</strong> {p.items.join(', ')}
-                    </div>
-                    {p.riderName && (
-                      <div style={{ color: c.primary, marginTop: '4px', fontWeight: 600 }}>
-                        Rider: {p.riderName} {p.riderPhone ? `(${p.riderPhone})` : ''}
-                      </div>
-                    )}
-                    {p.receivedBy && (
-                      <div style={{ color: c.success, marginTop: '2px', fontWeight: 600 }}>
-                        Received by: {p.receivedBy}
-                      </div>
-                    )}
-                  </div>
+                      <CheckCircle2 size={15} /> Received
+                    </span>
+                  )}
+                  <Button
+                    variant="danger"
+                    size="md"
+                    icon={<Trash2 size={15} />}
+                    onClick={() => setDeleteTarget(p)}
+                    style={{ minHeight: '44px' }}
+                  >
+                    Delete
+                  </Button>
                 </Box>
               </Box>
             )
           })}
+        </Box>
+      )}
+
+      {totalPages > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </Box>
       )}
 
