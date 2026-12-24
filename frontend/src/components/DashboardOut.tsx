@@ -45,7 +45,7 @@ const OUTBOUND_STATUSES = new Set(['accepted', 'in-progress', 'completed'])
 
 const GRID_COLS = {
   xs: '1fr',
-  md: '1fr 1.1fr 1.4fr 0.85fr 0.85fr auto',
+  md: '32px 1fr 1.1fr 1.4fr 0.85fr 0.85fr auto',
 }
 
 const parseTitle = (desc?: string) => {
@@ -88,6 +88,8 @@ const DashboardOut: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<OutboundFilter>('all')
   const [currentPage, setCurrentPage] = useState(1)
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+  const [batchCases, setBatchCases] = useState<JobOrder[]>([])
   const [signOffCase, setSignOffCase] = useState<JobOrder | null>(null)
   const [actionMode, setActionMode] = useState<'dispatch' | 'deliver'>('deliver')
   const [receivedBy, setReceivedBy] = useState('')
@@ -186,6 +188,46 @@ const DashboardOut: React.FC = () => {
     })
   }, [cases, statusFilter, searchQuery, getClinicLabel])
 
+  const isDispatchable = useCallback(
+    (jo: JobOrder) =>
+      !isCaseSignedOff(jo) &&
+      String(jo.jobOrderStatus || '').toLowerCase() !== 'accepted',
+    []
+  )
+
+  const dispatchableVisible = useMemo(
+    () => filteredCases.filter(isDispatchable),
+    [filteredCases, isDispatchable]
+  )
+
+  const dueTodayIds = useMemo(() => {
+    const today = new Date().toISOString().split('T')[0]
+    return dispatchableVisible
+      .filter((jo) => String(jo.dueDate || '').slice(0, 10) === today)
+      .map((jo) => jo.jobOrderID)
+  }, [dispatchableVisible])
+
+  const toggleSelectId = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const openBatchDispatchModal = () => {
+    const targets = dispatchableVisible.filter((jo) =>
+      selectedIds.has(jo.jobOrderID)
+    )
+    if (targets.length === 0) return
+    setSignOffCase(null)
+    setBatchCases(targets)
+    setActionMode('dispatch')
+    setCourierName('')
+    setDeliveryNotes('')
+  }
+
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize))
   const paginatedCases = filteredCases.slice(
@@ -220,7 +262,8 @@ const DashboardOut: React.FC = () => {
   }, [searchParams, cases, openSignOffModal, setSearchParams])
 
   const handleConfirmRelease = async () => {
-    if (!signOffCase) return
+    const targets = batchCases.length > 0 ? batchCases : signOffCase ? [signOffCase] : []
+    if (targets.length === 0) return
     if (actionMode === 'deliver' && !receivedBy.trim()) {
       show('Please enter who received the delivery at the clinic.', 'error')
       return
@@ -248,25 +291,33 @@ const DashboardOut: React.FC = () => {
             }${deliveryNotes.trim() ? ` | Note: ${deliveryNotes.trim()}` : ''}`
 
       const nextStatus = actionMode === 'dispatch' ? 'accepted' : 'completed'
-      const mergedRemarks = signOffCase.remarks
-        ? `${signOffCase.remarks} • ${logEntry}`
-        : logEntry
 
-      await api.put(`/joborders/${signOffCase.jobOrderID}`, {
-        jobOrderStatus: nextStatus,
-        remarks: mergedRemarks,
-        ...(nextStatus === 'completed'
-          ? { completionDate: new Date().toISOString() }
-          : {}),
-      })
+      await Promise.all(
+        targets.map((target) => {
+          const mergedRemarks = target.remarks
+            ? `${target.remarks} • ${logEntry}`
+            : logEntry
+          return api.put(`/joborders/${target.jobOrderID}`, {
+            jobOrderStatus: nextStatus,
+            remarks: mergedRemarks,
+            ...(nextStatus === 'completed'
+              ? { completionDate: new Date().toISOString() }
+              : {}),
+          })
+        })
+      )
 
       show(
         actionMode === 'dispatch'
-          ? `Case #${signOffCase.jobOrderID} marked Out for Delivery.`
-          : `Case #${signOffCase.jobOrderID} signed off as Delivered.`,
+          ? targets.length > 1
+            ? `${targets.length} cases marked Out for Delivery (${courierName.trim()}).`
+            : `Case #${targets[0].jobOrderID} marked Out for Delivery.`
+          : `Case #${targets[0].jobOrderID} signed off as Delivered.`,
         'success'
       )
       setSignOffCase(null)
+      setBatchCases([])
+      setSelectedIds(new Set())
       await fetchOutboundCases()
     } catch {
       show('Failed to update delivery status. Please try again.', 'error')
@@ -581,6 +632,56 @@ const DashboardOut: React.FC = () => {
         </Box>
       </Box>
 
+      {/* Batch Dispatch Bar */}
+      {(dueTodayIds.length > 0 || selectedIds.size > 0) && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px',
+            px: '16px',
+            py: '10px',
+            borderRadius: '12px',
+            bgcolor: c.surface,
+            border: `1px solid ${selectedIds.size > 0 ? c.primary : c.border}`,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {dueTodayIds.length > 0 && (
+              <Button
+                variant="secondary"
+                size="md"
+                icon={<Calendar size={14} />}
+                onClick={() => setSelectedIds(new Set(dueTodayIds))}
+              >
+                Select Due Today ({dueTodayIds.length})
+              </Button>
+            )}
+            {selectedIds.size > 0 && (
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Clear ({selectedIds.size})
+              </Button>
+            )}
+          </Box>
+          {selectedIds.size > 0 && (
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Truck size={15} />}
+              onClick={openBatchDispatchModal}
+            >
+              Dispatch Selected ({selectedIds.size})
+            </Button>
+          )}
+        </Box>
+      )}
+
       {/* Outbound Table / Responsive Cards */}
       {loading ? (
         <SkeletonRows count={5} variant="dispatch" />
@@ -628,6 +729,33 @@ const DashboardOut: React.FC = () => {
               color: c.textMute,
             }}
           >
+            <span>
+              <input
+                type="checkbox"
+                aria-label="Select all dispatchable cases on page"
+                checked={
+                  paginatedCases.some(isDispatchable) &&
+                  paginatedCases
+                    .filter(isDispatchable)
+                    .every((jo) => selectedIds.has(jo.jobOrderID))
+                }
+                onChange={(e) => {
+                  const pageDispatchable = paginatedCases
+                    .filter(isDispatchable)
+                    .map((jo) => jo.jobOrderID)
+                  setSelectedIds((prev) => {
+                    const next = new Set(prev)
+                    if (e.target.checked) {
+                      pageDispatchable.forEach((id) => next.add(id))
+                    } else {
+                      pageDispatchable.forEach((id) => next.delete(id))
+                    }
+                    return next
+                  })
+                }}
+                style={{ width: 16, height: 16, cursor: 'pointer' }}
+              />
+            </span>
             <span>Case & Patient</span>
             <span>Clinic / Dentist</span>
             <span>Restoration & Sign-Off</span>
@@ -655,6 +783,19 @@ const DashboardOut: React.FC = () => {
                   borderBottom: isLast ? 'none' : `1px solid ${c.border}`,
                 }}
               >
+                {/* Batch Dispatch Checkbox */}
+                <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}>
+                  {isDispatchable(jo) ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select Case #${jo.jobOrderID}`}
+                      checked={selectedIds.has(jo.jobOrderID)}
+                      onChange={() => toggleSelectId(jo.jobOrderID)}
+                      style={{ width: 16, height: 16, cursor: 'pointer' }}
+                    />
+                  ) : null}
+                </Box>
+
                 {/* Case # & Patient */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                   <Box sx={{ minWidth: 0 }}>
@@ -789,23 +930,37 @@ const DashboardOut: React.FC = () => {
 
       {/* Dispatch / Delivery Sign-off Modal */}
       <Modal
-        open={Boolean(signOffCase)}
-        onClose={() => setSignOffCase(null)}
+        open={Boolean(signOffCase) || batchCases.length > 0}
+        onClose={() => {
+          setSignOffCase(null)
+          setBatchCases([])
+        }}
         title={
-          actionMode === 'dispatch'
-            ? `Dispatch Case #${signOffCase?.jobOrderID}`
-            : `Delivery Sign-Off • Case #${signOffCase?.jobOrderID}`
+          batchCases.length > 0
+            ? `Dispatch ${batchCases.length} Selected Case${batchCases.length > 1 ? 's' : ''}`
+            : actionMode === 'dispatch'
+              ? `Dispatch Case #${signOffCase?.jobOrderID}`
+              : `Delivery Sign-Off • Case #${signOffCase?.jobOrderID}`
         }
         subtitle={
-          signOffCase
-            ? `${signOffCase.patientName || 'Patient'} • ${
-                signOffCase.clientName || signOffCase.dentistName || ''
-              }`
-            : undefined
+          batchCases.length > 0
+            ? `Cases: ${batchCases.map((jo) => `#${jo.jobOrderID}`).join(', ')}`
+            : signOffCase
+              ? `${signOffCase.patientName || 'Patient'} • ${
+                  signOffCase.clientName || signOffCase.dentistName || ''
+                }`
+              : undefined
         }
         footer={
           <>
-            <Button variant="secondary" size="md" onClick={() => setSignOffCase(null)}>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setSignOffCase(null)
+                setBatchCases([])
+              }}
+            >
               Cancel
             </Button>
             <Button
